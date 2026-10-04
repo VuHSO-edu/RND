@@ -12,6 +12,7 @@ import { ModelViewer3D } from '../../../components/3d/ModelViewer3D';
 import { DepthParallaxViewer } from '../../../components/3d/DepthParallaxViewer';
 import { Button } from '../../../components/ui/Button';
 import { Badge } from '../../../components/ui/Badge';
+import { ARViewerModal } from '../../../components/enhancements/ARViewerModal';
 import { toast } from 'sonner';
 
 interface ProductDetailPageProps {
@@ -38,6 +39,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [selectedQuantity, setSelectedQuantity] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<'details' | 'process' | 'artisan' | 'reviews' | 'passport'>('details');
   const [isCommissionModalOpen, setIsCommissionModalOpen] = useState<boolean>(false);
+  const [isARModalOpen, setIsARModalOpen] = useState<boolean>(false);
   const [isLiked, setIsLiked] = useState<boolean>(false);
 
   // Form state cho Đặt chế tác theo yêu cầu (Custom Commission)
@@ -239,6 +241,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             >
               <Layers className="w-4 h-4" />
               <span>{t('product.viewMode.depth')}</span>
+            </button>
+
+            <button
+              onClick={() => setIsARModalOpen(true)}
+              className="flex-1 min-w-[130px] flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all bg-stone-900 text-heritage-gold hover:bg-black border border-heritage-gold/30 shadow-xs"
+              title="Xem tác phẩm trong không gian thực tế ảo AR"
+            >
+              <Sparkles className="w-4 h-4 text-heritage-gold" />
+              <span>Xem AR Thực Tế</span>
             </button>
           </div>
 
@@ -910,6 +921,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           </div>
         </div>
       )}
+
+      {/* AR WebXR Room Viewer Modal */}
+      <ARViewerModal
+        isOpen={isARModalOpen}
+        onClose={() => setIsARModalOpen(false)}
+        productName={currentProduct.name}
+        posterImage={currentProduct.imageUrl}
+        modelSrc={currentProduct.model3dUrl}
+      />
     </div>
   );
 };

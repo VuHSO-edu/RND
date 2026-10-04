@@ -29,6 +29,7 @@ import { ProposeLocationModal } from '../components/ProposeLocationModal';
 import { apiClient } from '../../../services/apiClient';
 
 // Mock danh sách bổ sung nếu backend chưa nạp kịp
+// 12 Làng nghề thủ công truyền thống tiêu biểu (TC001 - TC012)
 const FALLBACK_VILLAGES: CraftVillage[] = [
   {
     id: 1,
@@ -56,15 +57,15 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
   },
   {
     id: 3,
-    name: 'Làng Đúc Đồng Ngũ Xã',
-    slug: 'lang-duc-dong-ngu-xa',
+    name: 'Làng Nón Lá Chuông',
+    slug: 'lang-non-chuong',
     region: 'Bac_Bo',
     province: 'Hà Nội',
-    historicalSummary: 'Nổi danh từ thế kỷ XVII với nghệ thuật đúc đồng liền khối tinh xảo, tiêu biểu là pho tượng Phật A Di Đà bằng đồng nguyên khối tại chùa Thần Quang.',
-    foundingYearEstimate: 1620,
-    latitude: 21.0445,
-    longitude: 105.8398,
-    coverImageUrl: 'https://images.unsplash.com/photo-1599707367072-cd6ada2bc375?auto=format&fit=crop&w=1200&q=80'
+    historicalSummary: 'Làng nghề làm nón lá truyền thống hàng trăm năm tuổi tại Thanh Oai. Nổi tiếng với nón quai thao 16 vành đan tỉ mỉ, phiên chợ nón họp vào các ngày 4, 10, 14, 20, 24, 30 âm lịch.',
+    foundingYearEstimate: 1680,
+    latitude: 20.8521,
+    longitude: 105.7612,
+    coverImageUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=80'
   },
   {
     id: 4,
@@ -80,56 +81,428 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
   },
   {
     id: 5,
-    name: 'Làng Đá Mỹ Nghệ Non Nước',
-    slug: 'lang-da-non-nuoc',
-    region: 'Trung_Bo',
-    province: 'Đà Nẵng',
-    historicalSummary: 'Nằm dưới chân ngọn Ngũ Hành Sơn huyền thoại hơn 400 năm, các nghệ nhân biến đá cẩm thạch nguyên khối thành tượng Phật và phù điêu sống động.',
-    foundingYearEstimate: 1680,
-    latitude: 16.0042,
-    longitude: 108.2618,
-    coverImageUrl: 'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=1200&q=80'
+    name: 'Làng Gốm Chu Đậu',
+    slug: 'lang-gom-chu-dau',
+    region: 'Bac_Bo',
+    province: 'Hải Dương',
+    historicalSummary: 'Cái nôi gốm bác học thế kỷ XIV–XVII nổi danh với men tro trấu tự nhiên được xác lập kỷ lục độc bản. Gốm Chu Đậu chu du khắp các đại dương và hiện diện trong 46 bảo tàng quốc tế danh giá.',
+    foundingYearEstimate: 1380,
+    latitude: 20.9715,
+    longitude: 106.3524,
+    coverImageUrl: 'https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=1200&q=80'
   },
   {
     id: 6,
+    name: 'Làng Mây Tre Đan Phú Vinh',
+    slug: 'lang-may-tre-phu-vinh',
+    region: 'Bac_Bo',
+    province: 'Hà Nội',
+    historicalSummary: 'Được mệnh danh là miền đất của "bàn tay vàng" mây tre đan. Các nghệ nhân có thể chẻ sợi mây mảnh như tơ sợi và đan thành tranh chân dung, đồ mỹ nghệ xuất khẩu toàn cầu.',
+    foundingYearEstimate: 1700,
+    latitude: 20.8924,
+    longitude: 105.6983,
+    coverImageUrl: 'https://images.unsplash.com/photo-1590736704728-f4730bb30770?auto=format&fit=crop&w=1200&q=80'
+  },
+  {
+    id: 7,
+    name: 'Làng Sơn Mài Hạ Thái',
+    slug: 'lang-son-mai-ha-thai',
+    region: 'Bac_Bo',
+    province: 'Hà Nội',
+    historicalSummary: 'Khởi phát từ nghề sơn son thếp vàng cung đình thời Lê, các nghệ nhân Hạ Thái kế thừa kỹ thuật sơn ta tự nhiên, cẩn xà cừ, cẩn vỏ trứng và dát vàng quỳ lộng lẫy qua hàng chục lớp mài nước.',
+    foundingYearEstimate: 1650,
+    latitude: 20.8872,
+    longitude: 105.8521,
+    coverImageUrl: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=1200&q=80'
+  },
+  {
+    id: 8,
+    name: 'Làng Đúc Đồng Đại Bái',
+    slug: 'lang-dong-dai-bai',
+    region: 'Bac_Bo',
+    province: 'Bắc Ninh',
+    historicalSummary: 'Làng nghề gò đúc đồng cổ xưa thờ tổ nghề Nguyễn Công Truyền từ thời Tiền Lê (thế kỷ XI). Nổi tiếng với kỹ nghệ đúc tượng đồng liền khối, đỉnh đồng, chuông đồng và chạm khảm tam khí ngũ sắc.',
+    foundingYearEstimate: 1018,
+    latitude: 21.0825,
+    longitude: 106.1824,
+    coverImageUrl: 'https://images.unsplash.com/photo-1599707367072-cd6ada2bc375?auto=format&fit=crop&w=1200&q=80'
+  },
+  {
+    id: 9,
+    name: 'Làng Thổ Cẩm Mai Châu',
+    slug: 'lang-tho-cam-mai-chau',
+    region: 'Bac_Bo',
+    province: 'Hòa Bình',
+    historicalSummary: 'Không gian văn hóa dệt thổ cẩm của người Thái vùng thung lũng Bản Lác và Pom Coọng. Từng tấm vải được nhuộm từ lá chàm, củ nâu rừng và dệt thủ công hoa văn kỷ hà giàu bản sắc Tây Bắc.',
+    foundingYearEstimate: 1450,
+    latitude: 20.6658,
+    longitude: 105.0841,
+    coverImageUrl: 'https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=1200&q=80'
+  },
+  {
+    id: 10,
+    name: 'Làng Nón Bài Thơ Xứ Huế',
+    slug: 'lang-non-bai-tho-hue',
+    region: 'Trung_Bo',
+    province: 'Thừa Thiên Huế',
+    historicalSummary: 'Nghề làm nón bài thơ trứ danh tại các làng Tây Hồ, Phủ Cam ven sông Hương. Chiếc nón 2 lớp lá trắng nõn giấu bên trong hình ảnh danh thắng và câu thơ chìm thanh tao xứ kinh kỳ.',
+    foundingYearEstimate: 1720,
+    latitude: 16.4637,
+    longitude: 107.5909,
+    coverImageUrl: 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80'
+  },
+  {
+    id: 11,
     name: 'Làng Gốm Chăm Bàu Trúc',
     slug: 'lang-gom-bau-truc',
-    region: 'Nam_Bo',
+    region: 'Trung_Bo',
     province: 'Ninh Thuận',
-    historicalSummary: 'Một trong những làng gốm cổ xưa nhất Đông Nam Á được UNESCO ghi danh, nung lộ thiên bằng củi và rơm rạ, phụ nữ Chăm chuốt gốm đi giật lùi bằng đôi tay không bàn xoay.',
+    historicalSummary: 'Di sản văn hóa phi vật thể của nhân loại được UNESCO vinh danh khẩn cấp. Nung lộ thiên bằng củi và rơm rạ, phụ nữ Chăm chuốt gốm đi giật lùi bằng đôi tay không dùng bàn xoay.',
     foundingYearEstimate: 1150,
     latitude: 11.5173,
     longitude: 108.9567,
-    coverImageUrl: 'https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=1200&q=80'
+    coverImageUrl: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1200&q=80'
+  },
+  {
+    id: 12,
+    name: 'Làng Gốm Sứ Lái Thiêu',
+    slug: 'lang-gom-lai-thieu',
+    region: 'Nam_Bo',
+    province: 'Bình Dương',
+    historicalSummary: 'Nôi gốm truyền thống Nam Bộ hơn 160 năm bên sông Sài Gòn. Nổi danh với dòng gốm gia dụng men da lươn ấm áp, hoa văn con gà trống vẽ tay mộc mạc gắn liền đời sống sông nước phương Nam.',
+    foundingYearEstimate: 1860,
+    latitude: 10.9024,
+    longitude: 106.6978,
+    coverImageUrl: 'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=1200&q=80'
   }
 ];
 
-// Danh sách sản phẩm tiêu biểu theo từng làng
+// Danh sách sản phẩm tiêu biểu theo 12 làng nghề (SP1)
 const VILLAGE_PRODUCTS: Record<string, string[]> = {
-  'lang-gom-bat-trang': ['Lục bình men rạn', 'Ấm chén tử sa', 'Bình hút lộc hoa lam'],
-  'lang-lua-van-phuc': ['Lụa vân cung đình', 'Khăn lụa tơ tằm', 'Áo dài lụa tơ sen'],
-  'lang-duc-dong-ngu-xa': ['Tượng đồng liền khối', 'Đỉnh hương trầm', 'Tranh đồng phong thủy'],
-  'lang-tranh-dong-ho': ['Tranh Đám cưới chuột', 'Tranh Vinh hoa - Phú quý', 'Tranh Chăn trâu thổi sáo'],
-  'lang-da-non-nuoc': ['Tượng Phật cẩm thạch', 'Kỳ lân trấn trạch', 'Vòng tay đá phong thủy'],
-  'lang-gom-bau-truc': ['Bình gốm Chăm nung củi', 'Tượng Apsara đất nung', 'Tháp gốm nung khói']
+  'lang-gom-bat-trang': ['Bình hút lộc men rạn', 'Ấm chén tử sa men lam', 'Lục bình tứ quý'],
+  'lang-lua-van-phuc': ['Khăn lụa tơ tằm vân mây', 'Áo dài lụa Vạn Phúc', 'Lụa the cung đình'],
+  'lang-non-chuong': ['Nón quai thao 16 vành', 'Nón lá chằm cước thủ công', 'Nón chóp phong cảnh'],
+  'lang-tranh-dong-ho': ['Tranh mộc bản Đám cưới chuột', 'Tranh Vinh hoa - Phú quý', 'Tranh Thầy đồ Cóc'],
+  'lang-gom-chu-dau': ['Bình gốm Chu Đậu Tỳ Bà', 'Bình hoa lam men tro trấu', 'Đĩa cảnh thiên nga cổ'],
+  'lang-may-tre-phu-vinh': ['Lẵng mây khảm hoa mai', 'Hộp mây tre đan mắt cáo', 'Tranh chân dung đan tre'],
+  'lang-son-mai-ha-thai': ['Khay trà sơn mài cẩn trứng', 'Tranh sơn mài Chùa Một Cột', 'Bình sơn mài dát vàng'],
+  'lang-dong-dai-bai': ['Đỉnh đồng chạm song long', 'Lư hương khảm tam khí', 'Tượng đồng nguyên khối'],
+  'lang-tho-cam-mai-chau': ['Khăn thổ cẩm dệt tay', 'Tấm đệm ngồi hoa ban Thái', 'Túi đeo thổ cẩm quả trám'],
+  'lang-non-bai-tho-hue': ['Nón bài thơ chùa Thiên Mụ', 'Nón bài thơ hoa sen Huế', 'Nón lá cỏ bàng mỹ nghệ'],
+  'lang-gom-bau-truc': ['Bình gốm Chăm nung củi khói', 'Tượng Apsara đất nung', 'Tháp gốm văn hóa Champa'],
+  'lang-gom-lai-thieu': ['Thố gốm vẽ gà trống Nam Bộ', 'Chậu kiểng men da lươn', 'Bình gốm gia dụng mộc mạc']
 };
 
-interface CustomLocation {
+export interface CustomLocation {
   id: number;
+  code?: string;
   title: string;
   description: string;
   category: string;
   latitude: number;
   longitude: number;
   status: string;
+  district?: string;
+  rankingLevel?: string;
+  functions?: string;
+  imageUrl?: string;
 }
 
-export const HeritageMapPage: React.FC = () => {
+// 20 Điểm di tích & di sản văn hóa số Thủ đô (DS001 - DS020)
+export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
+  {
+    id: 1001,
+    code: 'DS001',
+    title: 'Hoàng thành Thăng Long',
+    category: 'HISTORICAL_SITE',
+    district: 'Ba Đình',
+    rankingLevel: 'Di sản thế giới UNESCO (2010)',
+    description: 'Trung tâm quyền lực qua nhiều triều đại; quần thể khảo cổ và kiến trúc kinh thành Thăng Long nghìn năm văn hiến (Đoan Môn, Điện Kính Thiên, Hậu Lâu, Cột cờ).',
+    functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
+    latitude: 21.0368,
+    longitude: 105.8398,
+    imageUrl: 'https://images.unsplash.com/photo-1599707367072-cd6ada2bc375?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1002,
+    code: 'DS002',
+    title: 'Văn Miếu - Quốc Tử Giám',
+    category: 'HISTORICAL_SITE',
+    district: 'Đống Đa',
+    rankingLevel: 'Di tích quốc gia đặc biệt',
+    description: 'Trường đại học đầu tiên của Việt Nam; nơi thờ Khổng Tử, vinh danh tiến sĩ với 82 tấm Bia Tiến sĩ triều Lê - Mạc được UNESCO công nhận là Di sản tư liệu thế giới.',
+    functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
+    latitude: 21.0293,
+    longitude: 105.8361,
+    imageUrl: 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1003,
+    code: 'DS003',
+    title: 'Chùa Một Cột (Diên Hựu Tự)',
+    category: 'HISTORICAL_SITE',
+    district: 'Ba Đình',
+    rankingLevel: 'Di tích quốc gia đặc biệt',
+    description: 'Kiến trúc chùa độc đáo hình đóa hoa sen vươn lên từ mặt hồ Linh Chiểu thời vua Lý Thái Tông (1049), biểu tượng ngàn năm văn hiến của Thủ đô.',
+    functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
+    latitude: 21.0358,
+    longitude: 105.8335,
+    imageUrl: 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1004,
+    code: 'DS004',
+    title: 'Cột cờ Hà Nội (Kỳ đài Hà Nội)',
+    category: 'HISTORICAL_SITE',
+    district: 'Ba Đình',
+    rankingLevel: 'Di tích quốc gia',
+    description: 'Kỳ đài kiên cố xây dựng năm 1812 dưới thời vua Gia Long, một trong số ít công trình kiến trúc thời Nguyễn còn nguyên vẹn trong khuôn viên Bảo tàng Lịch sử Quân sự.',
+    functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
+    latitude: 21.0325,
+    longitude: 105.8399,
+    imageUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1005,
+    code: 'DS005',
+    title: 'Đền Ngọc Sơn - Hồ Hoàn Kiếm',
+    category: 'HISTORICAL_SITE',
+    district: 'Hoàn Kiếm',
+    rankingLevel: 'Di tích quốc gia đặc biệt',
+    description: 'Trái tim của Thủ đô gắn liền truyền thuyết vua Lê Lợi trả gươm báu cho Rùa Thần; cầu Thê Húc màu son đỏ, Tháp Bút, Đài Nghiên và Đắc Nguyệt Lâu cổ kính.',
+    functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
+    latitude: 21.0308,
+    longitude: 105.8524,
+    imageUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1006,
+    code: 'DS006',
+    title: 'Di tích Lịch sử Nhà tù Hỏa Lò',
+    category: 'HISTORICAL_SITE',
+    district: 'Hoàn Kiếm',
+    rankingLevel: 'Di tích lịch sử quốc gia',
+    description: 'Chứng tích lịch sử kiên cường thời Pháp thuộc và kháng chiến; nơi giam giữ các chiến sĩ yêu nước và phi công Mỹ, được ví như tượng đài về ý chí quật cường.',
+    functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện audio, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
+    latitude: 21.0253,
+    longitude: 105.8465,
+    imageUrl: 'https://images.unsplash.com/photo-1590736704728-f4730bb30770?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1007,
+    code: 'DS007',
+    title: 'Nhà hát Lớn Hà Nội',
+    category: 'ARCHITECTURE',
+    district: 'Hoàn Kiếm',
+    rankingLevel: 'Di tích kiến trúc nghệ thuật quốc gia',
+    description: 'Kiệt tác kiến trúc Tân cổ điển Pháp khánh thành năm 1911 lấy cảm hứng từ Nhà hát Opéra Garnier Paris; trung tâm biểu diễn nghệ thuật hàn lâm và diễn ra nhiều sự kiện lịch sử trọng đại.',
+    functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
+    latitude: 21.0242,
+    longitude: 105.8576,
+    imageUrl: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1008,
+    code: 'DS008',
+    title: 'Cầu Long Biên',
+    category: 'ARCHITECTURE',
+    district: 'Hoàn Kiếm - Long Biên',
+    rankingLevel: 'Di tích lịch sử - kiến trúc',
+    description: '"Chứng nhân lịch sử" vắt qua 3 thế kỷ bên dòng sông Hồng; cây cầu thép kiên cường do công ty Pháp Daydé & Pillé thi công (1898–1902) gắn bó với ký ức bao thế hệ người Hà Nội.',
+    functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
+    latitude: 21.0428,
+    longitude: 105.8557,
+    imageUrl: 'https://images.unsplash.com/photo-1582560475093-ba66accbc424?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1009,
+    code: 'DS009',
+    title: 'Chợ Đồng Xuân',
+    category: 'OLD_QUARTER',
+    district: 'Hoàn Kiếm',
+    rankingLevel: 'Di sản văn hóa thương mại phố cổ',
+    description: 'Chợ đầu mối sầm uất lâu đời nhất Thủ đô từ năm 1889; cửa ngõ giao thương trung tâm và biểu tượng sinh hoạt văn hóa thương mại của 36 phố phường Hà Nội.',
+    functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
+    latitude: 21.0378,
+    longitude: 105.8497,
+    imageUrl: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1010,
+    code: 'DS010',
+    title: 'Nhà Cổ 87 Mã Mây',
+    category: 'OLD_QUARTER',
+    district: 'Hoàn Kiếm',
+    rankingLevel: 'Di tích kiến trúc phố cổ',
+    description: 'Ngôi nhà ống truyền thống cuối thế kỷ XIX bảo tồn nguyên vẹn cấu trúc giếng trời đón nắng gió, đồ nội thất gỗ mộc và nếp sống sinh hoạt thanh lịch của thị dân Hà Nội xưa.',
+    functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
+    latitude: 21.0353,
+    longitude: 105.8522,
+    imageUrl: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1011,
+    code: 'DS011',
+    title: 'Không Gian Di Sản Làng Gốm Bát Tràng',
+    category: 'CRAFT_VILLAGE',
+    district: 'Gia Lâm',
+    rankingLevel: 'Di sản văn hóa phi vật thể quốc gia',
+    description: 'Nôi gốm men rạn, men lam hơn 700 năm bên sông Hồng với Trung tâm Tinh hoa Làng nghề Việt (Bảo tàng gốm Bát Tràng) và các lò bầu cổ kính.',
+    functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
+    latitude: 20.9781,
+    longitude: 105.9125,
+    imageUrl: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1012,
+    code: 'DS012',
+    title: 'Phố Di Sản Làng Lụa Vạn Phúc',
+    category: 'CRAFT_VILLAGE',
+    district: 'Hà Đông',
+    rankingLevel: 'Di sản văn hóa phi vật thể quốc gia',
+    description: 'Nghề dệt lụa tơ tằm cổ xưa nhất Việt Nam với con đường ô rực rỡ sắc màu, dòng lụa Vân tinh tế từng được triều đình nhà Nguyễn chọn may long bào hoàng gia.',
+    functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
+    latitude: 20.9792,
+    longitude: 105.7728,
+    imageUrl: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1013,
+    code: 'DS013',
+    title: 'Không Gian Làng Nón Chuông',
+    category: 'CRAFT_VILLAGE',
+    district: 'Thanh Oai',
+    rankingLevel: 'Di sản nghề thủ công truyền thống',
+    description: 'Làng nghề làm nón lá truyền thống hàng trăm năm với phiên chợ nón mờ sáng ven đê sông Đáy, lưu giữ kỹ nghệ làm nón quai thao 16 vành độc bản.',
+    functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
+    latitude: 20.8521,
+    longitude: 105.7612,
+    imageUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1014,
+    code: 'DS014',
+    title: 'Văn Hóa Ẩm Thực Phở Hà Nội',
+    category: 'CULINARY',
+    district: 'Toàn thành phố',
+    rankingLevel: 'Di sản văn hóa phi vật thể quốc gia',
+    description: 'Món ăn biểu tượng quốc hồn quốc túy của Việt Nam; nước dùng ninh xương thảo quả hồi quế thanh ngọt đậm đà, bánh phở tươi dẻo và thịt bò tươi ngon.',
+    functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in',
+    latitude: 21.0335,
+    longitude: 105.8475,
+    imageUrl: 'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1015,
+    code: 'DS015',
+    title: 'Văn Hóa Ẩm Thực Bún Chả Hà Nội',
+    category: 'CULINARY',
+    district: 'Toàn thành phố',
+    rankingLevel: 'Di sản ẩm thực đặc sắc',
+    description: 'Ẩm thực đường phố trứ danh với chả miếng và chả viên nướng than hoa thơm nức mũi, ăn kèm bún sợi trắng, rau sống tươi mát và nước chấm chua ngọt đu đủ giòn sần sật.',
+    functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in',
+    latitude: 21.0345,
+    longitude: 105.8488,
+    imageUrl: 'https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1016,
+    code: 'DS016',
+    title: 'Cốm Làng Vòng',
+    category: 'CULINARY',
+    district: 'Cầu Giấy',
+    rankingLevel: 'Di sản ẩm thực đặc sản Thủ đô',
+    description: 'Hạt ngọc xanh mùa thu đất kinh kỳ làm từ lúa nếp cái hoa vàng non giã cối tay, gói trong hai lớp lá ráy giữ ẩm và lá sen ngát hương thơm mùa thu.',
+    functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
+    latitude: 21.0354,
+    longitude: 105.7891,
+    imageUrl: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1017,
+    code: 'DS017',
+    title: 'Nghệ Thuật Ca Trù',
+    category: 'INTANGIBLE_HERITAGE',
+    district: 'Hoàn Kiếm',
+    rankingLevel: 'Di sản UNESCO cần bảo vệ khẩn cấp (2009)',
+    description: 'Loại hình âm nhạc thính phòng bác học cổ truyền kết hợp giữa giọng hát ngân rung của đào nương, nhịp gõ phách giòn giã, tiếng đàn đáy trầm đục và tiếng trống chầu tao nhã.',
+    functions: 'QR định danh, Hồ sơ số, Kể chuyện audio, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in',
+    latitude: 21.0348,
+    longitude: 105.8519,
+    imageUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1018,
+    code: 'DS018',
+    title: 'Nghệ Thuật Múa Rối Nước Thăng Long',
+    category: 'INTANGIBLE_HERITAGE',
+    district: 'Hoàn Kiếm',
+    rankingLevel: 'Di sản văn hóa phi vật thể quốc gia',
+    description: 'Nghệ thuật trình diễn dân gian độc nhất vô nhị sinh ra từ nền văn minh lúa nước; các con rối gỗ sung ngâm nước chuyển động khéo léo sau màn sáo trên mặt hồ thủy đình.',
+    functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
+    latitude: 21.0317,
+    longitude: 105.8532,
+    imageUrl: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1019,
+    code: 'DS019',
+    title: 'Lễ Hội Gióng Đền Phù Đổng',
+    category: 'FESTIVAL',
+    district: 'Gia Lâm',
+    rankingLevel: 'Di sản văn hóa phi vật thể nhân loại (UNESCO 2010)',
+    description: '"Một kịch trường dân gian vĩ đại" mô phỏng lại cuộc kháng chiến chống giặc Ân của Phù Đổng Thiên Vương, với các điệu múa cờ, rước kiệu thiêng liêng thể hiện khát vọng hòa bình.',
+    functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
+    latitude: 21.0458,
+    longitude: 105.9528,
+    imageUrl: 'https://images.unsplash.com/photo-1533090161767-e6ffed986c88?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  },
+  {
+    id: 1020,
+    code: 'DS020',
+    title: 'Danh Nhân Văn Hóa Chu Văn An',
+    category: 'HISTORICAL_SITE',
+    district: 'Thanh Trì - Đống Đa',
+    rankingLevel: 'Danh nhân văn hóa thế giới (UNESCO 2019)',
+    description: '"Vạn thế sư biểu" - Người thầy mẫu mực muôn đời của dân tộc Việt Nam, dâng Thất trảm sớ trừ nịnh thần thời Trần, được phụng thờ trang nghiêm tại Văn Miếu - Quốc Tử Giám.',
+    functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
+    latitude: 20.9632,
+    longitude: 105.8194,
+    imageUrl: 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=1200&q=80',
+    status: 'ACTIVE'
+  }
+];
+
+interface HeritageMapPageProps {
+  onNavigateCatalog?: (villageSlug?: string) => void;
+}
+
+export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCatalog }) => {
   const { t } = useTranslation();
   const [villages, setVillages] = useState<CraftVillage[]>(FALLBACK_VILLAGES);
   const [selectedVillage, setSelectedVillage] = useState<CraftVillage>(FALLBACK_VILLAGES[0]);
   const [villageProductsMap, setVillageProductsMap] = useState<Record<string, string[]>>(VILLAGE_PRODUCTS);
-  const [mapLocations, setMapLocations] = useState<CustomLocation[]>([]);
+  const [mapLocations, setMapLocations] = useState<CustomLocation[]>(FALLBACK_MAP_LOCATIONS);
+
   const [activeRegion, setActiveRegion] = useState<string>('ALL');
   const [searchKeyword, setSearchKeyword] = useState<string>('');
   const [isDataModalOpen, setIsDataModalOpen] = useState<boolean>(false);
@@ -281,11 +654,16 @@ export const HeritageMapPage: React.FC = () => {
   const loadMapLocations = () => {
     apiClient.get('/map/locations')
       .then((res: any) => {
-        if (res?.data && Array.isArray(res.data)) {
+        if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
           setMapLocations(res.data);
+        } else {
+          setMapLocations(FALLBACK_MAP_LOCATIONS);
         }
       })
-      .catch((err) => console.log('Không thể tải điểm di sản phụ trợ:', err));
+      .catch((err) => {
+        console.log('Không thể tải điểm di sản từ server, kích hoạt 20 điểm DS001-DS020:', err);
+        setMapLocations(FALLBACK_MAP_LOCATIONS);
+      });
   };
 
   useEffect(() => {
@@ -553,10 +931,43 @@ export const HeritageMapPage: React.FC = () => {
     locationMarkersRef.current = [];
 
     mapLocations.forEach((loc) => {
-      const isWorkshop = loc.category === 'WORKSHOP';
-      const isHistorical = loc.category === 'HISTORICAL_SITE';
-      const pinColor = isWorkshop ? '#1677ff' : isHistorical ? '#d97706' : '#059669';
-      const pinEmoji = isWorkshop ? '🛠️' : isHistorical ? '🏛️' : '📸';
+      let pinColor = '#059669';
+      let pinEmoji = '📸';
+      let categoryLabel = 'ĐIỂM DI SẢN';
+
+      if (loc.category === 'HISTORICAL_SITE') {
+        pinColor = '#B91C1C';
+        pinEmoji = '🏛️';
+        categoryLabel = 'DI TÍCH LỊCH SỬ';
+      } else if (loc.category === 'ARCHITECTURE') {
+        pinColor = '#1D4ED8';
+        pinEmoji = '🏰';
+        categoryLabel = 'KIẾN TRÚC TIÊU BIỂU';
+      } else if (loc.category === 'OLD_QUARTER') {
+        pinColor = '#D97706';
+        pinEmoji = '🏮';
+        categoryLabel = 'PHỐ CỔ HÀ NỘI';
+      } else if (loc.category === 'CRAFT_VILLAGE') {
+        pinColor = '#92400E';
+        pinEmoji = '🏺';
+        categoryLabel = 'LÀNG NGHỀ DI SẢN';
+      } else if (loc.category === 'CULINARY') {
+        pinColor = '#059669';
+        pinEmoji = '🍲';
+        categoryLabel = 'ẨM THỰC TRUYỀN THỐNG';
+      } else if (loc.category === 'INTANGIBLE_HERITAGE') {
+        pinColor = '#7C3AED';
+        pinEmoji = '🎭';
+        categoryLabel = 'DI SẢN PHI VẬT THỂ';
+      } else if (loc.category === 'FESTIVAL') {
+        pinColor = '#DC2626';
+        pinEmoji = '🎪';
+        categoryLabel = 'LỄ HỘI DÂN GIAN';
+      } else if (loc.category === 'WORKSHOP') {
+        pinColor = '#2563EB';
+        pinEmoji = '🛠️';
+        categoryLabel = 'XƯỞNG NGHỆ NHÂN';
+      }
 
       const locIcon = L.divIcon({
         className: 'custom-sublocation-pin',
@@ -564,46 +975,86 @@ export const HeritageMapPage: React.FC = () => {
           <div style="
             background-color: ${pinColor};
             color: white;
-            width: 28px;
-            height: 28px;
+            width: 30px;
+            height: 30px;
             border-radius: 50% 50% 50% 0;
             transform: rotate(-45deg);
             display: flex;
             align-items: center;
             justify-content: center;
             border: 2px solid white;
-            box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.35);
             cursor: pointer;
+            transition: transform 0.2s;
           ">
-            <div style="transform: rotate(45deg); font-size: 12px;">${pinEmoji}</div>
+            <div style="transform: rotate(45deg); font-size: 13px;">${pinEmoji}</div>
           </div>
         `,
-        iconSize: [28, 28],
-        iconAnchor: [14, 28],
-        popupAnchor: [0, -28]
+        iconSize: [30, 30],
+        iconAnchor: [15, 30],
+        popupAnchor: [0, -30]
       });
 
       const locMarker = L.marker([loc.latitude, loc.longitude], { icon: locIcon }).addTo(map);
 
       const locPopupHtml = `
-        <div style="width: 240px; font-family: Tahoma, sans-serif; padding: 10px;">
-          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
-            <span style="font-size: 10px; font-weight: bold; background: ${pinColor}; color: white; padding: 2px 6px; border-radius: 4px;">
-              ${isWorkshop ? 'XƯỞNG NGHỆ NHÂN' : isHistorical ? 'DI TÍCH LỊCH SỬ' : 'ĐIỂM CHECK-IN'}
-            </span>
+        <div style="width: 290px; overflow: hidden; border-radius: 12px; font-family: Tahoma, sans-serif; background: #ffffff;">
+          ${loc.imageUrl ? `
+            <div style="position: relative; width: 100%; height: 120px; overflow: hidden; background: #cbd5e1;">
+              <img src="${loc.imageUrl}" alt="${loc.title}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+              <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 60%);"></div>
+              <span style="position: absolute; bottom: 8px; left: 8px; background: ${pinColor}; color: #ffffff; font-size: 10px; font-weight: bold; padding: 2px 8px; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.3);">
+                ${categoryLabel}
+              </span>
+            </div>
+          ` : `
+            <div style="padding: 10px 14px 0 14px;">
+              <span style="background: ${pinColor}; color: #ffffff; font-size: 10px; font-weight: bold; padding: 2px 8px; border-radius: 4px;">
+                ${categoryLabel}
+              </span>
+            </div>
+          `}
+          <div style="padding: 12px 14px 14px 14px;">
+            <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 4px;">
+              <h4 style="margin: 0; font-size: 14px; font-weight: bold; color: #1C2D37; line-height: 1.3;">${loc.title}</h4>
+              ${loc.code ? `<span style="font-size: 10px; font-family: monospace; font-weight: bold; color: #64748b; background: #f1f5f9; padding: 1px 5px; border-radius: 3px;">${loc.code}</span>` : ''}
+            </div>
+            
+            ${loc.district ? `
+              <p style="margin: 3px 0 6px 0; font-size: 11px; color: #64748b; display: flex; align-items: center; gap: 3px;">
+                📍 ${loc.district} • Hà Nội
+              </p>
+            ` : ''}
+
+            ${loc.rankingLevel ? `
+              <div style="margin: 6px 0; font-size: 10.5px; font-weight: bold; color: ${pinColor}; background: #fef2f2; padding: 3px 8px; border-radius: 4px; border: 1px dashed ${pinColor}40;">
+                ⭐ ${loc.rankingLevel}
+              </div>
+            ` : ''}
+
+            <p style="margin: 6px 0; font-size: 11px; color: #334155; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
+              ${loc.description || ''}
+            </p>
+
+            ${loc.functions ? `
+              <div style="margin: 6px 0 10px 0; font-size: 10px; color: #475569; background: #f8fafc; padding: 4px 6px; border-radius: 4px; border: 1px solid #e2e8f0;">
+                <strong style="color: #0f172a;">Tính năng số:</strong> ${loc.functions}
+              </div>
+            ` : ''}
+
+            <div style="display: flex; gap: 6px; margin-top: 8px;">
+              <a href="https://www.google.com/maps/dir/?api=1&destination=${loc.latitude},${loc.longitude}" 
+                 target="_blank" 
+                 rel="noreferrer"
+                 style="flex: 1; text-align: center; font-size: 11px; font-weight: bold; background: #1677ff; color: #ffffff; padding: 6px 8px; border-radius: 6px; text-decoration: none; box-shadow: 0 2px 4px rgba(22,119,255,0.25);">
+                📍 Dẫn đường GPS
+              </a>
+            </div>
           </div>
-          <h4 style="margin: 0; font-size: 14px; font-weight: bold; color: #1A365D;">${loc.title}</h4>
-          <p style="margin: 4px 0 8px 0; font-size: 11px; color: #4A5568; line-height: 1.35;">${loc.description || ''}</p>
-          <a href="https://www.google.com/maps/dir/?api=1&destination=${loc.latitude},${loc.longitude}" 
-             target="_blank" 
-             rel="noreferrer"
-             style="display: block; text-align: center; font-size: 10px; font-weight: bold; background: #f0f2f5; color: #1677ff; padding: 5px; border-radius: 4px; text-decoration: none; border: 1px solid #d9d9d9;">
-            📍 Dẫn đường tới điểm này
-          </a>
         </div>
       `;
 
-      locMarker.bindPopup(locPopupHtml, { maxWidth: 260, minWidth: 220 });
+      locMarker.bindPopup(locPopupHtml, { maxWidth: 300, minWidth: 260, className: 'heritage-custom-popup' });
       locationMarkersRef.current.push(locMarker);
     });
   }, [mapLocations]);
@@ -959,7 +1410,18 @@ export const HeritageMapPage: React.FC = () => {
 
               {/* Nút Call to Action */}
               <div className="flex flex-wrap gap-3 pt-2">
-                <Button variant="heritage" className="gap-2">
+                <Button 
+                  variant="heritage" 
+                  className="gap-2"
+                  onClick={() => {
+                    if (onNavigateCatalog) {
+                      onNavigateCatalog(selectedVillage?.slug);
+                    } else {
+                      const prods = villageProductsMap[selectedVillage?.slug] || VILLAGE_PRODUCTS[selectedVillage?.slug] || [];
+                      toast.info(`Các tác phẩm tiêu biểu của ${selectedVillage?.name}: ${prods.join(', ')}`);
+                    }
+                  }}
+                >
                   <Navigation className="w-4 h-4" />
                   Xem Các Tác Phẩm Của Làng
                 </Button>

@@ -95,7 +95,7 @@ export const DataEntryModal: React.FC<DataEntryModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
       <div 
         className="bg-white rounded-lg shadow-2xl w-full max-w-xl overflow-hidden border border-gray-200"
         style={{ fontFamily: 'Tahoma, sans-serif' }}

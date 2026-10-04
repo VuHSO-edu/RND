@@ -437,7 +437,7 @@ export const VillageDashboardPage: React.FC = () => {
 
       {/* MODAL 1: TẠO HỘ NGHỆ NHÂN CAO TUỔI (Proxy Artisan Modal - Trẻ Trung, Năng Động) */}
       {isProxyModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-md p-0 sm:p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-md p-0 sm:p-4 animate-in fade-in duration-200">
           <div className="w-full sm:max-w-2xl bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden max-h-[92vh] sm:max-h-[88vh] border border-slate-100">
             {/* Header 56px Chuẩn BHTT với Gradient Hiện Đại Năng Động */}
             <div className="h-14 min-h-[56px] px-6 bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white flex items-center justify-between border-b border-white/10 shrink-0 shadow-sm">
@@ -704,7 +704,7 @@ export const VillageDashboardPage: React.FC = () => {
 
       {/* MODAL 2: THẨM ĐỊNH HỒ SƠ NGHỆ NHÂN (Review Modal Hiện Đại & Trẻ Trung) */}
       {isReviewModalOpen && selectedArtisan && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-md p-0 sm:p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-md p-0 sm:p-4 animate-in fade-in duration-200">
           <div className="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-slate-100">
             {/* Header 56px Chuẩn BHTT */}
             <div className={`h-14 min-h-[56px] px-6 text-white flex items-center justify-between border-b border-white/10 shrink-0 shadow-sm ${

@@ -99,7 +99,7 @@ export const QrExportModal: React.FC<QrExportModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
       {/* Modal Box */}
       <div className="w-full max-w-2xl bg-white rounded-lg shadow-2xl overflow-hidden flex flex-col my-8 animate-in fade-in zoom-in-95 duration-200">
         {/* Header 56px chuẩn BHTT */}

@@ -33,6 +33,9 @@ export const OrderHistoryModal: React.FC<OrderHistoryModalProps> = ({
   const [cancelReason, setCancelReason] = useState('');
   const [isSubmittingCancel, setIsSubmittingCancel] = useState(false);
 
+  // VietQR modal sub-state
+  const [qrModalOrder, setQrModalOrder] = useState<OrderDto | null>(null);
+
   const fetchOrders = async () => {
     setIsLoading(true);
     try {
@@ -269,12 +272,18 @@ export const OrderHistoryModal: React.FC<OrderHistoryModalProps> = ({
                     </div>
 
                     <div className="flex items-center gap-2">
-                      {order.paymentMethod === 'VIETQR' && order.vietQrPayload && (
+                      {order.paymentMethod === 'VIETQR' && (
                         <button
-                          onClick={() => onViewQr && onViewQr(order)}
+                          onClick={() => {
+                            if (onViewQr) {
+                              onViewQr(order);
+                            } else {
+                              setQrModalOrder(order);
+                            }
+                          }}
                           className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-stone-200 text-stone-700 hover:bg-stone-300 transition-colors flex items-center gap-1.5"
                         >
-                          <QrCode className="w-3.5 h-3.5" /> Mã VietQR
+                          <QrCode className="w-3.5 h-3.5 text-heritage-red" /> Mã VietQR
                         </button>
                       )}
 
@@ -385,6 +394,48 @@ export const OrderHistoryModal: React.FC<OrderHistoryModalProps> = ({
             />
           </div>
         </div>
+      </HeritageModal>
+
+      {/* Modal Xem Lại Mã VietQR */}
+      <HeritageModal
+        isOpen={!!qrModalOrder}
+        onClose={() => setQrModalOrder(null)}
+        title="BHTT"
+        subtitle={`Thanh Toán VietQR Cho Đơn Hàng ${qrModalOrder?.orderCode || ''}`}
+        maxWidth="md"
+        showFooter
+        cancelLabel="THOÁT"
+      >
+        {qrModalOrder && (
+          <div className="space-y-4 text-center font-sans text-xs">
+            <div className="p-4 bg-stone-50 rounded-2xl border border-stone-200 space-y-3">
+              <span className="text-xs font-bold text-heritage-indigo block">Quét Mã VietQR Để Chuyển Khoản:</span>
+              <img
+                src={qrModalOrder.vietQrImageUrl || `https://api.vietqr.io/image/970436-1028741920-compact2.jpg?amount=${qrModalOrder.finalAmount || qrModalOrder.totalAmount}&addInfo=${qrModalOrder.orderCode}&accountName=QUY%20DI%20SAN%20LANG%20NGHE`}
+                alt="Mã QR Chuyển khoản"
+                className="w-48 h-48 mx-auto rounded-xl border border-stone-300 shadow-sm bg-white p-2"
+              />
+              <div className="text-left space-y-1.5 pt-2 border-t border-stone-200 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-stone-500">Mã đơn hàng:</span>
+                  <span className="font-mono font-bold text-heritage-red">{qrModalOrder.orderCode}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-stone-500">Số tiền thanh toán:</span>
+                  <span className="font-bold text-heritage-indigo">{(qrModalOrder.finalAmount || qrModalOrder.totalAmount).toLocaleString('vi-VN')} ₫</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-stone-500">Ngân hàng thụ hưởng:</span>
+                  <span className="font-semibold text-stone-700">Vietcombank - 1028741920</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-stone-500">Chủ tài khoản:</span>
+                  <span className="font-semibold text-stone-700">QUY DI SAN LANG NGHE</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </HeritageModal>
     </>
   );

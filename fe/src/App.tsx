@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   Map, ShoppingBag, QrCode, Hammer, Globe, User, 
-  Building2, ShieldAlert, LogOut, ChevronDown, Compass, PackageCheck 
+  Building2, ShieldAlert, LogOut, ChevronDown, Compass, PackageCheck,
+  Sparkles, Award
 } from 'lucide-react';
+import { HeritageMuseumLandingPage } from './modules/home/pages/HeritageMuseumLandingPage';
 import { HeritageMapPage } from './modules/map/pages/HeritageMapPage';
 import { ProductCatalogPage } from './modules/ecommerce/pages/ProductCatalogPage';
 import { PassportDetailPage } from './modules/passport/pages/PassportDetailPage';
@@ -16,6 +18,7 @@ import { AuthModal } from './components/auth/AuthModal';
 import { CartDrawer } from './components/cart/CartDrawer';
 import { CheckoutModal } from './components/cart/CheckoutModal';
 import { OrderHistoryModal } from './components/cart/OrderHistoryModal';
+import { HeritageCollectionModal } from './components/enhancements/HeritageCollectionModal';
 import { useCartStore } from './stores/useCartStore';
 import { useAuthStore } from './stores/useAuthStore';
 import { Toaster } from 'sonner';
@@ -24,7 +27,7 @@ import { Forbidden403Page } from './pages/Forbidden403Page';
 import { AdaptiveMobileNav } from './components/navigation/AdaptiveMobileNav';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 
-type TabType = 'map' | 'catalog' | 'passport' | 'artisan' | 'village' | 'superadmin' | 'auth' | 'community';
+type TabType = 'home' | 'map' | 'catalog' | 'passport' | 'artisan' | 'village' | 'superadmin' | 'auth' | 'community';
 
 export const App: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -34,7 +37,8 @@ export const App: React.FC = () => {
     isForbidden, 
     setForbidden, 
     logout, 
-    initAuthRehydration 
+    initAuthRehydration,
+    switchDevRole
   } = useAuthStore();
 
   const currentRole = user?.role || 'CUSTOMER';
@@ -50,13 +54,14 @@ export const App: React.FC = () => {
         return 'superadmin';
       case 'CUSTOMER':
       default:
-        return 'map';
+        return 'home';
     }
   };
 
   const [activeTab, setActiveTab] = useState<TabType>(() => getDefaultTab(currentRole));
   const [selectedPassportCode, setSelectedPassportCode] = useState<string>('VN-BT882194');
   const [isUserMenuOpen, setIsUserMenuOpen] = useState<boolean>(false);
+  const [isCollectionModalOpen, setIsCollectionModalOpen] = useState<boolean>(false);
 
   // Cart & Order Modals
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
@@ -94,95 +99,108 @@ export const App: React.FC = () => {
     <div className="min-h-screen bg-heritage-paper flex flex-col text-heritage-indigo font-sans pb-20 md:pb-0">
       {/* Navigation Header Neo-Heritage */}
       <header className="sticky top-0 z-[1000] bg-white/95 backdrop-blur-md border-b border-heritage-border shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 md:h-20 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           {/* Logo Di Sản Bên Trái */}
           <div 
             onClick={() => setActiveTab(getDefaultTab(currentRole))}
-            className="flex items-center gap-3 cursor-pointer group select-none"
+            className="flex items-center gap-2.5 cursor-pointer group select-none shrink-0"
           >
             <img 
               src="/logo.svg" 
               alt="Logo Di Sản Làng Nghề" 
-              className="w-10 h-10 md:w-11 md:h-11 rounded-2xl shadow-md group-hover:scale-105 transition-transform duration-200 border border-heritage-gold/40 object-contain"
+              className="w-9 h-9 rounded-xl shadow-xs group-hover:scale-105 transition-transform duration-200 border border-heritage-gold/30 object-contain"
             />
-            <div>
-              <span className="font-heading font-bold text-base md:text-xl text-heritage-indigo tracking-tight block">
+            <div className="hidden sm:block">
+              <span className="font-heading font-bold text-sm md:text-base text-heritage-indigo tracking-tight block leading-tight">
                 DI SẢN LÀNG NGHỀ
               </span>
-              <span className="text-[10px] md:text-[11px] text-heritage-subtext tracking-[0.2em] uppercase block -mt-1 font-sans font-semibold">
+              <span className="text-[9px] text-heritage-subtext tracking-[0.16em] uppercase block font-sans font-semibold">
                 Neo-Heritage Digital Twin
               </span>
             </div>
           </div>
 
           {/* Navigation Tabs Thích Ứng Theo Vai Trò (Desktop PC) */}
-          <nav className="hidden md:flex items-center gap-1.5 bg-heritage-surface/80 p-1.5 rounded-2xl border border-heritage-border shadow-inner">
+          <nav className="hidden md:flex items-center gap-1 bg-stone-100/90 backdrop-blur-xs p-1 rounded-full border border-stone-200/80 shadow-2xs">
             {/* 1. Nhóm Tab Dành Cho Du Khách (CUSTOMER) */}
             {currentRole === 'CUSTOMER' && (
               <>
                 <button
-                  onClick={() => setActiveTab('map')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
-                    activeTab === 'map'
-                      ? 'bg-heritage-red text-white shadow-sm'
-                      : 'text-heritage-indigo hover:text-heritage-red hover:bg-white/60'
+                  onClick={() => setActiveTab('home')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
+                    activeTab === 'home'
+                      ? 'bg-heritage-red text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-heritage-red hover:bg-white/80'
                   }`}
-                  style={activeTab === 'map' ? { backgroundColor: '#8B1E1E', color: '#FFFFFF' } : undefined}
+                  style={activeTab === 'home' ? { backgroundColor: '#8B1E1E', color: '#FFFFFF' } : undefined}
                 >
-                  <Map className="w-4 h-4 text-heritage-gold" style={{ color: activeTab === 'map' ? '#C59A3F' : undefined }} />
-                  <span>Bản Đồ Di Sản</span>
+                  <Sparkles className="w-3.5 h-3.5" style={{ color: activeTab === 'home' ? '#F3D279' : '#C59A3F' }} />
+                  <span>Khám Phá</span>
                 </button>
 
                 <button
                   onClick={() => setActiveTab('catalog')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
                     activeTab === 'catalog'
-                      ? 'bg-heritage-red text-white shadow-sm'
-                      : 'text-heritage-indigo hover:text-heritage-red hover:bg-white/60'
+                      ? 'bg-heritage-red text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-heritage-red hover:bg-white/80'
                   }`}
                   style={activeTab === 'catalog' ? { backgroundColor: '#8B1E1E', color: '#FFFFFF' } : undefined}
                 >
-                  <ShoppingBag className="w-4 h-4 text-heritage-gold" style={{ color: activeTab === 'catalog' ? '#C59A3F' : undefined }} />
+                  <ShoppingBag className="w-3.5 h-3.5" style={{ color: activeTab === 'catalog' ? '#F3D279' : '#C59A3F' }} />
                   <span>Chợ Di Sản</span>
                 </button>
 
                 <button
-                  onClick={() => setActiveTab('community')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
-                    activeTab === 'community'
-                      ? 'bg-heritage-red text-white shadow-sm'
-                      : 'text-heritage-indigo hover:text-heritage-red hover:bg-white/60'
-                  }`}
-                  style={activeTab === 'community' ? { backgroundColor: '#8B1E1E', color: '#FFFFFF' } : undefined}
-                >
-                  <Compass className="w-4 h-4 text-heritage-gold" style={{ color: activeTab === 'community' ? '#C59A3F' : undefined }} />
-                  <span>Cộng Đồng & Tour</span>
-                </button>
-
-                <button
                   onClick={() => setActiveTab('passport')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
                     activeTab === 'passport'
-                      ? 'bg-heritage-red text-white shadow-sm'
-                      : 'text-heritage-indigo hover:text-heritage-red hover:bg-white/60'
+                      ? 'bg-heritage-red text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-heritage-red hover:bg-white/80'
                   }`}
                   style={activeTab === 'passport' ? { backgroundColor: '#8B1E1E', color: '#FFFFFF' } : undefined}
                 >
-                  <QrCode className="w-4 h-4 text-heritage-gold" style={{ color: activeTab === 'passport' ? '#C59A3F' : undefined }} />
-                  <span>Tra Cứu Hộ Chiếu</span>
+                  <QrCode className="w-3.5 h-3.5" style={{ color: activeTab === 'passport' ? '#F3D279' : '#C59A3F' }} />
+                  <span>Hộ Chiếu Số</span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('map')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
+                    activeTab === 'map'
+                      ? 'bg-heritage-red text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-heritage-red hover:bg-white/80'
+                  }`}
+                  style={activeTab === 'map' ? { backgroundColor: '#8B1E1E', color: '#FFFFFF' } : undefined}
+                >
+                  <Map className="w-3.5 h-3.5" style={{ color: activeTab === 'map' ? '#F3D279' : '#C59A3F' }} />
+                  <span>Bản Đồ Di Sản</span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('community')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
+                    activeTab === 'community'
+                      ? 'bg-heritage-red text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-heritage-red hover:bg-white/80'
+                  }`}
+                  style={activeTab === 'community' ? { backgroundColor: '#8B1E1E', color: '#FFFFFF' } : undefined}
+                >
+                  <Compass className="w-3.5 h-3.5" style={{ color: activeTab === 'community' ? '#F3D279' : '#C59A3F' }} />
+                  <span>Cộng Đồng &amp; Tour</span>
                 </button>
 
                 <button
                   onClick={() => setActiveTab('auth')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
                     activeTab === 'auth'
-                      ? 'bg-heritage-red text-white shadow-sm'
-                      : 'text-heritage-indigo hover:text-heritage-red hover:bg-white/60'
+                      ? 'bg-heritage-red text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-heritage-red hover:bg-white/80'
                   }`}
                   style={activeTab === 'auth' ? { backgroundColor: '#8B1E1E', color: '#FFFFFF' } : undefined}
                 >
-                  <User className="w-4 h-4 text-heritage-gold" style={{ color: activeTab === 'auth' ? '#C59A3F' : undefined }} />
-                  <span>{isAuthenticated ? 'Hồ Sơ Di Sản' : 'Đăng Nhập'}</span>
+                  <User className="w-3.5 h-3.5" style={{ color: activeTab === 'auth' ? '#F3D279' : '#C59A3F' }} />
+                  <span>{isAuthenticated ? 'Hồ Sơ' : 'Đăng Nhập'}</span>
                 </button>
               </>
             )}
@@ -192,40 +210,40 @@ export const App: React.FC = () => {
               <>
                 <button
                   onClick={() => setActiveTab('artisan')}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-150 ${
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
                     activeTab === 'artisan'
-                      ? 'bg-heritage-red text-white shadow-md'
-                      : 'text-heritage-indigo hover:text-heritage-red hover:bg-white/60'
+                      ? 'bg-heritage-red text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-heritage-red hover:bg-white/80'
                   }`}
                   style={activeTab === 'artisan' ? { backgroundColor: '#8B1E1E', color: '#FFFFFF' } : undefined}
                 >
-                  <Hammer className="w-4 h-4 text-heritage-gold" style={{ color: activeTab === 'artisan' ? '#C59A3F' : undefined }} />
+                  <Hammer className="w-3.5 h-3.5" style={{ color: activeTab === 'artisan' ? '#F3D279' : '#C59A3F' }} />
                   <span>Studio Nghệ Nhân</span>
                 </button>
 
                 <button
                   onClick={() => setActiveTab('passport')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
                     activeTab === 'passport'
-                      ? 'bg-heritage-red text-white shadow-sm'
-                      : 'text-heritage-indigo hover:text-heritage-red hover:bg-white/60'
+                      ? 'bg-heritage-red text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-heritage-red hover:bg-white/80'
                   }`}
                   style={activeTab === 'passport' ? { backgroundColor: '#8B1E1E', color: '#FFFFFF' } : undefined}
                 >
-                  <QrCode className="w-4 h-4 text-heritage-gold" style={{ color: activeTab === 'passport' ? '#C59A3F' : undefined }} />
-                  <span>Khai Báo Lô & Xuất Tem QR</span>
+                  <QrCode className="w-3.5 h-3.5" style={{ color: activeTab === 'passport' ? '#F3D279' : '#C59A3F' }} />
+                  <span>Khai Báo Lô &amp; Tem QR</span>
                 </button>
 
                 <button
                   onClick={() => setActiveTab('catalog')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
                     activeTab === 'catalog'
-                      ? 'bg-heritage-red text-white shadow-sm'
-                      : 'text-heritage-indigo hover:text-heritage-red hover:bg-white/60'
+                      ? 'bg-heritage-red text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-heritage-red hover:bg-white/80'
                   }`}
                   style={activeTab === 'catalog' ? { backgroundColor: '#8B1E1E', color: '#FFFFFF' } : undefined}
                 >
-                  <ShoppingBag className="w-4 h-4 text-heritage-gold" style={{ color: activeTab === 'catalog' ? '#C59A3F' : undefined }} />
+                  <ShoppingBag className="w-3.5 h-3.5" style={{ color: activeTab === 'catalog' ? '#F3D279' : '#C59A3F' }} />
                   <span>Xem Sản Phẩm</span>
                 </button>
               </>
@@ -236,40 +254,40 @@ export const App: React.FC = () => {
               <>
                 <button
                   onClick={() => setActiveTab('village')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
                     activeTab === 'village'
-                      ? 'bg-heritage-indigo text-white shadow-sm'
-                      : 'text-heritage-indigo hover:text-heritage-red hover:bg-white/60'
+                      ? 'bg-heritage-indigo text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-heritage-indigo hover:bg-white/80'
                   }`}
                   style={activeTab === 'village' ? { backgroundColor: '#1C2D37', color: '#FFFFFF' } : undefined}
                 >
-                  <Building2 className="w-4 h-4 text-heritage-gold" style={{ color: activeTab === 'village' ? '#C59A3F' : undefined }} />
-                  <span>Trung Tâm Điều Hành Làng</span>
+                  <Building2 className="w-3.5 h-3.5" style={{ color: activeTab === 'village' ? '#F3D279' : '#C59A3F' }} />
+                  <span>Điều Hành Làng</span>
                 </button>
 
                 <button
                   onClick={() => setActiveTab('map')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
                     activeTab === 'map'
-                      ? 'bg-heritage-indigo text-white shadow-sm'
-                      : 'text-heritage-indigo hover:text-heritage-red hover:bg-white/60'
+                      ? 'bg-heritage-indigo text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-heritage-indigo hover:bg-white/80'
                   }`}
                   style={activeTab === 'map' ? { backgroundColor: '#1C2D37', color: '#FFFFFF' } : undefined}
                 >
-                  <Map className="w-4 h-4 text-heritage-gold" style={{ color: activeTab === 'map' ? '#C59A3F' : undefined }} />
+                  <Map className="w-3.5 h-3.5" style={{ color: activeTab === 'map' ? '#F3D279' : '#C59A3F' }} />
                   <span>Duyệt Bản Đồ Di Sản</span>
                 </button>
 
                 <button
                   onClick={() => setActiveTab('passport')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
                     activeTab === 'passport'
-                      ? 'bg-heritage-indigo text-white shadow-sm'
-                      : 'text-heritage-indigo hover:text-heritage-red hover:bg-white/60'
+                      ? 'bg-heritage-indigo text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-heritage-indigo hover:bg-white/80'
                   }`}
                   style={activeTab === 'passport' ? { backgroundColor: '#1C2D37', color: '#FFFFFF' } : undefined}
                 >
-                  <QrCode className="w-4 h-4 text-heritage-gold" style={{ color: activeTab === 'passport' ? '#C59A3F' : undefined }} />
+                  <QrCode className="w-3.5 h-3.5" style={{ color: activeTab === 'passport' ? '#F3D279' : '#C59A3F' }} />
                   <span>Kiểm Tra Hộ Chiếu</span>
                 </button>
               </>
@@ -280,53 +298,53 @@ export const App: React.FC = () => {
               <>
                 <button
                   onClick={() => setActiveTab('superadmin')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
                     activeTab === 'superadmin'
-                      ? 'bg-purple-800 text-white shadow-sm'
-                      : 'text-heritage-indigo hover:text-purple-800 hover:bg-white/60'
+                      ? 'bg-purple-800 text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-purple-800 hover:bg-white/80'
                   }`}
                   style={activeTab === 'superadmin' ? { backgroundColor: '#6B21A8', color: '#FFFFFF' } : undefined}
                 >
-                  <ShieldAlert className="w-4 h-4 text-amber-300" />
-                  <span>Chỉ Huy Di Sản Quốc Gia</span>
+                  <ShieldAlert className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Chỉ Huy Di Sản QG</span>
                 </button>
 
                 <button
                   onClick={() => setActiveTab('village')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
                     activeTab === 'village'
-                      ? 'bg-purple-800 text-white shadow-sm'
-                      : 'text-heritage-indigo hover:text-purple-800 hover:bg-white/60'
+                      ? 'bg-purple-800 text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-purple-800 hover:bg-white/80'
                   }`}
                   style={activeTab === 'village' ? { backgroundColor: '#6B21A8', color: '#FFFFFF' } : undefined}
                 >
-                  <Building2 className="w-4 h-4 text-amber-300" />
+                  <Building2 className="w-3.5 h-3.5 text-amber-300" />
                   <span>Quản Trị Làng Nghề</span>
                 </button>
 
                 <button
                   onClick={() => setActiveTab('community')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
                     activeTab === 'community'
-                      ? 'bg-purple-800 text-white shadow-sm'
-                      : 'text-heritage-indigo hover:text-purple-800 hover:bg-white/60'
+                      ? 'bg-purple-800 text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-purple-800 hover:bg-white/80'
                   }`}
                   style={activeTab === 'community' ? { backgroundColor: '#6B21A8', color: '#FFFFFF' } : undefined}
                 >
-                  <Compass className="w-4 h-4 text-amber-300" />
-                  <span>Cộng Đồng & Tour</span>
+                  <Compass className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Cộng Đồng &amp; Tour</span>
                 </button>
 
                 <button
                   onClick={() => setActiveTab('map')}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all duration-150 ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all duration-150 ${
                     activeTab === 'map'
-                      ? 'bg-purple-800 text-white shadow-sm'
-                      : 'text-heritage-indigo hover:text-purple-800 hover:bg-white/60'
+                      ? 'bg-purple-800 text-white shadow-xs font-semibold'
+                      : 'text-stone-600 hover:text-purple-800 hover:bg-white/80'
                   }`}
                   style={activeTab === 'map' ? { backgroundColor: '#6B21A8', color: '#FFFFFF' } : undefined}
                 >
-                  <Map className="w-4 h-4 text-amber-300" />
+                  <Map className="w-3.5 h-3.5 text-amber-300" />
                   <span>Bản Đồ Toàn Quốc</span>
                 </button>
               </>
@@ -334,27 +352,37 @@ export const App: React.FC = () => {
           </nav>
 
           {/* Cụm Tiện Ích Bên Phải */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             {/* Nút Ngôn Ngữ */}
             <button
               onClick={toggleLanguage}
-              className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-heritage-indigo bg-heritage-surface hover:bg-white rounded-xl transition-all border border-heritage-border shadow-2xs"
+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-stone-700 bg-stone-100/90 hover:bg-stone-200/80 rounded-full transition-all border border-stone-200/80 shadow-2xs whitespace-nowrap"
               title="Đổi ngôn ngữ hiển thị"
             >
               <Globe className="w-3.5 h-3.5 text-heritage-red" />
               <span className="uppercase">{i18n.language}</span>
             </button>
 
+            {/* Nút Bộ Sưu Tập & Huy Hiệu Di Sản */}
+            <button
+              onClick={() => setIsCollectionModalOpen(true)}
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-stone-700 bg-stone-100/90 hover:bg-stone-200/80 rounded-full transition-all border border-stone-200/80 shadow-2xs whitespace-nowrap"
+              title="Bộ sưu tập di sản & Huy hiệu của bạn"
+            >
+              <Award className="w-3.5 h-3.5 text-heritage-gold" />
+              <span>Bộ Sưu Tập</span>
+            </button>
+
             {/* Giỏ Hàng Di Sản (Click mở CartDrawer) */}
             <div 
               onClick={() => setIsCartDrawerOpen(true)}
-              className="relative cursor-pointer p-2.5 rounded-xl bg-heritage-surface hover:bg-white transition-all border border-heritage-border shadow-2xs"
+              className="relative cursor-pointer w-8 h-8 rounded-full flex items-center justify-center bg-stone-100/90 hover:bg-stone-200/80 transition-all border border-stone-200/80 shadow-2xs"
               title="Giỏ hàng di sản"
             >
-              <ShoppingBag className="w-4 h-4 text-heritage-indigo" />
+              <ShoppingBag className="w-3.5 h-3.5 text-stone-700" />
               {cartItemsCount > 0 && (
                 <span 
-                  className="absolute -top-1 -right-1 bg-heritage-red text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center animate-bounce shadow"
+                  className="absolute -top-1 -right-1 bg-heritage-red text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center animate-bounce shadow-xs"
                   style={{ backgroundColor: '#8B1E1E', color: '#FFFFFF' }}
                 >
                   {cartItemsCount}
@@ -366,74 +394,124 @@ export const App: React.FC = () => {
             <div className="relative">
               <button
                 onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-heritage-surface hover:bg-white transition-all border border-heritage-border text-xs font-bold shadow-2xs"
+                className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full bg-stone-100/90 hover:bg-stone-200/80 transition-all border border-stone-200/80 text-xs font-medium shadow-2xs whitespace-nowrap"
               >
                 <div 
-                  className="w-6 h-6 rounded-full bg-heritage-red text-white flex items-center justify-center text-[11px] font-bold"
+                  className="w-6 h-6 rounded-full bg-heritage-red text-white flex items-center justify-center text-[10px] font-bold shrink-0"
                   style={{ backgroundColor: '#8B1E1E', color: '#FFFFFF' }}
                 >
-                  {user ? user.fullName?.charAt(0).toUpperCase() : <User className="w-3.5 h-3.5" />}
+                  {user ? user.fullName?.charAt(0).toUpperCase() : <User className="w-3 h-3" />}
                 </div>
-                <div className="hidden lg:flex flex-col text-left">
-                  <span className="max-w-[130px] truncate text-heritage-indigo">{user?.fullName || 'Khách Di Sản'}</span>
-                  <span className="text-[10px] text-heritage-red uppercase font-mono tracking-wider -mt-0.5">{currentRole}</span>
+                <div className="hidden xl:flex flex-col text-left leading-none">
+                  <span className="max-w-[110px] truncate text-stone-800 text-[11px] font-semibold">{user?.fullName || 'Khách Di Sản'}</span>
+                  <span className="text-[9px] text-heritage-red uppercase font-mono tracking-wider mt-0.5">{currentRole}</span>
                 </div>
-                <ChevronDown className="w-3.5 h-3.5 text-heritage-subtext" />
+                <ChevronDown className="w-3 h-3 text-stone-400" />
               </button>
 
               {/* Dropdown Menu Tài Khoản */}
               {isUserMenuOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-heritage-modal border border-heritage-border py-2 z-50 text-xs font-sans animate-in fade-in zoom-in-95">
-                  {isAuthenticated && user ? (
-                    <>
-                      <div className="px-4 py-3 border-b border-gray-100 bg-heritage-surface/40">
-                        <p className="font-bold text-heritage-indigo text-sm">{user.fullName}</p>
-                        <p className="text-[11px] text-heritage-subtext truncate mt-0.5">{user.email || user.phone}</p>
-                        <span className="inline-block mt-1.5 px-2 py-0.5 bg-red-100 text-heritage-red rounded text-[10px] font-bold uppercase tracking-wider">
-                          Vai trò: {currentRole}
-                        </span>
-                      </div>
+                <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-heritage-modal border border-heritage-border py-2 z-50 text-xs font-sans animate-in fade-in zoom-in-95">
+                  <div className="px-4 py-3 border-b border-gray-100 bg-heritage-surface/40">
+                    <p className="font-bold text-heritage-indigo text-sm">{user?.fullName || 'Khách Di Sản Văn Hóa'}</p>
+                    <p className="text-[11px] text-heritage-subtext truncate mt-0.5">{user?.email || 'guest@heritage.vn'}</p>
+                    <span className="inline-block mt-1.5 px-2 py-0.5 bg-red-100 text-heritage-red rounded text-[10px] font-bold uppercase tracking-wider">
+                      Vai trò hiện tại: {currentRole}
+                    </span>
+                  </div>
 
-                      {/* Nút Mở Lịch Sử Đơn Hàng & Ký Quỹ Escrow */}
+                  {/* Role Switcher Tiện Dụng Cho Đánh Giá & Kiểm Thử */}
+                  <div className="p-3 border-b border-gray-100 bg-stone-50/50 space-y-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-heritage-subtext block">
+                      Chuyển Đổi Không Gian / Vai Trò:
+                    </span>
+                    <div className="grid grid-cols-2 gap-1.5">
                       <button
-                        onClick={() => { setIsOrderHistoryModalOpen(true); setIsUserMenuOpen(false); }}
-                        className="w-full px-4 py-2.5 text-left text-heritage-indigo hover:bg-stone-50 font-bold flex items-center gap-2 transition-colors border-b border-gray-100"
+                        onClick={() => {
+                          switchDevRole('CUSTOMER');
+                          setActiveTab('home');
+                          setIsUserMenuOpen(false);
+                        }}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-left transition-all ${
+                          currentRole === 'CUSTOMER' ? 'bg-heritage-red text-white' : 'bg-white border border-gray-200 text-gray-700 hover:bg-stone-100'
+                        }`}
                       >
-                        <PackageCheck className="w-4 h-4 text-emerald-600" />
-                        <span>Đơn Hàng Của Tôi &amp; Ký Quỹ</span>
+                        Du Khách
                       </button>
 
                       <button
-                        onClick={() => { setActiveTab('auth'); setIsUserMenuOpen(false); }}
-                        className="w-full px-4 py-2.5 text-left text-heritage-indigo hover:bg-stone-50 font-bold flex items-center gap-2 transition-colors border-b border-gray-100"
+                        onClick={() => {
+                          switchDevRole('ARTISAN');
+                          setActiveTab('artisan');
+                          setIsUserMenuOpen(false);
+                        }}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-left transition-all ${
+                          currentRole === 'ARTISAN' ? 'bg-heritage-red text-white' : 'bg-white border border-gray-200 text-gray-700 hover:bg-stone-100'
+                        }`}
                       >
-                        <User className="w-4 h-4 text-heritage-red" />
-                        <span>Hồ Sơ Di Sản &amp; Quyền Hạn</span>
+                        Nghệ Nhân
                       </button>
 
                       <button
-                        onClick={() => { logout(); setIsUserMenuOpen(false); }}
-                        className="w-full px-4 py-2.5 text-left text-red-600 hover:bg-red-50 font-bold flex items-center gap-2 transition-colors"
+                        onClick={() => {
+                          switchDevRole('VILLAGE_ADMIN');
+                          setActiveTab('village');
+                          setIsUserMenuOpen(false);
+                        }}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-left transition-all ${
+                          currentRole === 'VILLAGE_ADMIN' ? 'bg-heritage-red text-white' : 'bg-white border border-gray-200 text-gray-700 hover:bg-stone-100'
+                        }`}
                       >
-                        <LogOut className="w-4 h-4" /> Đăng xuất tài khoản
+                        Quản Lý Làng
                       </button>
-                    </>
-                  ) : (
-                    <div className="p-3 space-y-2">
+
                       <button
-                        onClick={() => { setActiveTab('auth'); setIsUserMenuOpen(false); }}
-                        style={{ backgroundColor: '#8B1E1E', color: '#FFFFFF' }}
-                        className="w-full py-2.5 px-3.5 text-left font-bold text-white rounded-xl shadow-sm transition-all"
+                        onClick={() => {
+                          switchDevRole('SUPER_ADMIN');
+                          setActiveTab('superadmin');
+                          setIsUserMenuOpen(false);
+                        }}
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-left transition-all ${
+                          currentRole === 'SUPER_ADMIN' ? 'bg-purple-800 text-white' : 'bg-white border border-gray-200 text-gray-700 hover:bg-stone-100'
+                        }`}
                       >
-                        Đăng nhập hệ thống
-                      </button>
-                      <button
-                        onClick={() => { setActiveTab('auth'); setIsUserMenuOpen(false); }}
-                        className="w-full py-2.5 px-3.5 text-left font-bold text-heritage-indigo bg-heritage-surface hover:bg-stone-200 rounded-xl transition-all border border-heritage-border"
-                      >
-                        Đăng ký tài khoản mới
+                        Super Admin
                       </button>
                     </div>
+                  </div>
+
+                  {/* Nút Mở Lịch Sử Đơn Hàng & Ký Quỹ Escrow */}
+                  <button
+                    onClick={() => { setIsOrderHistoryModalOpen(true); setIsUserMenuOpen(false); }}
+                    className="w-full px-4 py-2.5 text-left text-heritage-indigo hover:bg-stone-50 font-bold flex items-center gap-2 transition-colors border-b border-gray-100"
+                  >
+                    <PackageCheck className="w-4 h-4 text-emerald-600" />
+                    <span>Đơn Hàng Của Tôi &amp; Ký Quỹ</span>
+                  </button>
+
+                  <button
+                    onClick={() => { setIsCollectionModalOpen(true); setIsUserMenuOpen(false); }}
+                    className="w-full px-4 py-2.5 text-left text-heritage-indigo hover:bg-stone-50 font-bold flex items-center gap-2 transition-colors border-b border-gray-100"
+                  >
+                    <Award className="w-4 h-4 text-heritage-gold" />
+                    <span>Bộ Sưu Tập &amp; Huy Hiệu Di Sản</span>
+                  </button>
+
+                  <button
+                    onClick={() => { setActiveTab('auth'); setIsUserMenuOpen(false); }}
+                    className="w-full px-4 py-2.5 text-left text-heritage-indigo hover:bg-stone-50 font-bold flex items-center gap-2 transition-colors border-b border-gray-100"
+                  >
+                    <User className="w-4 h-4 text-heritage-red" />
+                    <span>Hồ Sơ Di Sản &amp; Quyền Hạn</span>
+                  </button>
+
+                  {isAuthenticated && (
+                    <button
+                      onClick={() => { logout(); setIsUserMenuOpen(false); }}
+                      className="w-full px-4 py-2.5 text-left text-red-600 hover:bg-red-50 font-bold flex items-center gap-2 transition-colors"
+                    >
+                      <LogOut className="w-4 h-4" /> Đăng xuất tài khoản
+                    </button>
                   )}
                 </div>
               )}
@@ -445,8 +523,19 @@ export const App: React.FC = () => {
       {/* Main Workspace Area */}
       <main className="flex-1">
         <ErrorBoundary>
-          {activeTab === 'map' && <HeritageMapPage />}
-          {activeTab === 'catalog' && <ProductCatalogPage onSelectProductForPassport={handleOpenPassport} />}
+          {activeTab === 'home' && (
+            <HeritageMuseumLandingPage 
+              onNavigateTab={(tab) => setActiveTab(tab as any)}
+              onOpenPassport={handleOpenPassport}
+            />
+          )}
+          {activeTab === 'map' && <HeritageMapPage onNavigateCatalog={() => setActiveTab('catalog')} />}
+          {activeTab === 'catalog' && (
+            <ProductCatalogPage 
+              onSelectProductForPassport={handleOpenPassport}
+              onExploreOnMap={() => setActiveTab('map')}
+            />
+          )}
           {activeTab === 'community' && <HeritageCommunityPage />}
           {activeTab === 'passport' && <PassportDetailPage initialCode={selectedPassportCode} />}
 
@@ -509,6 +598,16 @@ export const App: React.FC = () => {
       <OrderHistoryModal
         isOpen={isOrderHistoryModalOpen}
         onClose={() => setIsOrderHistoryModalOpen(false)}
+      />
+
+      {/* Heritage Collection & Badges Modal */}
+      <HeritageCollectionModal
+        isOpen={isCollectionModalOpen}
+        onClose={() => setIsCollectionModalOpen(false)}
+        onSelectPassport={(code: string) => {
+          setSelectedPassportCode(code);
+          setActiveTab('passport');
+        }}
       />
 
       {/* MOBILE ADAPTIVE BOTTOM NAVIGATION BAR */}

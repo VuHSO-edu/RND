@@ -2,7 +2,7 @@ import React from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { 
   Map, ShoppingBag, QrCode, Hammer, Building2, ShieldAlert, 
-  CheckSquare, Users, AlertTriangle, User, Compass 
+  CheckSquare, Users, AlertTriangle, User, Compass, Sparkles
 } from 'lucide-react';
 
 interface AdaptiveMobileNavProps {
@@ -25,6 +25,16 @@ export const AdaptiveMobileNav: React.FC<AdaptiveMobileNavProps> = ({
         className="fixed bottom-0 inset-x-0 h-16 bg-white/95 backdrop-blur-md border-t border-heritage-border flex items-center justify-around z-[1000] md:hidden shadow-lg"
       >
         <button
+          onClick={() => onSelectTab('home')}
+          className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
+            activeTab === 'home' ? 'text-heritage-red font-bold' : 'text-heritage-subtext'
+          }`}
+        >
+          <Sparkles className="w-5 h-5" />
+          <span className="text-[10px] mt-1">Khám Phá</span>
+        </button>
+
+        <button
           onClick={() => onSelectTab('catalog')}
           className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
             activeTab === 'catalog' ? 'text-heritage-red font-bold' : 'text-heritage-subtext'
@@ -35,13 +45,13 @@ export const AdaptiveMobileNav: React.FC<AdaptiveMobileNavProps> = ({
         </button>
 
         <button
-          onClick={() => onSelectTab('community')}
+          onClick={() => onSelectTab('passport')}
           className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
-            activeTab === 'community' ? 'text-heritage-red font-bold' : 'text-heritage-subtext'
+            activeTab === 'passport' ? 'text-heritage-red font-bold' : 'text-heritage-subtext'
           }`}
         >
-          <Compass className="w-5 h-5" />
-          <span className="text-[10px] mt-1">Cộng Đồng</span>
+          <QrCode className="w-5 h-5" />
+          <span className="text-[10px] mt-1">Hộ Chiếu</span>
         </button>
 
         <button
@@ -55,23 +65,13 @@ export const AdaptiveMobileNav: React.FC<AdaptiveMobileNavProps> = ({
         </button>
 
         <button
-          onClick={() => onSelectTab('passport')}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
-            activeTab === 'passport' ? 'text-heritage-red font-bold' : 'text-heritage-subtext'
-          }`}
-        >
-          <QrCode className="w-5 h-5" />
-          <span className="text-[10px] mt-1">Quét Tem</span>
-        </button>
-
-        <button
           onClick={() => onSelectTab('auth')}
           className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
             activeTab === 'auth' ? 'text-heritage-red font-bold' : 'text-heritage-subtext'
           }`}
         >
           <User className="w-5 h-5" />
-          <span className="text-[10px] mt-1">{user ? 'Tài Khoản' : 'Đăng Nhập'}</span>
+          <span className="text-[10px] mt-1">{user ? 'Hồ Sơ' : 'Đăng Nhập'}</span>
         </button>
       </nav>
     );

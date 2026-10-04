@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Box, Sparkles, ZoomIn, Eye, RotateCw } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { toast } from 'sonner';
 
 interface ModelViewer3DProps {
   src?: string;
@@ -52,7 +53,13 @@ export const ModelViewer3D: React.FC<ModelViewer3DProps> = ({
           style={{ width: '100%', height: '100%' }}
         >
           <div slot="ar-button" className="absolute bottom-4 right-4">
-            <Button variant="artisan" className="text-xs min-h-[40px] px-4 py-2 gap-2 shadow-lg">
+            <Button 
+              variant="artisan" 
+              className="text-xs min-h-[40px] px-4 py-2 gap-2 shadow-lg cursor-pointer"
+              onClick={() => {
+                toast.info('Trải nghiệm AR Thực Tế Ảo: Hãy mở trên trình duyệt di động (Chrome trên Android hoặc Safari trên iOS) để đưa mô hình di sản vào không gian thực.');
+              }}
+            >
               <Sparkles className="w-4 h-4" />
               Bật AR Xem Trong Không Gian Thật
             </Button>

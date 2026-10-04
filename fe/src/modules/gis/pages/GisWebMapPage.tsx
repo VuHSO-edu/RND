@@ -403,7 +403,11 @@ export const GisWebMapPage: React.FC = () => {
                   className="w-full pl-2.5 pr-2 py-1.5 text-xs border rounded bg-white text-[#1677ff] focus:outline-none focus:ring-1 focus:ring-[#1677ff]"
                 />
               </div>
-              <button className="p-1.5 rounded bg-white border hover:bg-gray-100 text-gray-600">
+              <button 
+                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                className="p-1.5 rounded bg-white border hover:bg-gray-100 text-gray-600"
+                title="Mở rộng / Thu nhỏ bảng điều khiển"
+              >
                 <Maximize2 className="w-4 h-4" />
               </button>
             </div>
@@ -490,7 +494,11 @@ export const GisWebMapPage: React.FC = () => {
                   >
                     <Plus className="w-4 h-4" />
                   </button>
-                  <button className="p-1 text-gray-500 hover:text-gray-700">
+                  <button 
+                    onClick={() => setIsUserModalOpen(true)}
+                    className="p-1 text-gray-500 hover:text-gray-700"
+                    title="Cấu hình hệ thống & Quản lý người dùng"
+                  >
                     <Settings className="w-3.5 h-3.5" />
                   </button>
                 </div>
