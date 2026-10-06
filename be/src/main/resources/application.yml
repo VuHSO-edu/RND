@@ -39,7 +39,7 @@ minio:
 
 heritage:
   jwt:
-    secret: "heritageSecretKeyForDevMustBeAtLeast256BitsLongForHMACSHA256SignatureSecurity"
+    secret: ${JWT_SECRET:heritageSecretKeyForDevMustBeAtLeast256BitsLongForHMACSHA256SignatureSecurity}
     expiration-ms: 86400000 # 24 hours
   anti-counterfeit:
     impossible-speed-kmh: 900.0

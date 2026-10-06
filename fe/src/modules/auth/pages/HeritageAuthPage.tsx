@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
   User, Lock, Phone, Mail, Eye, EyeOff, ShieldCheck, 
@@ -8,17 +9,22 @@ import {
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { authApi } from '../../../services/authApi';
 
-interface HeritageAuthPageProps {
-  onSuccessRedirect?: (role: string) => void;
-  onBackToHome?: () => void;
-  initialMode?: 'login' | 'register';
-}
+export const HeritageAuthPage: React.FC = () => {
+  const navigate = useNavigate();
 
-export const HeritageAuthPage: React.FC<HeritageAuthPageProps> = ({
-  onSuccessRedirect,
-  onBackToHome,
-  initialMode = 'login'
-}) => {
+  const onSuccessRedirect = (role: string) => {
+    switch (role) {
+      case 'ARTISAN': navigate('/artisan'); break;
+      case 'VILLAGE_ADMIN': navigate('/village'); break;
+      case 'SUPER_ADMIN': navigate('/admin'); break;
+      case 'CUSTOMER':
+      default: navigate('/'); break;
+    }
+  };
+
+  const onBackToHome = () => navigate('/heritage-map');
+
+  const initialMode = 'login';
   const { t } = useTranslation();
   const { 
     user, 

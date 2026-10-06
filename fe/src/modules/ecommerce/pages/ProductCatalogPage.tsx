@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
   ShoppingBag, Sparkles, Filter, Check, Eye, Search, 
@@ -12,15 +13,7 @@ import { ProductDetailPage } from './ProductDetailPage';
 import { DigitalStorefrontHeader, VillageStorefrontInfo } from '../components/DigitalStorefrontHeader';
 import { CustomOrderWorkflowModal } from '../components/CustomOrderWorkflowModal';
 
-interface ProductCatalogPageProps {
-  onSelectProductForPassport?: (code: string) => void;
-  onExploreOnMap?: () => void;
-}
-
-export const ProductCatalogPage: React.FC<ProductCatalogPageProps> = ({ 
-  onSelectProductForPassport,
-  onExploreOnMap = () => {}
-}) => {
+export const ProductCatalogPage: React.FC = () => {
   const { t } = useTranslation();
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -111,6 +104,8 @@ export const ProductCatalogPage: React.FC<ProductCatalogPageProps> = ({
     );
   };
 
+  const navigate = useNavigate();
+
   // Filtered products logic
   const filteredProducts = products.filter((p) => {
     if (searchQuery.trim()) {
@@ -129,17 +124,6 @@ export const ProductCatalogPage: React.FC<ProductCatalogPageProps> = ({
     return true;
   });
 
-  // Nếu người dùng chọn xem chi tiết một tác phẩm
-  if (selectedProduct) {
-    return (
-      <ProductDetailPage
-        product={selectedProduct}
-        onBack={() => setSelectedProduct(null)}
-        onOpenPassport={onSelectProductForPassport}
-      />
-    );
-  }
-
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-10">
       {/* 1. Digital Storefront Header cho Làng Nghề */}
@@ -148,7 +132,7 @@ export const ProductCatalogPage: React.FC<ProductCatalogPageProps> = ({
           currentVillage={currentVillage}
           allVillages={allVillages}
           onSelectVillage={(v) => setCurrentVillage(v)}
-          onExploreOnMap={onExploreOnMap}
+          onExploreOnMap={() => navigate('/heritage-map')}
         />
       )}
 
@@ -312,7 +296,7 @@ export const ProductCatalogPage: React.FC<ProductCatalogPageProps> = ({
               >
                 {/* Image Preview & Hover 3D badge */}
                 <div 
-                  onClick={() => setSelectedProduct(product)}
+                  onClick={() => navigate(`/products/${product.slug || product.id}`)}
                   className="relative h-64 w-full bg-stone-100 overflow-hidden cursor-pointer"
                 >
                   <img
@@ -367,7 +351,7 @@ export const ProductCatalogPage: React.FC<ProductCatalogPageProps> = ({
                       {product.artisan?.craftVillage?.name || 'Làng Nghề Truyền Thống'}
                     </span>
                     <h3 
-                      onClick={() => setSelectedProduct(product)}
+                      onClick={() => navigate(`/products/${product.slug || product.id}`)}
                       className="font-heading font-bold text-base text-heritage-indigo group-hover:text-heritage-red transition-colors mt-1 cursor-pointer line-clamp-1"
                     >
                       {product.name}
@@ -392,7 +376,7 @@ export const ProductCatalogPage: React.FC<ProductCatalogPageProps> = ({
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() => setSelectedProduct(product)}
+                        onClick={() => navigate(`/products/${product.slug || product.id}`)}
                         title="Xem chi tiết tác phẩm & 3D"
                         className="text-xs"
                       >

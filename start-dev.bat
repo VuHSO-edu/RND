@@ -5,7 +5,7 @@ echo   1. DANG KHOI DONG DATABASE POSTGRESQL (DOCKER)
 echo ========================================================
 
 cd /d D:\RND
-docker compose up -d
+docker compose up -d postgres minio
 
 echo.
 echo Database PostgreSQL da khoi dong tren port 5432!

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   Sparkles, Compass, ShoppingBag, ArrowRight, ShieldCheck, 
   Award, QrCode, Play, Volume2, VolumeX, Eye, Heart, MapPin, 
@@ -7,17 +8,21 @@ import {
 import { Button } from '../../../components/ui/Button';
 import { ModelViewer3D } from '../../../components/3d/ModelViewer3D';
 
-interface HeritageMuseumLandingPageProps {
-  onNavigateTab: (tab: string) => void;
-  onOpenPassport: (code: string) => void;
-  onSelectProduct?: (product: any) => void;
-}
+export const HeritageMuseumLandingPage: React.FC = () => {
+  const navigate = useNavigate();
 
-export const HeritageMuseumLandingPage: React.FC<HeritageMuseumLandingPageProps> = ({
-  onNavigateTab,
-  onOpenPassport,
-  onSelectProduct
-}) => {
+  const onNavigateTab = (tab: string) => {
+    switch (tab) {
+      case 'catalog': navigate('/shop'); break;
+      case 'map': navigate('/heritage-map'); break;
+      case 'community': navigate('/community'); break;
+    }
+  };
+
+  const onOpenPassport = (code: string) => {
+    navigate(`/passport/${code}`);
+  };
+
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [activeStoryRegion, setActiveStoryRegion] = useState<number>(0);
 

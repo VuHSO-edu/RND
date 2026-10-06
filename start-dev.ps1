@@ -4,7 +4,7 @@ Write-Host "  1. DANG KHOI DONG DATABASE POSTGRESQL (DOCKER)" -ForegroundColor Y
 Write-Host "========================================================" -ForegroundColor Cyan
 
 Set-Location "D:\RND"
-docker compose up -d
+docker compose up -d postgres minio
 
 Write-Host "`nDatabase PostgreSQL da khoi dong tren port 5432!" -ForegroundColor Green
 

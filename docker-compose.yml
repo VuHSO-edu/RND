@@ -7,15 +7,15 @@ services:
     container_name: heritage_postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: heritagedb
-      POSTGRES_USER: heritage_user
-      POSTGRES_PASSWORD: HeritagePassword@2026
+      POSTGRES_DB: ${POSTGRES_DB:-heritagedb}
+      POSTGRES_USER: ${POSTGRES_USER:-heritage_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-HeritagePassword@2026}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U heritage_user -d heritagedb"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-heritage_user} -d ${POSTGRES_DB:-heritagedb}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -31,8 +31,8 @@ services:
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: heritage_admin
-      MINIO_ROOT_PASSWORD: HeritageMinio@2026
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-heritage_admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-HeritageMinio@2026}
     ports:
       - "9000:9000"   # S3 Storage API
       - "9001:9001"   # MinIO Web Console Dashboard
@@ -53,13 +53,14 @@ services:
     ports:
       - "8080:8080"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/heritagedb
-      SPRING_DATASOURCE_USERNAME: heritage_user
-      SPRING_DATASOURCE_PASSWORD: HeritagePassword@2026
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:postgresql://postgres:5432/heritagedb}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-heritage_user}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-HeritagePassword@2026}
+      JWT_SECRET: ${JWT_SECRET:-heritageSecretKeyForDevMustBeAtLeast256BitsLongForHMACSHA256SignatureSecurity}
       MINIO_ENDPOINT: http://minio:9000
-      MINIO_ACCESS_KEY: heritage_admin
-      MINIO_SECRET_KEY: HeritageMinio@2026
-      MINIO_BUCKET_NAME: heritage-media
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-heritage_admin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-HeritageMinio@2026}
+      MINIO_BUCKET_NAME: ${MINIO_BUCKET_NAME:-heritage-media}
       MINIO_PUBLIC_URL_PREFIX: ${MINIO_PUBLIC_URL_PREFIX:-http://localhost:9000/heritage-media}
     depends_on:
       postgres:

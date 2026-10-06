@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
   ShieldCheck, AlertTriangle, Video, History, QrCode, Share2, 
@@ -21,9 +22,11 @@ interface PassportDetailPageProps {
   initialCode?: string;
 }
 
-export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialCode = 'VN-BT882194' }) => {
+export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialCode }) => {
   const { t } = useTranslation();
-  const [passportCode, setPassportCode] = useState(initialCode);
+  const { code: routeCode } = useParams<{ code: string }>();
+  
+  const [passportCode, setPassportCode] = useState(initialCode || routeCode || 'VN-BT882194');
   const [passport, setPassport] = useState<HeritagePassport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

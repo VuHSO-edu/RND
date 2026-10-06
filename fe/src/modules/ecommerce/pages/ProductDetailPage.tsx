@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
   ArrowLeft, ShoppingBag, ShieldCheck, Sparkles, QrCode, 
@@ -7,6 +8,8 @@ import {
   Send, X, MessageSquare, Info
 } from 'lucide-react';
 import { Product, fetchProductBySlug } from '../../../services/heritageApi';
+import { reviewApi, ProductReviewDto, ReviewSummaryDto } from '../../../services/reviewApi';
+import { recommendationApi } from '../../../services/recommendationApi';
 import { useCartStore } from '../../../stores/useCartStore';
 import { ModelViewer3D } from '../../../components/3d/ModelViewer3D';
 import { DepthParallaxViewer } from '../../../components/3d/DepthParallaxViewer';
@@ -25,12 +28,15 @@ interface ProductDetailPageProps {
 
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   product: initialProduct,
-  slug,
+  slug: propSlug,
   onBack,
   onOpenPassport,
   onBuyNow
 }) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { slug: routeSlug } = useParams<{ slug: string }>();
+  const slug = propSlug || routeSlug;
   const addToCart = useCartStore((state) => state.addToCart);
 
   const [product, setProduct] = useState<Product | null>(initialProduct || null);
@@ -41,6 +47,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [isCommissionModalOpen, setIsCommissionModalOpen] = useState<boolean>(false);
   const [isARModalOpen, setIsARModalOpen] = useState<boolean>(false);
   const [isLiked, setIsLiked] = useState<boolean>(false);
+
+  // Reviews state
+  const [reviews, setReviews] = useState<ProductReviewDto[]>([]);
+  const [reviewSummary, setReviewSummary] = useState<ReviewSummaryDto | null>(null);
+  const [isReviewsLoading, setIsReviewsLoading] = useState<boolean>(false);
+  const [isReviewModalOpen, setIsReviewModalOpen] = useState<boolean>(false);
+  const [newRating, setNewRating] = useState<number>(5);
+  const [newComment, setNewComment] = useState<string>('');
+  const [isSubmittingReview, setIsSubmittingReview] = useState<boolean>(false);
+
+  // Recommendations state
+  const [similarProducts, setSimilarProducts] = useState<Product[]>([]);
+  const [isRecommendationsLoading, setIsRecommendationsLoading] = useState<boolean>(false);
 
   // Form state cho Đặt chế tác theo yêu cầu (Custom Commission)
   const [commissionForm, setCommissionForm] = useState({
@@ -99,6 +118,48 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const passportCode = currentProduct.passportCode || 'VN-BT882194';
   const maxStock = currentProduct.stockQuantity ?? 1;
 
+  // Tải đánh giá & gợi ý thông minh từ Backend API
+  useEffect(() => {
+    if (currentProduct?.id) {
+      setIsReviewsLoading(true);
+      reviewApi.getProductReviews(currentProduct.id)
+        .then((res) => setReviews(res.content))
+        .finally(() => setIsReviewsLoading(false));
+
+      reviewApi.getReviewSummary(currentProduct.id)
+        .then((res) => setReviewSummary(res));
+
+      setIsRecommendationsLoading(true);
+      recommendationApi.getSimilarProducts(currentProduct.id, 4)
+        .then((items) => setSimilarProducts(items))
+        .finally(() => setIsRecommendationsLoading(false));
+    }
+  }, [currentProduct?.id]);
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newComment.trim()) {
+      toast.error('Vui lòng nhập nội dung đánh giá');
+      return;
+    }
+    setIsSubmittingReview(true);
+    try {
+      const res = await reviewApi.createReview({
+        productId: currentProduct.id,
+        rating: newRating,
+        comment: newComment.trim()
+      });
+      setReviews([res, ...reviews]);
+      setIsReviewModalOpen(false);
+      setNewComment('');
+      toast.success('Đã gửi đánh giá thành công! Cảm ơn bạn đã đóng góp tiếng nói bảo tồn di sản.');
+    } catch (err: any) {
+      toast.error(err?.message || 'Bạn chỉ có thể đánh giá tác phẩm sau khi đã mua và nhận hàng thành công.');
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
+
   const handleAddToCart = () => {
     addToCart(currentProduct, selectedQuantity);
     toast.success(t('product.toast.addedToCart'));
@@ -121,6 +182,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const handleOpenPassportView = () => {
     if (onOpenPassport) {
       onOpenPassport(passportCode);
+    } else {
+      navigate(`/passport/${passportCode}`);
+    }
+  };
+
+  const handleBack = () => {
+    if (onBack) {
+      onBack();
+    } else {
+      navigate('/shop');
     }
   };
 
@@ -155,16 +226,14 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       {/* 1. Thanh Breadcrumb & Nút Quay Lại */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-2 border-b border-heritage-border/60">
         <div className="flex items-center gap-2 text-xs text-heritage-subtext">
-          {onBack && (
-            <button
-              onClick={onBack}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-heritage-border rounded-xl text-heritage-indigo hover:text-heritage-red hover:bg-stone-50 font-bold transition-all shadow-sm mr-2"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>{t('product.backToCatalog')}</span>
-            </button>
-          )}
-          <span className="hover:text-heritage-indigo cursor-pointer" onClick={onBack}>
+          <button
+            onClick={handleBack}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-heritage-border rounded-xl text-heritage-indigo hover:text-heritage-red hover:bg-stone-50 font-bold transition-all shadow-sm mr-2"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>{t('product.backToCatalog')}</span>
+          </button>
+          <span className="hover:text-heritage-indigo cursor-pointer" onClick={handleBack}>
             {t('nav.catalog')}
           </span>
           <ChevronRight className="w-3.5 h-3.5" />
@@ -544,7 +613,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 : 'border-transparent text-heritage-subtext hover:text-heritage-indigo'
             }`}
           >
-            {t('product.tabs.reviews')} (12)
+            {t('product.tabs.reviews')} ({reviewSummary?.totalReviews ?? reviews.length})
           </button>
 
           <button
@@ -691,7 +760,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => toast.info('Chức năng đánh giá sẽ kích hoạt sau khi đơn hàng của bạn chuyển sang trạng thái Giao Thành Công.')}
+                  onClick={() => setIsReviewModalOpen(true)}
                   className="gap-2"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
@@ -699,65 +768,86 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 </Button>
               </div>
 
-              {/* Danh sách đánh giá mẫu có xác thực */}
+              {/* Review Summary Score */}
+              {reviewSummary && (
+                <div className="p-5 rounded-2xl bg-amber-50/60 border border-amber-200/60 flex flex-col sm:flex-row items-center gap-6">
+                  <div className="text-center sm:text-left space-y-1">
+                    <div className="flex items-center justify-center sm:justify-start gap-2">
+                      <span className="text-3xl font-heading font-bold text-heritage-indigo">
+                        {reviewSummary.averageRating.toFixed(1)}
+                      </span>
+                      <span className="text-xs text-heritage-subtext font-bold">/ 5.0</span>
+                    </div>
+                    <div className="flex items-center text-amber-500 gap-0.5">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star key={s} className="w-4 h-4 fill-current" />
+                      ))}
+                    </div>
+                    <span className="text-[11px] text-heritage-subtext block">
+                      Dựa trên {reviewSummary.totalReviews} đánh giá đã được kiểm chứng
+                    </span>
+                  </div>
+
+                  <div className="flex-1 w-full max-w-xs space-y-1.5 text-[11px]">
+                    {[5, 4, 3, 2, 1].map((star) => {
+                      const count = reviewSummary.ratingDistribution?.[star] || 0;
+                      const percent = reviewSummary.totalReviews > 0 ? (count / reviewSummary.totalReviews) * 100 : 0;
+                      return (
+                        <div key={star} className="flex items-center gap-2">
+                          <span className="w-3 text-right font-bold text-stone-600">{star}★</span>
+                          <div className="flex-1 h-2 bg-stone-200 rounded-full overflow-hidden">
+                            <div className="h-full bg-amber-400 rounded-full" style={{ width: `${percent}%` }}></div>
+                          </div>
+                          <span className="w-6 text-stone-400 text-[10px]">{count}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Danh sách đánh giá đã xác thực */}
               <div className="space-y-4">
-                <div className="p-5 rounded-2xl border border-gray-100 bg-stone-50/50 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-heritage-indigo text-white font-bold flex items-center justify-center text-xs">
-                        TQ
+                {reviews.length === 0 ? (
+                  <div className="text-center py-8 text-stone-400 text-xs">
+                    Chưa có đánh giá nào cho tác phẩm này. Hãy là người đầu tiên sưu tầm và đánh giá!
+                  </div>
+                ) : (
+                  reviews.map((rev) => (
+                    <div key={rev.id} className="p-5 rounded-2xl border border-gray-100 bg-stone-50/50 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-full bg-heritage-indigo text-white font-bold flex items-center justify-center text-xs">
+                            {rev.reviewerName ? rev.reviewerName.substring(0, 2).toUpperCase() : 'KH'}
+                          </div>
+                          <div>
+                            <span className="text-xs font-bold text-heritage-indigo block">{rev.reviewerName}</span>
+                            <span className="text-[10px] text-gray-400">
+                              {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString('vi-VN') : 'Đã xác thực'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {rev.isVerifiedPurchase && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                            {t('product.reviews.verifiedBadge')}
+                          </span>
+                        )}
                       </div>
-                      <div>
-                        <span className="text-xs font-bold text-heritage-indigo block">Trần Quốc Tuấn</span>
-                        <span className="text-[10px] text-gray-400">Đã mua tại Hà Nội • 15/09/2026</span>
+
+                      <div className="flex items-center text-amber-400 gap-0.5">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star key={s} className={`w-3.5 h-3.5 ${s <= rev.rating ? 'fill-current' : 'text-stone-300'}`} />
+                        ))}
                       </div>
+
+                      <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
+                        {rev.comment}
+                      </p>
                     </div>
-
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                      {t('product.reviews.verifiedBadge')}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center text-amber-400 gap-0.5">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star key={s} className="w-3.5 h-3.5 fill-current" />
-                    ))}
-                  </div>
-
-                  <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
-                    Bình bên ngoài đẹp hơn trong ảnh rất nhiều! Nước men rạn sâu, sờ vào mát rượi và phát ra tiếng chuông ngân rất vang khi gõ nhẹ. Quét mã QR bằng điện thoại hiện ngay video bác Nam chuốt gốm và chứng nhận sổ cái, cả gia đình tôi ai cũng ưng ý.
-                  </p>
-                </div>
-
-                <div className="p-5 rounded-2xl border border-gray-100 bg-stone-50/50 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-amber-700 text-white font-bold flex items-center justify-center text-xs">
-                        LN
-                      </div>
-                      <div>
-                        <span className="text-xs font-bold text-heritage-indigo block">Lê Ngọc Anh</span>
-                        <span className="text-[10px] text-gray-400">Đã mua tại TP. Hồ Chí Minh • 02/09/2026</span>
-                      </div>
-                    </div>
-
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                      {t('product.reviews.verifiedBadge')}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center text-amber-400 gap-0.5">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star key={s} className="w-3.5 h-3.5 fill-current" />
-                    ))}
-                  </div>
-
-                  <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
-                    Đóng thùng gỗ chèn xốp chuyên dụng vận chuyển từ Bát Tràng vào Sài Gòn nguyên vẹn 100%. Cơ chế ký quỹ 7 ngày khiến tôi rất an tâm khi đặt mua tác phẩm giá trị lớn qua mạng. Xứng đáng 5 sao!
-                  </p>
-                </div>
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -816,7 +906,169 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         </div>
       </div>
 
-      {/* 4. MODAL: ĐẶT CHẾ TÁC THEO YÊU CẦU (CUSTOM COMMISSION) */}
+      {/* 4. Tác Phẩm Tương Tự & Đề Xuất Bởi AI (AI Recommendation) */}
+      <div className="bg-white rounded-3xl border border-heritage-border p-6 sm:p-8 shadow-sm space-y-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-gray-100 pb-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-heritage-red animate-pulse" />
+              <span className="text-xs font-bold uppercase tracking-widest text-heritage-red font-sans">
+                Động Cơ Đề Xuất Di Sản Số (AI Recommendation)
+              </span>
+            </div>
+            <h3 className="text-xl font-heading font-bold text-heritage-indigo mt-0.5">
+              Tác Phẩm Cùng Làng Nghề &amp; Phong Cách Tương Tự
+            </h3>
+          </div>
+          <span className="text-xs text-heritage-subtext">
+            Thuật toán gợi ý dựa trên chất liệu, kỹ nghệ và lịch sử duyệt tác phẩm
+          </span>
+        </div>
+
+        {isRecommendationsLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="animate-pulse bg-stone-100 rounded-2xl p-4 space-y-3">
+                <div className="aspect-square bg-stone-200 rounded-xl" />
+                <div className="h-4 bg-stone-200 rounded w-3/4" />
+                <div className="h-4 bg-stone-200 rounded w-1/2" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {similarProducts.map((p) => (
+              <div
+                key={p.id}
+                onClick={() => {
+                  navigate(`/products/${p.slug || p.skuCode || p.id}`);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="group bg-heritage-surface/40 hover:bg-white rounded-2xl border border-heritage-border hover:border-heritage-gold p-4 transition-all duration-300 hover:shadow-lg cursor-pointer flex flex-col justify-between"
+              >
+                <div className="space-y-3">
+                  <div className="aspect-square rounded-xl overflow-hidden bg-stone-100 relative">
+                    <img
+                      src={p.imageUrl || '/images/luc-binh-men-ran-bat-trang.jpg'}
+                      alt={p.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    {p.isUniqueArtwork && (
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white shadow-sm">
+                        Độc bản
+                      </span>
+                    )}
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-heritage-subtext uppercase tracking-wider font-semibold block">
+                      {p.artisan?.craftVillage?.name || 'Làng Nghề Truyền Thống'}
+                    </span>
+                    <h4 className="text-xs font-bold text-heritage-indigo line-clamp-2 mt-0.5 group-hover:text-heritage-red transition-colors">
+                      {p.name}
+                    </h4>
+                  </div>
+                </div>
+                <div className="pt-3 border-t border-heritage-border/60 mt-3 flex items-center justify-between">
+                  <span className="text-sm font-bold text-heritage-red font-mono">
+                    {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(p.price)}
+                  </span>
+                  <span className="text-[11px] font-bold text-heritage-indigo flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
+                    Chi tiết <ChevronRight className="w-3 h-3" />
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* MODAL: VIẾT ĐÁNH GIÁ CÓ XÁC THỰC */}
+      {isReviewModalOpen && (
+        <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl shadow-heritage-modal border border-heritage-border w-full max-w-md overflow-hidden animate-in zoom-in-95">
+            <div className="h-14 px-6 bg-heritage-surface border-b border-heritage-border flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Award className="w-5 h-5 text-heritage-gold" />
+                <h3 className="font-heritage font-bold text-base text-heritage-indigo">
+                  BHTT • Đánh Giá Tác Phẩm Đã Mua
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsReviewModalOpen(false)}
+                className="text-heritage-subtext hover:text-heritage-red p-1 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitReview} className="p-6 space-y-4 text-xs font-sans">
+              <div>
+                <label className="block text-[13px] font-bold text-black mb-1">
+                  Mức Độ Hài Lòng <span className="text-red-500">*</span>
+                </label>
+                <div className="flex items-center gap-2 py-1">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      type="button"
+                      key={star}
+                      onClick={() => setNewRating(star)}
+                      className="p-1 hover:scale-110 transition-transform"
+                    >
+                      <Star
+                        className={`w-7 h-7 ${star <= newRating ? 'fill-amber-400 text-amber-400' : 'text-stone-300'}`}
+                      />
+                    </button>
+                  ))}
+                  <span className="text-xs font-bold text-heritage-indigo ml-2">
+                    {newRating === 5 ? 'Tuyệt tác xuất sắc' : newRating === 4 ? 'Rất hài lòng' : newRating === 3 ? 'Bình thường' : 'Chưa ưng ý'}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[13px] font-bold text-black mb-1">
+                  Cảm Nhận Về Tác Phẩm <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  placeholder="Chia sẻ cảm xúc khi cầm trên tay, vẻ đẹp nước men, độ hoàn thiện và câu chuyện của nghệ nhân..."
+                  className="w-full px-3.5 py-2.5 text-[13px] text-heritage-indigo border border-heritage-border rounded-xl focus:outline-none focus:ring-2 focus:ring-heritage-red"
+                />
+              </div>
+
+              <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-900 text-[11px] flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>Hệ thống chỉ phê duyệt đánh giá từ tài khoản có đơn hàng giao thành công.</span>
+              </div>
+
+              <div className="pt-3 border-t border-heritage-border flex items-center justify-end gap-3">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setIsReviewModalOpen(false)}
+                  className="px-5 py-2"
+                >
+                  {t('common.button.cancel')}
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={isSubmittingReview}
+                  className="px-6 py-2 gap-2 shadow-md"
+                >
+                  <Send className="w-4 h-4" />
+                  <span>{isSubmittingReview ? 'Đang gửi...' : 'Gửi Đánh Giá'}</span>
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 5. MODAL: ĐẶT CHẾ TÁC THEO YÊU CẦU (CUSTOM COMMISSION) */}
       {isCommissionModalOpen && (
         <div className="fixed inset-0 z-[1200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl shadow-heritage-modal border border-heritage-border w-full max-w-lg overflow-hidden animate-in zoom-in-95">

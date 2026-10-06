@@ -56,6 +56,7 @@ public class DataInitializer implements CommandLineRunner {
     private final com.heritage.platform.modules.order.repository.OrderRepository orderRepository;
     private final com.heritage.platform.modules.order.service.EscrowService escrowService;
     private final com.heritage.platform.modules.artisan.repository.WalletTransactionRepository walletTransactionRepository;
+    private final com.heritage.platform.modules.review.repository.ProductReviewRepository productReviewRepository;
     private final PasswordEncoder passwordEncoder;
     private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
@@ -789,6 +790,28 @@ public class DataInitializer implements CommandLineRunner {
                     .build();
             walletTransactionRepository.saveAll(List.of(tx1, tx2));
             log.info("[DATA_INIT] Đã khởi tạo lịch sử giao dịch Ví Nghệ Nhân mẫu!");
+        }
+
+        // 13. Khởi tạo Đánh giá có xác thực (Verified Purchase Review)
+        if (productReviewRepository.count() == 0 && defaultCustomer != null && defaultProduct != null) {
+            com.heritage.platform.modules.order.entity.Order deliveredOrder = orderRepository.findByCustomerIdOrderByCreatedAtDesc(defaultCustomer.getId())
+                    .stream()
+                    .filter(o -> "DELIVERED".equals(o.getShippingStatus()))
+                    .findFirst()
+                    .orElse(null);
+
+            com.heritage.platform.modules.review.entity.ProductReview sampleReview = com.heritage.platform.modules.review.entity.ProductReview.builder()
+                    .product(defaultProduct)
+                    .reviewer(defaultCustomer)
+                    .order(deliveredOrder)
+                    .rating(5)
+                    .comment("Tác phẩm ngoài đời thực sự choáng ngợp! Nước men rạn sâu, sờ vào mát rượi và phát ra tiếng chuông ngân rất vang khi gõ nhẹ. Quét mã QR bằng điện thoại hiện ngay video nghệ nhân Bùi Hoài Nam chuốt gốm và chứng nhận sổ cái blockchain, cả gia đình tôi ai cũng ưng ý.")
+                    .isVerifiedPurchase(true)
+                    .status("PUBLISHED")
+                    .helpfulCount(16)
+                    .build();
+            productReviewRepository.save(sampleReview);
+            log.info("[DATA_INIT] Đã khởi tạo Đánh giá có xác thực mẫu cho tác phẩm di sản!");
         }
 
         log.info("[DATA_INIT] Đã khởi tạo hoàn tất toàn bộ dữ liệu mẫu di sản, đơn hàng & cộng đồng!");

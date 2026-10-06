@@ -1,4 +1,5 @@
 import React from 'react';
+import { Navigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/useAuthStore';
 import { AppGlobalSkeleton } from '../components/ui/AppGlobalSkeleton';
 import { Forbidden403Page } from '../pages/Forbidden403Page';
@@ -25,10 +26,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   if (!isAuthenticated || !user) {
     if (fallbackToLogin) {
       fallbackToLogin();
+      return <AppGlobalSkeleton />;
     } else {
       setAuthModalOpen(true, 'login');
+      return <Navigate to="/auth" replace />;
     }
-    return <AppGlobalSkeleton />;
   }
 
   // 3. Sai Role -> Hiển thị màn hình 403 Forbidden trang trọng
