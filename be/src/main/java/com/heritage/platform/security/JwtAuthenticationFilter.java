@@ -36,21 +36,31 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String token = authHeader.substring(7);
             if (jwtTokenProvider.validateToken(token)) {
                 String email = jwtTokenProvider.getEmailFromToken(token);
-                // Extract role or use default
                 String role = "ROLE_CUSTOMER";
                 try {
-                    io.jsonwebtoken.Claims claims = io.jsonwebtoken.Jwts.parser()
-                            .verifyWith(jwtTokenProvider.getSigningKey())
-                            .build()
-                            .parseSignedClaims(token)
-                            .getPayload();
-                    role = claims.get("role", String.class);
+                    io.jsonwebtoken.Claims claims = jwtTokenProvider.getClaims(token);
+                    String rawRole = claims.get("role", String.class);
+                    if (rawRole != null && !rawRole.isBlank()) {
+                        role = rawRole.startsWith("ROLE_") ? rawRole : "ROLE_" + rawRole;
+                    }
+                    Number userId = claims.get("userId", Number.class);
+                    if (userId != null) {
+                        request.setAttribute("X-Auth-User-Id", userId.longValue());
+                    }
+                    Number villageId = claims.get("villageId", Number.class);
+                    if (villageId != null) {
+                        request.setAttribute("X-Auth-Village-Id", villageId.longValue());
+                    }
+                    Number artisanId = claims.get("artisanId", Number.class);
+                    if (artisanId != null) {
+                        request.setAttribute("X-Auth-Artisan-Id", artisanId.longValue());
+                    }
                 } catch (Exception ignored) {}
 
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                         email,
                         null,
-                        List.of(new SimpleGrantedAuthority(role != null ? role : "ROLE_CUSTOMER"))
+                        List.of(new SimpleGrantedAuthority(role))
                 );
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }

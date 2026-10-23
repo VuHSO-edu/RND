@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { VIETNAM_HERITAGE_VIDEOS, VIETNAM_PRODUCT_IMAGES } from '../constants/vietnamHeritageMedia';
 
 export interface CraftVillage {
   id: number;
@@ -184,7 +185,7 @@ export const FALLBACK_PRODUCTS: Product[] = [
     materialInfo: 'Lá cọ trắng Quảng Bình, tre cật già rừng Tây Bắc, chỉ cước dai',
     dimensions: 'Đường kính vành nón 41cm x Chiều cao 22cm',
     price: 350000,
-    imageUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: VIETNAM_PRODUCT_IMAGES.TC003,
     isUniqueArtwork: false,
     stockQuantity: 30,
     passportCode: 'VN-TC003',
@@ -463,7 +464,7 @@ export const lookupPassport = async (passportCode: string): Promise<HeritagePass
     return {
       id: matchedProduct.id,
       passportCode: upper === 'VN-BT882194' ? 'VN-BT882194' : matchedProduct.passportCode || `VN-${matchedProduct.skuCode}`,
-      craftingVideoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+      craftingVideoUrl: VIETNAM_HERITAGE_VIDEOS.BAT_TRANG_POTTERY,
       artisanStoryQuote: matchedProduct.artisanStory || 'Mỗi nếp chạm khắc là một dấu ấn thời gian được nuôi dưỡng bởi hồn đất và bàn tay người thợ tài hoa.',
       blockchainTxHash: '0x8f3c7a2b9e1d4f6a0c5b8e2a1d4f6a0c5b8e2a1d4f6a0c5b8e2a1d4f6a0c5b8e',
       blockchainTokenId: String(matchedProduct.id * 8821),
@@ -480,7 +481,7 @@ export const lookupPassport = async (passportCode: string): Promise<HeritagePass
     return {
       id: Math.floor(Math.random() * 1000) + 10,
       passportCode: upper,
-      craftingVideoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+      craftingVideoUrl: VIETNAM_HERITAGE_VIDEOS.BAT_TRANG_POTTERY,
       artisanStoryQuote: 'Di sản là tinh hoa của bàn tay và tâm hồn dân tộc qua nhiều thế hệ truyền nghề.',
       blockchainTxHash: '0x' + Array.from({length: 64}, () => Math.floor(Math.random()*16).toString(16)).join(''),
       blockchainTokenId: upper.replace(/[^0-9]/g, '') || '102938',

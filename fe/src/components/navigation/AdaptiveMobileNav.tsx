@@ -2,7 +2,7 @@ import React from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { 
   Map, ShoppingBag, QrCode, Hammer, Building2, ShieldAlert, 
-  CheckSquare, Users, AlertTriangle, User, Compass, Sparkles
+  User, Compass, Landmark
 } from 'lucide-react';
 
 interface AdaptiveMobileNavProps {
@@ -14,149 +14,77 @@ export const AdaptiveMobileNav: React.FC<AdaptiveMobileNavProps> = ({
   activeTab,
   onSelectTab
 }) => {
-  const { user } = useAuthStore();
+  const { user, isAuthenticated } = useAuthStore();
   const role = user?.role || 'CUSTOMER';
 
-  // 1. Phân hệ Khách Hàng / Du Khách (CUSTOMER)
-  if (role === 'CUSTOMER') {
-    return (
-      <nav 
-        aria-label="Thanh điều hướng di động cho du khách"
-        className="fixed bottom-0 inset-x-0 h-16 bg-white/95 backdrop-blur-md border-t border-heritage-border flex items-center justify-around z-[1000] md:hidden shadow-lg"
-      >
-        <button
-          onClick={() => onSelectTab('home')}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
-            activeTab === 'home' ? 'text-heritage-red font-bold' : 'text-heritage-subtext'
-          }`}
-        >
-          <Sparkles className="w-5 h-5" />
-          <span className="text-[10px] mt-1">Khám Phá</span>
-        </button>
+  const getWorkspaceItem = () => {
+    if (!isAuthenticated) {
+      return { key: 'auth', label: 'Đăng Nhập', icon: User };
+    }
+    if (role === 'ARTISAN') {
+      return { key: 'artisan', label: 'Xưởng Nghề', icon: Hammer };
+    }
+    if (role === 'VILLAGE_ADMIN') {
+      return { key: 'village', label: 'Quản Lý Làng', icon: Building2 };
+    }
+    if (role === 'SUPER_ADMIN') {
+      return { key: 'superadmin', label: 'Quản Trị QG', icon: ShieldAlert };
+    }
+    return { key: 'auth', label: 'Hồ Sơ', icon: User };
+  };
 
-        <button
-          onClick={() => onSelectTab('catalog')}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
-            activeTab === 'catalog' ? 'text-heritage-red font-bold' : 'text-heritage-subtext'
-          }`}
-        >
-          <ShoppingBag className="w-5 h-5" />
-          <span className="text-[10px] mt-1">Chợ Di Sản</span>
-        </button>
+  const workspaceItem = getWorkspaceItem();
+  const WorkspaceIcon = workspaceItem.icon;
 
-        <button
-          onClick={() => onSelectTab('passport')}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
-            activeTab === 'passport' ? 'text-heritage-red font-bold' : 'text-heritage-subtext'
-          }`}
-        >
-          <QrCode className="w-5 h-5" />
-          <span className="text-[10px] mt-1">Hộ Chiếu</span>
-        </button>
-
-        <button
-          onClick={() => onSelectTab('map')}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
-            activeTab === 'map' ? 'text-heritage-red font-bold' : 'text-heritage-subtext'
-          }`}
-        >
-          <Map className="w-5 h-5" />
-          <span className="text-[10px] mt-1">Bản Đồ</span>
-        </button>
-
-        <button
-          onClick={() => onSelectTab('auth')}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
-            activeTab === 'auth' ? 'text-heritage-red font-bold' : 'text-heritage-subtext'
-          }`}
-        >
-          <User className="w-5 h-5" />
-          <span className="text-[10px] mt-1">{user ? 'Hồ Sơ' : 'Đăng Nhập'}</span>
-        </button>
-      </nav>
-    );
-  }
-
-  // 2. Phân hệ Nghệ Nhân (ARTISAN) - Nút ngoại cỡ >= 56px cho thợ làm nghề
-  if (role === 'ARTISAN') {
-    return (
-      <nav 
-        aria-label="Thanh điều hướng di động cho nghệ nhân"
-        className="fixed bottom-0 inset-x-0 h-18 bg-heritage-surface border-t-2 border-heritage-red flex items-center justify-around z-[1000] md:hidden shadow-2xl"
-      >
-        <button
-          onClick={() => onSelectTab('artisan')}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-2 min-h-[56px] ${
-            activeTab === 'artisan' ? 'text-heritage-red font-bold bg-red-50/60' : 'text-heritage-subtext'
-          }`}
-        >
-          <Hammer className="w-6 h-6" />
-          <span className="text-[11px] font-bold mt-0.5">Xưởng Nghề</span>
-        </button>
-
-        <button
-          onClick={() => onSelectTab('passport')}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-2 min-h-[56px] ${
-            activeTab === 'passport' ? 'text-heritage-red font-bold bg-red-50/60' : 'text-heritage-subtext'
-          }`}
-        >
-          <QrCode className="w-6 h-6" />
-          <span className="text-[11px] font-bold mt-0.5">Xuất Tem QR</span>
-        </button>
-      </nav>
-    );
-  }
-
-  // 3. Phân hệ Quản Lý Làng Nghề (VILLAGE_ADMIN)
-  if (role === 'VILLAGE_ADMIN') {
-    return (
-      <nav 
-        aria-label="Thanh điều hướng di động cho quản lý làng"
-        className="fixed bottom-0 inset-x-0 h-16 bg-heritage-indigo text-white flex items-center justify-around z-[1000] md:hidden shadow-2xl border-t border-heritage-border"
-      >
-        <button
-          onClick={() => onSelectTab('village')}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
-            activeTab === 'village' ? 'text-heritage-gold font-bold bg-white/10' : 'text-white/70'
-          }`}
-        >
-          <Building2 className="w-5 h-5" />
-          <span className="text-[10px] mt-1">Quản Trị</span>
-        </button>
-
-        <button
-          onClick={() => onSelectTab('map')}
-          className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
-            activeTab === 'map' ? 'text-heritage-gold font-bold bg-white/10' : 'text-white/70'
-          }`}
-        >
-          <Map className="w-5 h-5" />
-          <span className="text-[10px] mt-1">Duyệt Map</span>
-        </button>
-      </nav>
-    );
-  }
-
-  // 4. Phân hệ Super Admin (SUPER_ADMIN)
   return (
     <nav 
-      aria-label="Thanh điều hướng di động cho quản trị viên tối cao"
-      className="fixed bottom-0 inset-x-0 h-16 bg-[#122028] text-white flex items-center justify-around z-[1000] md:hidden shadow-2xl border-t border-purple-500/40"
+      aria-label="Thanh điều hướng di động Di Sản"
+      className="fixed bottom-0 inset-x-0 h-16 bg-white/95 backdrop-blur-md border-t border-[#E5DCCB] flex items-center justify-around z-[1000] md:hidden shadow-lg"
     >
       <button
-        onClick={() => onSelectTab('superadmin')}
+        onClick={() => onSelectTab('home')}
         className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
-          activeTab === 'superadmin' ? 'text-purple-400 font-bold bg-white/10' : 'text-white/70'
+          activeTab === 'home' ? 'text-[#8B1E1E] font-bold' : 'text-[#5C5346]'
         }`}
       >
-        <ShieldAlert className="w-5 h-5" />
-        <span className="text-[10px] mt-1">Chỉ Huy Tổng</span>
+        <Landmark className="w-5 h-5" />
+        <span className="text-[10px] mt-1">Khám Phá</span>
+      </button>
+
+      <button
+        onClick={() => onSelectTab('catalog')}
+        className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
+          activeTab === 'catalog' ? 'text-[#8B1E1E] font-bold' : 'text-[#5C5346]'
+        }`}
+      >
+        <ShoppingBag className="w-5 h-5" />
+        <span className="text-[10px] mt-1">Chợ Di Sản</span>
+      </button>
+
+      <button
+        onClick={() => onSelectTab('passport')}
+        className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
+          activeTab === 'passport' ? 'text-[#8B1E1E] font-bold' : 'text-[#5C5346]'
+        }`}
+      >
+        <QrCode className="w-5 h-5" />
+        <span className="text-[10px] mt-1">Hộ Chiếu</span>
+      </button>
+
+      <button
+        onClick={() => onSelectTab('map')}
+        className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
+          activeTab === 'map' ? 'text-[#8B1E1E] font-bold' : 'text-[#5C5346]'
+        }`}
+      >
+        <Map className="w-5 h-5" />
+        <span className="text-[10px] mt-1">Bản Đồ</span>
       </button>
 
       <button
         onClick={() => onSelectTab('community')}
         className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
-          activeTab === 'community' ? 'text-purple-400 font-bold bg-white/10' : 'text-white/70'
+          activeTab === 'community' ? 'text-[#8B1E1E] font-bold' : 'text-[#5C5346]'
         }`}
       >
         <Compass className="w-5 h-5" />
@@ -164,13 +92,13 @@ export const AdaptiveMobileNav: React.FC<AdaptiveMobileNavProps> = ({
       </button>
 
       <button
-        onClick={() => onSelectTab('map')}
+        onClick={() => onSelectTab(workspaceItem.key)}
         className={`flex flex-col items-center justify-center flex-1 h-full py-1 ${
-          activeTab === 'map' ? 'text-purple-400 font-bold bg-white/10' : 'text-white/70'
+          activeTab === workspaceItem.key ? 'text-[#8B1E1E] font-bold bg-[#8B1E1E]/5' : 'text-[#1A365D]'
         }`}
       >
-        <Map className="w-5 h-5" />
-        <span className="text-[10px] mt-1">Bản Đồ QG</span>
+        <WorkspaceIcon className="w-5 h-5" />
+        <span className="text-[10px] mt-1">{workspaceItem.label}</span>
       </button>
     </nav>
   );

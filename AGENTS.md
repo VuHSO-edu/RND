@@ -1,5 +1,8 @@
 # ANTIGRAVITY RULES: NỀN TẢNG SỐ HÓA DI SẢN VĂN HÓA & E-COMMERCE LÀNG NGHỀ
 
+> [!IMPORTANT]
+> **Read [CONSTRAINTS.md](file:///D:/RND/CONSTRAINTS.md) before writing code. Do not weaken it to make a change pass.**
+
 Toàn bộ quá trình lập trình (Frontend & Backend) trong dự án này BẮT BUỘC tuân thủ nghiêm ngặt các quy chuẩn sau:
 
 ---
@@ -77,4 +80,31 @@ Toàn bộ quá trình lập trình (Frontend & Backend) trong dự án này B�
   Bản đồ Leaflet trên giao diện di động BẮT BUỘC kích hoạt tính năng điều khiển cử chỉ hai ngón (`gestureHandling: true` hoặc chặn single-finger touch drag), yêu cầu người dùng vuốt bằng 2 ngón tay trên màn hình cảm ứng để di chuyển bản đồ, kèm tooltip chỉ dẫn: *"Dùng 2 ngón tay để di chuyển bản đồ"*, loại bỏ triệt để hiện tượng kẹt tay không cuộn được trang web.
 * **Cơ chế Nén ảnh Client-side trước khi Upload (Sprint 2):**
   Khi chụp ảnh từ Camera thiết bị di động (`capture="environment"`), kích thước file gốc có thể lên tới $5\text{ MB} - 10\text{ MB}$. Phía Frontend BẮT BUỘC tự động nén ảnh tại client (Client-side Compression qua Canvas / Web Worker) về dung lượng $\le 1.5\text{ MB}$ trước khi gọi `POST /api/v1/media/upload`, nhằm tiết kiệm băng thông 4G và đẩy nhanh tốc độ tải lên MinIO S3.
+
+---
+
+## 7. QUY CHUẨN TƯ LIỆU HÌNH ẢNH, VIDEO BẢN ĐỊA VIỆT NAM & LOẠI BỎ CHUYỂN ĐỔI 3D AI
+* **Tính xác thực văn hóa Việt Nam tuyệt đối (100% Authentic Vietnamese Heritage Media):**
+  * **CẤM TUYỆT ĐỐI** sử dụng hình ảnh, video nước ngoài hoặc ảnh stock không liên quan đến văn hóa, kiến trúc, con người và làng nghề truyền thống Việt Nam (ví dụ: cấm dùng ảnh chân dung người phương Tây làm nghệ nhân Việt Nam, cấm dùng ảnh nội thất/biệt thự châu Âu, cấm dùng ảnh đồ uống/cà phê Latte hay túi xách thời trang công nghiệp thay cho nón lá, lụa tơ tằm, mộc mỹ nghệ).
+  * **CẤM TUYỆT ĐỐI** nhúng các đường dẫn video giải trí/nhạc nước ngoài hoặc link placeholder phản cảm (như Rickroll `dQw4w9WgXcQ`). Toàn bộ video trên hệ thống bắt buộc phải là phim tư liệu thực tế về quy trình chế tác thủ công tại làng nghề Việt Nam (vuốt gốm Bát Tràng, ươm tơ dệt lụa Vạn Phúc, đúc đồng Đại Bái/Ngũ Xã, chạm khắc gỗ Kim Bồng, in tranh Đông Hồ...).
+  * **Ràng buộc đối khớp Chủ đề - Địa danh - Danh mục (`Media-Subject Strict Matching`):**
+    1. **Ảnh Làng nghề & Di tích lịch sử:** Bắt buộc hiển thị đúng kiến trúc, cảnh quan hoặc sản phẩm đặc trưng của chính làng nghề/di tích đó tại Việt Nam (Hoàng thành Thăng Long, Văn Miếu - Quốc Tử Giám, Chùa Một Cột, Cầu Long Biên, Làng gốm Bát Tràng, Làng lụa Vạn Phúc...).
+    2. **Ảnh Chân dung Nghệ nhân:** Bắt buộc là hình ảnh nghệ nhân, thợ thủ công người Việt Nam trong không gian xưởng nghề truyền thống, đúng độ tuổi và giới tính theo hồ sơ.
+    3. **Ảnh Hiện vật / Tác phẩm:** Bắt buộc khớp 100% với chất liệu khai báo (`Gốm sứ`, `Lụa tơ tằm`, `Đồ đồng`, `Mộc điêu khắc`, `Sơn mài`, `Mây tre đan`, `Nón lá`, `Tranh dân gian`).
+  * **Nguồn tài nguyên hợp lệ:** Ưu tiên sử dụng ảnh chụp thực tế lưu trữ nội bộ (`/images/vietnam-heritage/...` hoặc MinIO S3 bucket `heritage-media`) và kho tư liệu ảnh tự do bản quyền chụp tại Việt Nam (Wikimedia Commons Vietnam Cultural Heritage). Mọi thẻ `<SmartImage />` bắt buộc có `fallback` về bộ ảnh mặc định theo đúng từng nhóm ngành nghề di sản Việt Nam.
+* **Loại bỏ chức năng Chuyển đổi hình ảnh 2D sang 3D bằng AI:**
+  * Không sử dụng các tính năng giả lập chuyển đổi ảnh 2D sang 3D trên trình duyệt/Java (như `DepthParallaxViewer`, nút *"Tạo 3D Bằng AI"*, hay module `ai3d` giả lập bằng `Thread.sleep`) do quy trình Photogrammetry / AI 3D Reconstruction thực tế yêu cầu cụm máy chủ GPU chạy Python độc lập.
+  * Hệ thống tập trung vào trình chiếu ảnh chụp đa góc độ sắc nét, kính lúp soi chi tiết chất liệu (`ArtworkMagnifier` 400%) và video tư liệu chế tác tại xưởng.
+
+---
+
+## 8. QUY CHUẨN CHỐNG GIAO DIỆN "AI TEMPLATE" & HỆ THỐNG PHÂN QUYỀN (RBAC)
+* **Loại bỏ triệt để phong cách "AI-Generated UI":**
+  * **CẤM** dùng icon `<Sparkles />` tràn lan và **CẤM** dùng Emoji (`🏺`, `🧣`, `✨`, `🎙️`, `📦`, `💰`, `✏️`) thay thế cho hệ thống Icon vector chuẩn trong giao diện.
+  * **CẤM** sử dụng các dải màu gradient lòe loẹt kiểu SaaS (`from-blue-600 via-indigo-600 to-violet-600`, `from-emerald-600 to-cyan-600`), hiệu ứng nhấp nháy `animate-ping`/`animate-pulse` vô tội vạ, hoặc trộn lẫn câu khẩu hiệu tiếng Anh - tiếng Việt trên cùng một tiêu đề.
+  * **BẮT BUỘC** sử dụng nhất quán hệ thống Component từ thư viện UI chuẩn (Ant Design 5 + `@ant-design/pro-components` được cấu hình `ConfigProvider` theo bảng màu Đông Dương / Neo-Heritage: Nền Giấy Dó `#FBF9F5`, Đỏ Sơn Mài `#8B1E1E`, Xanh Men Lam `#1A365D`, Vàng Đồng Cổ `#B7791F`, Chữ Mặc Định `#1F2937`).
+* **Kiến trúc Phân quyền (RBAC) & Bảo mật:**
+  * **Backend:** Tuyệt đối không dùng `.anyRequest().permitAll()`, không chấp nhận header giả mạo `X-Dev-Role`, và không tin tưởng `X-User-Id` / `X-Artisan-Id` gửi từ client. Mọi định danh (`userId`, `role`, `villageId`, `artisanId`) phải được trích xuất từ JWT đã xác thực trong `SecurityContextHolder` kết hợp kiểm tra quyền sở hữu tài nguyên (`@PreAuthorize`).
+  * **Frontend:** Tách bạch rõ **Thanh điều hướng Khám phá Công khai** (luôn hiển thị cho mọi người dùng) và **Workspace Quản trị theo Vai trò** (`Artisan Studio`, `Village Admin Portal`, `National Admin Portal`) để người dùng không bao giờ bị mất các tab chức năng chung khi đăng nhập.
+
 

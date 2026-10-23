@@ -65,4 +65,27 @@ public class OrderController {
         OrderResponse response = orderService.cancelOrder(orderId, customerId, request.getReason());
         return ApiResponse.ok(response, "Hủy đơn hàng thành công! Tiền ký quỹ và số lượng kho đã được hoàn lại.");
     }
+
+    /**
+     * C/U - Khách hàng xác nhận đã nhận hàng & giải ngân sớm tiền ký quỹ Escrow
+     */
+    @PostMapping("/{orderCode}/confirm-delivery")
+    public ApiResponse<OrderResponse> confirmDelivery(@PathVariable String orderCode) {
+        OrderResponse response = orderService.confirmDeliveryAndReleaseEscrow(orderCode);
+        return ApiResponse.ok(response, "Xác nhận nhận hàng thành công! Tiền ký quỹ đã được giải ngân cho nghệ nhân.");
+    }
+
+    /**
+     * C/U - Khách hàng mở khiếu nại đơn hàng trong thời gian bảo hộ ký quỹ
+     */
+    @PostMapping("/{orderCode}/dispute")
+    public ApiResponse<OrderResponse> disputeOrder(
+            @PathVariable String orderCode,
+            @RequestBody(required = false) java.util.Map<String, String> body
+    ) {
+        String reason = body != null ? (body.getOrDefault("disputeReason", body.getOrDefault("reason", "Khiếu nại chất lượng tác phẩm"))) : "Khiếu nại chất lượng tác phẩm";
+        String evidenceUrl = body != null ? body.get("evidenceImageUrl") : null;
+        OrderResponse response = orderService.disputeOrderEscrow(orderCode, reason, evidenceUrl);
+        return ApiResponse.ok(response, "Mở khiếu nại ký quỹ thành công! Hệ thống đã tạm dừng bộ đếm giải ngân.");
+    }
 }

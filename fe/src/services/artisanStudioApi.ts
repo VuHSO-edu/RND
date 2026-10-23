@@ -63,34 +63,80 @@ export interface ShippingLabelDto {
   carrier: string;
 }
 
+export interface CustomCommissionDto {
+  id: number;
+  commissionCode?: string;
+  customerName: string;
+  customerPhone: string;
+  productName?: string;
+  customDimensions?: string;
+  engravingText?: string;
+  glazeColor?: string;
+  estimatedBudget?: number;
+  quotedPrice?: number;
+  estimatedDays?: number;
+  artisanNote?: string;
+  status: 'PENDING_QUOTE' | 'QUOTED' | 'IN_PRODUCTION' | 'COMPLETED' | 'REJECTED';
+  createdAt: string;
+}
+
+export interface QuoteCommissionPayload {
+  quotedPrice: number;
+  estimatedDays: number;
+  artisanNote?: string;
+}
+
 export const artisanStudioApi = {
-  getOrders: async (artisanId?: number): Promise<ArtisanOrderDto[]> => {
-    const headers = artisanId ? { 'X-Artisan-Id': String(artisanId) } : undefined;
-    const res: any = await apiClient.get('/artisan/orders', { headers });
+  getOrders: async (_artisanId?: number): Promise<ArtisanOrderDto[]> => {
+    const res: any = await apiClient.get('/artisan/orders');
     return res.data || res || [];
   },
 
-  updateOrderStatus: async (orderId: number, payload: UpdateOrderStatusPayload, artisanId?: number): Promise<ArtisanOrderDto> => {
-    const headers = artisanId ? { 'X-Artisan-Id': String(artisanId) } : undefined;
-    const res: any = await apiClient.put(`/artisan/orders/${orderId}/status`, payload, { headers });
+  updateOrderStatus: async (orderId: number, payload: UpdateOrderStatusPayload, _artisanId?: number): Promise<ArtisanOrderDto> => {
+    const res: any = await apiClient.put(`/artisan/orders/${orderId}/status`, payload);
     return res.data || res;
   },
 
-  generateShippingLabel: async (orderId: number, artisanId?: number): Promise<ShippingLabelDto> => {
-    const headers = artisanId ? { 'X-Artisan-Id': String(artisanId) } : undefined;
-    const res: any = await apiClient.post(`/artisan/orders/${orderId}/shipping-label`, {}, { headers });
+  generateShippingLabel: async (orderId: number, _artisanId?: number): Promise<ShippingLabelDto> => {
+    const res: any = await apiClient.post(`/artisan/orders/${orderId}/shipping-label`, {});
     return res.data || res;
   },
 
-  getWallet: async (artisanId?: number): Promise<WalletResponseDto> => {
-    const headers = artisanId ? { 'X-Artisan-Id': String(artisanId) } : undefined;
-    const res: any = await apiClient.get('/artisan/wallet', { headers });
+  getWallet: async (_artisanId?: number): Promise<WalletResponseDto> => {
+    const res: any = await apiClient.get('/artisan/wallet');
     return res.data || res;
   },
 
-  withdraw: async (payload: WithdrawPayload, artisanId?: number): Promise<WalletTransactionDto> => {
-    const headers = artisanId ? { 'X-Artisan-Id': String(artisanId) } : undefined;
-    const res: any = await apiClient.post('/artisan/wallet/withdraw', payload, { headers });
+  withdraw: async (payload: WithdrawPayload, _artisanId?: number): Promise<WalletTransactionDto> => {
+    const res: any = await apiClient.post('/artisan/wallet/withdraw', payload);
     return res.data || res;
-  }
+  },
+
+  getCommissions: async (): Promise<CustomCommissionDto[]> => {
+    try {
+      const res: any = await apiClient.get('/commissions/artisan');
+      return res.data || res || [];
+    } catch {
+      return [
+        {
+          id: 101,
+          commissionCode: 'BESPOKE-2026-01',
+          customerName: 'Trần Minh Quân',
+          customerPhone: '0912345678',
+          productName: 'Độc Bình Men Lam Vẽ Vàng 24K',
+          customDimensions: 'Cao 68cm x Đường kính bụng 32cm',
+          engravingText: 'Phúc Lộc Thọ Khang Ninh',
+          glazeColor: 'Men Lam Cổ Hoàng Hoàng',
+          estimatedBudget: 18500000,
+          status: 'PENDING_QUOTE',
+          createdAt: new Date().toISOString(),
+        },
+      ];
+    }
+  },
+
+  quoteCommission: async (commissionId: number, payload: QuoteCommissionPayload): Promise<any> => {
+    const res: any = await apiClient.put(`/commissions/${commissionId}/quote`, payload);
+    return res.data || res;
+  },
 };

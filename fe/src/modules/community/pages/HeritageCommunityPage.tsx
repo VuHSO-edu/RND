@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Compass, Heart, BookOpen, Clock, Users, Calendar, MapPin, 
-  Sparkles, CheckCircle2, QrCode, ArrowRight, RefreshCw, AlertCircle, DollarSign
+  Compass, Heart, BookOpen, Clock, Users, MapPin, 
+  CheckCircle2, QrCode, ArrowRight, RefreshCw
 } from 'lucide-react';
+import { Modal } from 'antd';
 import { 
   heritageTourApi, 
   heritageCrowdfundingApi, 
@@ -17,6 +18,13 @@ import {
   DonateResponse
 } from '../../../services/heritageCommunityApi';
 import { HeritageModal } from '../../../components/ui/HeritageModal';
+import { HeritagePageHeader } from '../../../components/ui/HeritagePageHeader';
+import { HeritageStepGuide } from '../../../components/ui/HeritageStepGuide';
+import { SmartImage } from '../../../components/common/SmartImage';
+import {
+  VIETNAM_VILLAGE_IMAGES,
+  VIETNAM_ARTISAN_PORTRAITS,
+} from '../../../constants/vietnamHeritageMedia';
 import { useAuthStore } from '../../../stores/useAuthStore';
 
 type CommunityTab = 'TOURS' | 'CROWDFUNDING' | 'STORIES';
@@ -123,16 +131,27 @@ export const HeritageCommunityPage: React.FC = () => {
 
   const handleSubmitBooking = async () => {
     if (!bookPayload.customerName.trim() || !bookPayload.customerPhone.trim()) {
-      alert('Vui lòng nhập đầy đủ họ tên và số điện thoại.');
+      Modal.warning({
+        title: 'BHTT',
+        content: 'Vui lòng nhập đầy đủ họ tên và số điện thoại du khách.',
+      });
       return;
     }
 
     setIsSubmittingBooking(true);
     try {
-      const res = await heritageTourApi.bookTour(bookPayload);
+      const res = await heritageTourApi.bookTour({
+        ...bookPayload,
+        customerName: bookPayload.customerName.trim(),
+        customerPhone: bookPayload.customerPhone.trim(),
+        customerEmail: bookPayload.customerEmail?.trim(),
+      });
       setBookingResult(res);
     } catch (err: any) {
-      alert(err.message || 'Lỗi đặt tour trải nghiệm.');
+      Modal.error({
+        title: 'BHTT',
+        content: err.message || 'Lỗi đặt tour trải nghiệm.',
+      });
     } finally {
       setIsSubmittingBooking(false);
     }
@@ -152,17 +171,27 @@ export const HeritageCommunityPage: React.FC = () => {
   const handleSubmitDonate = async () => {
     if (!selectedCampaign) return;
     if (donatePayload.amount < 10000) {
-      alert('Số tiền ủng hộ tối thiểu là 10.000 VNĐ.');
+      Modal.warning({
+        title: 'BHTT',
+        content: 'Số tiền ủng hộ tối thiểu là 10.000 VNĐ.',
+      });
       return;
     }
 
     setIsSubmittingDonate(true);
     try {
-      const res = await heritageCrowdfundingApi.donate(selectedCampaign.id, donatePayload);
+      const res = await heritageCrowdfundingApi.donate(selectedCampaign.id, {
+        ...donatePayload,
+        donorName: donatePayload.donorName.trim(),
+        message: donatePayload.message?.trim(),
+      });
       setDonateResult(res);
       fetchCampaigns();
     } catch (err: any) {
-      alert(err.message || 'Lỗi quyên góp gây quỹ.');
+      Modal.error({
+        title: 'BHTT',
+        content: err.message || 'Lỗi quyên góp gây quỹ.',
+      });
     } finally {
       setIsSubmittingDonate(false);
     }
@@ -175,43 +204,54 @@ export const HeritageCommunityPage: React.FC = () => {
       setSelectedArticle(detail);
       setIsArticleModalOpen(true);
     } catch (err: any) {
-      alert(err.message || 'Lỗi tải bài viết.');
+      Modal.error({
+        title: 'BHTT',
+        content: err.message || 'Lỗi tải bài viết.',
+      });
     }
   };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      {/* Banner Cộng Đồng */}
-      <div 
-        style={{ background: 'linear-gradient(135deg, #1C2D37 0%, #2A4354 50%, #16242C 100%)', color: '#FFFFFF' }}
-        className="p-6 sm:p-8 rounded-3xl shadow-heritage-card flex flex-col md:flex-row md:items-center justify-between gap-6 border border-stone-700"
-      >
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span 
-              style={{ backgroundColor: 'rgba(197, 154, 63, 0.25)', color: '#D4AF37', borderColor: 'rgba(197, 154, 63, 0.4)' }}
-              className="px-3 py-1 rounded-full text-xs font-bold border tracking-wider uppercase"
-            >
-              Không Gian Văn Hóa & Cộng Đồng Di Sản
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-white tracking-wide">
-            Kết Nối Nghệ Nhân & Du Khách
-          </h1>
-          <p className="text-sm text-stone-200 max-w-xl font-sans">
-            Đặt vé trải nghiệm làm gốm, dệt lụa trực tiếp tại làng nghề; đóng góp gây quỹ bảo tồn di sản cổ truyền và thưởng thức các câu chuyện làng nghề.
-          </p>
-        </div>
-      </div>
+      <HeritagePageHeader
+        breadcrumbs={[
+          { label: 'Trang chủ', path: '/' },
+          { label: 'Cộng Đồng & Trải Nghiệm Làng Nghề' },
+        ]}
+        title="Không Gian Văn Hóa & Cộng Đồng Di Sản Việt"
+        subtitle="Đặt vé trải nghiệm làm gốm, dệt lụa trực tiếp tại làng nghề; đóng góp gây quỹ bảo tồn lò nung cổ truyền và thưởng thức ký sự nghệ nhân."
+      />
+
+      <HeritageStepGuide
+        storageKey="community_guide"
+        title="Hướng dẫn tham gia trải nghiệm & bảo tồn di sản"
+        steps={[
+          {
+            stepNumber: 1,
+            title: 'Đặt vé Tour & Workshop',
+            description: 'Chọn ngày giờ tham quan xưởng nghề truyền thống và nhận vé điện tử QR giữ chỗ 15 phút.',
+          },
+          {
+            stepNumber: 2,
+            title: 'Gây quỹ bảo tồn làng nghề',
+            description: 'Chung tay phục dựng lò bầu cổ và hỗ trợ truyền nghề cho thế hệ nghệ nhân kế cận.',
+          },
+          {
+            stepNumber: 3,
+            title: 'Đọc Tạp chí Di sản',
+            description: 'Tìm hiểu lịch sử ngàn năm và câu chuyện giữ lửa nghề của các Nghệ nhân Ưu tú Việt Nam.',
+          },
+        ]}
+      />
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-3 p-1.5 bg-stone-200/70 rounded-2xl border border-stone-300">
+      <div className="flex flex-wrap items-center gap-3 p-1.5 bg-[#F4EFE6] rounded-xl border border-[#E5DCCB]">
         <button
           onClick={() => setActiveTab('TOURS')}
-          className={`flex-1 min-h-[48px] px-6 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${
+          className={`flex-1 min-h-[48px] px-6 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 ${
             activeTab === 'TOURS'
-              ? 'bg-white text-[#8B1E1E] shadow-md border-b-2 border-[#8B1E1E]'
-              : 'text-stone-700 hover:bg-stone-300/60'
+              ? 'bg-[#8B1E1E] text-white shadow-sm'
+              : 'text-[#1F2937] hover:bg-white/70'
           }`}
         >
           <Compass className="w-4 h-4" />
@@ -220,10 +260,10 @@ export const HeritageCommunityPage: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('CROWDFUNDING')}
-          className={`flex-1 min-h-[48px] px-6 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${
+          className={`flex-1 min-h-[48px] px-6 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 ${
             activeTab === 'CROWDFUNDING'
-              ? 'bg-white text-[#8B1E1E] shadow-md border-b-2 border-[#8B1E1E]'
-              : 'text-stone-700 hover:bg-stone-300/60'
+              ? 'bg-[#8B1E1E] text-white shadow-sm'
+              : 'text-[#1F2937] hover:bg-white/70'
           }`}
         >
           <Heart className="w-4 h-4" />
@@ -232,10 +272,10 @@ export const HeritageCommunityPage: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('STORIES')}
-          className={`flex-1 min-h-[48px] px-6 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${
+          className={`flex-1 min-h-[48px] px-6 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 ${
             activeTab === 'STORIES'
-              ? 'bg-white text-[#8B1E1E] shadow-md border-b-2 border-[#8B1E1E]'
-              : 'text-stone-700 hover:bg-stone-300/60'
+              ? 'bg-[#8B1E1E] text-white shadow-sm'
+              : 'text-[#1F2937] hover:bg-white/70'
           }`}
         >
           <BookOpen className="w-4 h-4" />
@@ -247,12 +287,13 @@ export const HeritageCommunityPage: React.FC = () => {
       {activeTab === 'TOURS' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="font-heading font-bold text-sm uppercase text-stone-700 tracking-wider">
-              Khám Phá Các Tour Trải Nghiệm Độc Bản
+            <span className="font-serif font-bold text-sm uppercase text-[#1F2937] tracking-wider">
+              Khám Phá Các Tour Trải Nghiệm Thủ Công Truyền Thống
             </span>
             <button
               onClick={fetchTours}
               className="p-1.5 text-stone-500 hover:text-stone-800 rounded-lg hover:bg-stone-100"
+              title="Làm mới danh sách"
             >
               <RefreshCw className={`w-4 h-4 ${isToursLoading ? 'animate-spin' : ''}`} />
             </button>
@@ -262,36 +303,37 @@ export const HeritageCommunityPage: React.FC = () => {
             {tours.map((tour) => (
               <div
                 key={tour.id}
-                className="bg-white rounded-2xl border-2 border-stone-200 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+                className="bg-white rounded-xl border border-[#E5DCCB] overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
               >
                 <div className="relative h-48 bg-stone-100 overflow-hidden">
-                  <img
-                    src={tour.images?.[0] || 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=600&q=80'}
+                  <SmartImage
+                    src={tour.images?.[0] || VIETNAM_VILLAGE_IMAGES.BAT_TRANG}
                     alt={tour.title}
+                    fallbackCategory="GOM_SU"
                     className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
                   />
-                  <div className="absolute top-3 left-3 bg-stone-900/80 backdrop-blur-sm px-2.5 py-1 rounded-full text-xs font-semibold text-white flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-amber-400" />
+                  <div className="absolute top-3 left-3 bg-[#1A365D]/90 px-2.5 py-1 rounded text-xs font-semibold text-white flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-amber-300" />
                     <span>{tour.durationHours} Giờ</span>
                   </div>
                 </div>
 
                 <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
                   <div className="space-y-1">
-                    <p className="text-xs font-semibold text-stone-400 flex items-center gap-1">
-                      <MapPin className="w-3 h-3" /> {tour.villageName || 'Làng Nghề Truyền Thống'}
+                    <p className="text-xs font-semibold text-stone-500 flex items-center gap-1">
+                      <MapPin className="w-3 h-3 text-[#8B1E1E]" /> {tour.villageName || 'Làng Nghề Truyền Thống Việt Nam'}
                     </p>
-                    <h3 className="font-bold text-base text-[#1C2D37] leading-snug">
+                    <h3 className="font-bold text-base text-[#1A365D] leading-snug">
                       {tour.title}
                     </h3>
-                    <p className="text-xs text-stone-500 line-clamp-2">
-                      {tour.description || 'Trải nghiệm vuốt gốm, nung men cùng nghệ nhân ưu tú.'}
+                    <p className="text-xs text-stone-600 line-clamp-2">
+                      {tour.description || 'Trải nghiệm vuốt gốm, nung men cùng nghệ nhân ưu tú tại xưởng nghề truyền thống.'}
                     </p>
                   </div>
 
                   <div className="space-y-2 pt-2 border-t border-stone-100">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-stone-400 flex items-center gap-1">
+                      <span className="text-stone-500 flex items-center gap-1">
                         <Users className="w-3.5 h-3.5" /> Giới hạn {tour.maxSlotsPerSession} khách/buổi
                       </span>
                       <span className="font-bold text-base text-[#8B1E1E]">
@@ -301,7 +343,7 @@ export const HeritageCommunityPage: React.FC = () => {
 
                     <button
                       onClick={() => handleOpenBookTour(tour)}
-                      className="w-full min-h-[44px] rounded-xl bg-[#8B1E1E] hover:bg-[#731818] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95"
+                      className="w-full min-h-[44px] rounded-lg bg-[#8B1E1E] hover:bg-[#731818] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
                     >
                       <QrCode className="w-4 h-4 text-amber-300" />
                       <span>Đặt Chỗ & Nhận Vé QR</span>
@@ -318,12 +360,13 @@ export const HeritageCommunityPage: React.FC = () => {
       {activeTab === 'CROWDFUNDING' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="font-heading font-bold text-sm uppercase text-stone-700 tracking-wider">
-              Chung Tay Gây Quỹ Bảo Tồn Di Sản & Hỗ Trợ Nghệ Nhân
+            <span className="font-serif font-bold text-sm uppercase text-[#1F2937] tracking-wider">
+              Chung Tay Gây Quỹ Bảo Tồn Di Sản & Hỗ Trợ Nghệ Nhân Việt Nam
             </span>
             <button
               onClick={fetchCampaigns}
               className="p-1.5 text-stone-500 hover:text-stone-800 rounded-lg hover:bg-stone-100"
+              title="Làm mới danh sách"
             >
               <RefreshCw className={`w-4 h-4 ${isCampaignsLoading ? 'animate-spin' : ''}`} />
             </button>
@@ -332,32 +375,33 @@ export const HeritageCommunityPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {campaigns.map((camp) => {
               // Phòng chống chia cho 0 triệt để theo RULE
-              const target = camp.targetAmount || 1;
+              const target = camp.targetAmount && camp.targetAmount > 0 ? camp.targetAmount : 1;
               const current = camp.currentAmount || 0;
               const percent = Math.min(100, Math.round((current / target) * 100));
 
               return (
                 <div
                   key={camp.id}
-                  className="bg-white rounded-2xl border-2 border-stone-200 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+                  className="bg-white rounded-xl border border-[#E5DCCB] overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
                 >
                   <div className="relative h-48 bg-stone-100 overflow-hidden">
-                    <img
-                      src={camp.coverImageUrl || 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80'}
+                    <SmartImage
+                      src={camp.coverImageUrl || VIETNAM_VILLAGE_IMAGES.BAT_TRANG}
                       alt={camp.title}
+                      fallbackCategory="VILLAGE"
                       className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
                     />
-                    <div className="absolute top-3 right-3 bg-[#8B1E1E] text-white px-2.5 py-0.5 rounded-full text-xs font-bold">
+                    <div className="absolute top-3 right-3 bg-[#8B1E1E] text-white px-2.5 py-0.5 rounded text-xs font-bold">
                       Còn {camp.daysRemaining} ngày
                     </div>
                   </div>
 
                   <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
                     <div className="space-y-1">
-                      <p className="text-xs font-semibold text-stone-400">
-                        {camp.villageName || 'Làng Nghề Truyền Thống'}
+                      <p className="text-xs font-semibold text-stone-500">
+                        {camp.villageName || 'Làng Nghề Truyền Thống Việt Nam'}
                       </p>
-                      <h3 className="font-bold text-base text-[#1C2D37] leading-snug">
+                      <h3 className="font-bold text-base text-[#1A365D] leading-snug">
                         {camp.title}
                       </h3>
                     </div>
@@ -365,25 +409,25 @@ export const HeritageCommunityPage: React.FC = () => {
                     <div className="space-y-2">
                       <div className="w-full bg-stone-100 rounded-full h-2.5 overflow-hidden">
                         <div 
-                          className="bg-emerald-600 h-2.5 rounded-full transition-all duration-500" 
+                          className="bg-[#2C7A7B] h-2.5 rounded-full transition-all duration-500" 
                           style={{ width: `${percent}%` }}
                         />
                       </div>
 
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-emerald-700">{percent}% Đạt mục tiêu</span>
-                        <span className="text-stone-400">{camp.donorsCount} lượt ủng hộ</span>
+                        <span className="font-bold text-[#2C7A7B]">{percent}% Đạt mục tiêu</span>
+                        <span className="text-stone-500">{camp.donorsCount} lượt ủng hộ</span>
                       </div>
 
                       <div className="flex items-center justify-between text-xs pt-1 border-t border-stone-100">
                         <div>
-                          <span className="text-stone-400 block text-[11px]">Đã gây quỹ</span>
+                          <span className="text-stone-500 block text-[11px]">Đã gây quỹ</span>
                           <span className="font-bold text-sm text-[#8B1E1E]">
                             {Number(camp.currentAmount).toLocaleString('vi-VN')} đ
                           </span>
                         </div>
                         <div className="text-right">
-                          <span className="text-stone-400 block text-[11px]">Mục tiêu</span>
+                          <span className="text-stone-500 block text-[11px]">Mục tiêu</span>
                           <span className="font-semibold text-xs text-stone-700">
                             {Number(camp.targetAmount).toLocaleString('vi-VN')} đ
                           </span>
@@ -392,9 +436,9 @@ export const HeritageCommunityPage: React.FC = () => {
 
                       <button
                         onClick={() => handleOpenDonate(camp)}
-                        className="w-full min-h-[44px] rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95"
+                        className="w-full min-h-[44px] rounded-lg bg-[#2C7A7B] hover:bg-[#236364] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
                       >
-                        <Heart className="w-4 h-4 text-rose-300" />
+                        <Heart className="w-4 h-4 text-amber-200" />
                         <span>Ủng Hộ Chiến Dịch Này</span>
                       </button>
                     </div>
@@ -410,12 +454,13 @@ export const HeritageCommunityPage: React.FC = () => {
       {activeTab === 'STORIES' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="font-heading font-bold text-sm uppercase text-stone-700 tracking-wider">
-              Tạp Chí & Ký Sự Nghệ Nhân Di Sản
+            <span className="font-serif font-bold text-sm uppercase text-[#1F2937] tracking-wider">
+              Tạp Chí & Ký Sự Nghệ Nhân Di Sản Việt Nam
             </span>
             <button
               onClick={fetchArticles}
               className="p-1.5 text-stone-500 hover:text-stone-800 rounded-lg hover:bg-stone-100"
+              title="Làm mới danh sách"
             >
               <RefreshCw className={`w-4 h-4 ${isArticlesLoading ? 'animate-spin' : ''}`} />
             </button>
@@ -426,28 +471,29 @@ export const HeritageCommunityPage: React.FC = () => {
               <div
                 key={art.id}
                 onClick={() => handleViewArticle(art.slug)}
-                className="bg-white rounded-2xl border-2 border-stone-200 overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+                className="bg-white rounded-xl border border-[#E5DCCB] overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
               >
                 <div className="h-44 bg-stone-100 overflow-hidden">
-                  <img
-                    src={art.coverImageUrl || 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80'}
+                  <SmartImage
+                    src={art.coverImageUrl || VIETNAM_ARTISAN_PORTRAITS.MALE_ELDER_POTTER}
                     alt={art.title}
+                    fallbackCategory="ARTISAN"
                     className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
                   />
                 </div>
                 <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
                   <div className="space-y-1">
-                    <span className="text-[11px] font-semibold text-amber-700 uppercase">
-                      {art.craftVillageName || 'Ký Sự Di Sản'}
+                    <span className="text-[11px] font-semibold text-[#B7791F] uppercase">
+                      {art.craftVillageName || 'Ký Sự Di Sản Việt'}
                     </span>
-                    <h3 className="font-bold text-base text-[#1C2D37] line-clamp-2 leading-snug">
+                    <h3 className="font-bold text-base text-[#1A365D] line-clamp-2 leading-snug">
                       {art.title}
                     </h3>
-                    <p className="text-xs text-stone-500 line-clamp-2">
+                    <p className="text-xs text-stone-600 line-clamp-2">
                       {art.excerpt}
                     </p>
                   </div>
-                  <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-400">
+                  <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-500">
                     <span>{art.artisanName && `Nghệ nhân: ${art.artisanName}`}</span>
                     <span className="flex items-center gap-1 text-[#8B1E1E] font-bold">
                       Đọc tiếp <ArrowRight className="w-3 h-3" />
@@ -502,7 +548,7 @@ export const HeritageCommunityPage: React.FC = () => {
 
             <button
               onClick={() => setIsBookModalOpen(false)}
-              className="px-6 py-2.5 rounded-xl bg-stone-800 text-white font-bold text-xs"
+              className="px-6 py-2.5 rounded-lg bg-[#1677ff] text-white font-bold text-xs"
             >
               THOÁT
             </button>
@@ -580,7 +626,7 @@ export const HeritageCommunityPage: React.FC = () => {
                   min="1"
                   max="10"
                   value={bookPayload.numberOfParticipants}
-                  onChange={(e) => setBookPayload({ ...bookPayload, numberOfParticipants: Number(e.target.value) })}
+                  onChange={(e) => setBookPayload({ ...bookPayload, numberOfParticipants: Math.max(1, Number(e.target.value)) })}
                   className="w-full px-3 py-2 text-xs text-[#1677ff] bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
@@ -613,7 +659,7 @@ export const HeritageCommunityPage: React.FC = () => {
       >
         {donateResult ? (
           <div className="p-4 text-center space-y-4">
-            <Heart className="w-16 h-16 text-rose-500 mx-auto animate-pulse" />
+            <Heart className="w-16 h-16 text-[#8B1E1E] mx-auto" />
             <h3 className="text-base font-bold text-stone-800">
               {donateResult.thankYouMessage || 'Cảm Ơn Nghĩa Cử Cao Đẹp Của Bạn!'}
             </h3>
@@ -636,7 +682,7 @@ export const HeritageCommunityPage: React.FC = () => {
 
             <button
               onClick={() => setIsDonateModalOpen(false)}
-              className="px-6 py-2.5 rounded-xl bg-stone-800 text-white font-bold text-xs"
+              className="px-6 py-2.5 rounded-lg bg-[#1677ff] text-white font-bold text-xs"
             >
               THOÁT
             </button>
@@ -678,7 +724,7 @@ export const HeritageCommunityPage: React.FC = () => {
               <input
                 type="number"
                 value={donatePayload.amount}
-                onChange={(e) => setDonatePayload({ ...donatePayload, amount: Number(e.target.value) })}
+                onChange={(e) => setDonatePayload({ ...donatePayload, amount: Math.max(0, Number(e.target.value)) })}
                 className="w-full px-3 py-2 text-xs text-[#1677ff] bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 font-bold"
               />
             </div>
@@ -721,17 +767,18 @@ export const HeritageCommunityPage: React.FC = () => {
         {selectedArticle && (
           <div className="space-y-4 text-xs font-sans max-h-[70vh] overflow-y-auto pr-2">
             {selectedArticle.coverImageUrl && (
-              <img
+              <SmartImage
                 src={selectedArticle.coverImageUrl}
                 alt={selectedArticle.title}
+                fallbackCategory="ARTISAN"
                 className="w-full h-64 object-cover rounded-xl"
               />
             )}
             <div className="space-y-2">
-              <h2 className="text-lg font-heading font-bold text-[#1C2D37]">
+              <h2 className="text-lg font-serif font-bold text-[#1A365D]">
                 {selectedArticle.title}
               </h2>
-              <div className="text-[11px] text-stone-400">
+              <div className="text-[11px] text-stone-500">
                 {selectedArticle.publishedAt && new Date(selectedArticle.publishedAt).toLocaleDateString('vi-VN')}
                 {selectedArticle.craftVillage && ` • Làng nghề: ${selectedArticle.craftVillage.name}`}
                 {selectedArticle.artisan && ` • Nghệ nhân: ${selectedArticle.artisan.name}`}
@@ -744,8 +791,8 @@ export const HeritageCommunityPage: React.FC = () => {
 
             {selectedArticle.videoInterviewUrl && (
               <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-1">
-                <span className="font-bold text-stone-700">Video phỏng vấn nghệ nhân:</span>
-                <p className="text-blue-600 underline">
+                <span className="font-bold text-stone-700">Video tư liệu nghệ nhân tại xưởng:</span>
+                <p className="text-[#1677ff] underline">
                   <a href={selectedArticle.videoInterviewUrl} target="_blank" rel="noopener noreferrer">
                     {selectedArticle.videoInterviewUrl}
                   </a>

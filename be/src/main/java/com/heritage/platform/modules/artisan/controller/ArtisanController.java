@@ -51,12 +51,23 @@ public class ArtisanController {
     /**
      * U (Update) - Nghệ nhân tự cập nhật triết lý & nội dung phỏng vấn
      */
-    @PutMapping("/api/v1/artisans/profile")
+    @PutMapping({"/api/v1/artisans/profile", "/api/v1/artisan/profile"})
     public ApiResponse<ArtisanProfile> updateMyProfile(
             @RequestHeader(value = "X-User-Id", required = false, defaultValue = "1") Long userId,
             @Valid @RequestBody UpdateArtisanProfileRequest request
     ) {
         ArtisanProfile updated = artisanService.updateArtisanProfile(userId, request);
         return ApiResponse.ok(updated, "Cập nhật tiểu sử và triết lý làm nghề thành công");
+    }
+
+    /**
+     * R (Read) - Tổng quan Studio Nghệ nhân (Dashboard Summary)
+     */
+    @GetMapping({"/api/v1/artisan/dashboard/summary", "/api/v1/artisans/dashboard/summary"})
+    public ApiResponse<java.util.Map<String, Object>> getDashboardSummary(
+            @RequestHeader(value = "X-Artisan-Id", required = false) Long artisanId,
+            @RequestHeader(value = "X-User-Id", required = false) Long userId
+    ) {
+        return ApiResponse.ok(artisanService.getDashboardSummary(artisanId, userId), "Lấy tổng quan Studio Nghệ nhân thành công");
     }
 }

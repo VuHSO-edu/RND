@@ -24,21 +24,65 @@ public class MinioStorageServiceImpl implements StorageService {
 
     private static final long MAX_IMAGE_SIZE = 10 * 1024 * 1024L; // 10MB (Theo quy chuẩn Di sản)
     private static final long MAX_VIDEO_SIZE = 100 * 1024 * 1024L; // 100MB (Video chế tác làng nghề)
+    private static final long MAX_MODEL_3D_SIZE = 15 * 1024 * 1024L; // 15MB (Theo quy chuẩn Di sản - Model 3D Draco)
 
     private static final String[] ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".svg"};
     private static final String[] ALLOWED_VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov", ".m4v"};
+    private static final String[] ALLOWED_MODEL_3D_EXTENSIONS = {".glb", ".gltf"};
 
     private final MinioClient minioClient;
     private final MinioProperties minioProperties;
 
     @Override
     public FileUploadResponse uploadImage(MultipartFile file) {
+        com.heritage.platform.common.util.FileSecurityValidator.validateImageMagicBytes(file);
         return uploadFile(file, "images", MAX_IMAGE_SIZE, ALLOWED_IMAGE_EXTENSIONS);
     }
 
     @Override
     public FileUploadResponse uploadVideo(MultipartFile file) {
         return uploadFile(file, "videos", MAX_VIDEO_SIZE, ALLOWED_VIDEO_EXTENSIONS);
+    }
+
+    @Override
+    public FileUploadResponse uploadModel3D(MultipartFile file) {
+        validateModel3D(file);
+        return uploadFile(file, "models-3d", MAX_MODEL_3D_SIZE, ALLOWED_MODEL_3D_EXTENSIONS);
+    }
+
+    private void validateModel3D(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BusinessException("Tệp mô hình 3D không được để trống");
+        }
+        if (file.getSize() > MAX_MODEL_3D_SIZE) {
+            throw new BusinessException("Dung lượng mô hình 3D vượt quá giới hạn 15MB");
+        }
+        String originalFilename = file.getOriginalFilename();
+        if (originalFilename == null || originalFilename.isBlank()) {
+            throw new BusinessException("Tên tệp mô hình 3D không hợp lệ");
+        }
+        String lowerCaseName = originalFilename.toLowerCase();
+        if (!lowerCaseName.endsWith(".glb") && !lowerCaseName.endsWith(".gltf")) {
+            throw new BusinessException("Chỉ chấp nhận định dạng mô hình 3D .glb hoặc .gltf");
+        }
+
+        // Kiểm tra magic header đối với tệp nhị phân .glb (ASCII: 'g','l','T','F' = 0x67, 0x6C, 0x54, 0x46)
+        if (lowerCaseName.endsWith(".glb")) {
+            try (InputStream is = file.getInputStream()) {
+                byte[] header = new byte[4];
+                int bytesRead = is.read(header);
+                if (bytesRead >= 4) {
+                    boolean isGltfMagic = (header[0] == 'g' && header[1] == 'l' && header[2] == 'T' && header[3] == 'F');
+                    if (!isGltfMagic) {
+                        throw new BusinessException("Tệp .glb không hợp lệ hoặc thiếu magic header glTF");
+                    }
+                }
+            } catch (BusinessException be) {
+                throw be;
+            } catch (Exception e) {
+                throw new BusinessException("Không thể xác thực cấu trúc tệp .glb: " + e.getMessage());
+            }
+        }
     }
 
     @Override

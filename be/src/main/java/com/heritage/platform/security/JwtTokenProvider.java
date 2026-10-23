@@ -23,35 +23,64 @@ public class JwtTokenProvider {
         return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String getRoleFromToken(String token) {
-        Claims claims = Jwts.parser()
+    public Claims getClaims(String token) {
+        return Jwts.parser()
                 .verifyWith(getSigningKey())
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
-        return claims.get("role", String.class);
+    }
+
+    public String getRoleFromToken(String token) {
+        return getClaims(token).get("role", String.class);
+    }
+
+    public Long getUserIdFromToken(String token) {
+        Number num = getClaims(token).get("userId", Number.class);
+        return num != null ? num.longValue() : null;
+    }
+
+    public Long getVillageIdFromToken(String token) {
+        Number num = getClaims(token).get("villageId", Number.class);
+        return num != null ? num.longValue() : null;
+    }
+
+    public Long getArtisanIdFromToken(String token) {
+        Number num = getClaims(token).get("artisanId", Number.class);
+        return num != null ? num.longValue() : null;
     }
 
     public String generateToken(String email, String role) {
+        return generateToken(null, email, role, null, null);
+    }
+
+    public String generateToken(Long userId, String email, String role, Long villageId, Long artisanId) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + jwtExpirationMs);
 
-        return Jwts.builder()
+        var builder = Jwts.builder()
                 .subject(email)
                 .claim("role", role)
                 .issuedAt(now)
-                .expiration(expiryDate)
+                .expiration(expiryDate);
+
+        if (userId != null) {
+            builder.claim("userId", userId);
+        }
+        if (villageId != null) {
+            builder.claim("villageId", villageId);
+        }
+        if (artisanId != null) {
+            builder.claim("artisanId", artisanId);
+        }
+
+        return builder
                 .signWith(getSigningKey())
                 .compact();
     }
 
     public String getEmailFromToken(String token) {
-        Claims claims = Jwts.parser()
-                .verifyWith(getSigningKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-        return claims.getSubject();
+        return getClaims(token).getSubject();
     }
 
     public boolean validateToken(String token) {

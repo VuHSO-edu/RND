@@ -53,7 +53,7 @@ public class MapLocationController {
     /**
      * 1.1. [C] Đề xuất điểm di sản / check-in mới
      */
-    @PostMapping("/api/v1/map/locations/propose")
+    @PostMapping({"/api/v1/map/locations/propose", "/api/v1/community/proposals"})
     public ResponseEntity<ProposeLocationResponse> proposeLocation(
             @RequestHeader(value = "X-User-Id", required = false) Long userId,
             @Valid @RequestBody ProposeLocationRequest request
@@ -63,14 +63,14 @@ public class MapLocationController {
     }
 
     /**
-     * 1.5. [R] Lấy danh sách điểm di sản do chính User đề xuất (My Proposals)
+     * 1.5. [R] Lấy danh sách điểm di sản do chính User đề xuất (My Proposals) hoặc danh sách đề xuất cộng đồng
      */
-    @GetMapping("/api/v1/map/locations/my-proposals")
+    @GetMapping({"/api/v1/map/locations/my-proposals", "/api/v1/community/proposals"})
     public ApiResponse<List<MapLocation>> getMyProposals(
             @RequestHeader(value = "X-User-Id", required = false) Long userId
     ) {
         List<MapLocation> list = mapLocationService.getMyProposals(userId);
-        return ApiResponse.ok(list, "Lấy danh sách điểm đề xuất của tôi thành công");
+        return ApiResponse.ok(list, "Lấy danh sách điểm đề xuất thành công");
     }
 
     /**

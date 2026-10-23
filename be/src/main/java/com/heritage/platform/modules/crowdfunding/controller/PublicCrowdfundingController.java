@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/crowdfunding")
+@RequestMapping({"/api/v1/crowdfunding", "/api/v1/community/campaigns"})
 @RequiredArgsConstructor
 public class PublicCrowdfundingController {
 
@@ -46,6 +46,25 @@ public class PublicCrowdfundingController {
             @Valid @RequestBody DonationDTOs.DonateRequest request
     ) {
         DonationDTOs.DonationResponse response = crowdfundingService.donate(id, donorUserId, request);
+        return ApiResponse.ok(response, "Ủng hộ dự án thành công. Vui lòng hoàn tất thanh toán!");
+    }
+
+    /**
+     * 4.3b. [C/Action] Quyên góp qua endpoint /api/v1/community/campaigns/donate
+     */
+    @PostMapping("/donate")
+    public ApiResponse<DonationDTOs.DonationResponse> donateWithoutPathId(
+            @RequestHeader(value = "X-User-Id", required = false) Long donorUserId,
+            @Valid @RequestBody DonationDTOs.DonateRequest request
+    ) {
+        UUID targetId = request.getCampaignId();
+        if (targetId == null) {
+            List<CampaignResponses.CampaignSummaryResponse> all = crowdfundingService.getCampaigns();
+            if (!all.isEmpty()) {
+                targetId = all.get(0).getId();
+            }
+        }
+        DonationDTOs.DonationResponse response = crowdfundingService.donate(targetId, donorUserId, request);
         return ApiResponse.ok(response, "Ủng hộ dự án thành công. Vui lòng hoàn tất thanh toán!");
     }
 }

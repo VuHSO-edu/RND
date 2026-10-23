@@ -3,12 +3,14 @@ import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { 
   ShieldCheck, AlertTriangle, Video, History, QrCode, Share2, 
-  Award, UserCheck, FileText, Flame, CheckCircle2, Camera, 
-  Upload, Download, Sparkles, BookOpen, Volume2, VolumeX,
-  Play, Pause, ExternalLink, ShieldAlert, Check
+  Award, Flame, CheckCircle2, Camera, 
+  Upload, Download, BookOpen, Volume2, VolumeX,
+  ExternalLink, ShieldAlert
 } from 'lucide-react';
 import { lookupPassport, HeritagePassport } from '../../../services/heritageApi';
 import { ArtworkMagnifier } from '../../../components/passport/ArtworkMagnifier';
+import { SmartImage } from '../../../components/common/SmartImage';
+import { VIETNAM_HERITAGE_VIDEOS, VIETNAM_ARTISAN_PORTRAITS } from '../../../constants/vietnamHeritageMedia';
 import { CertificateModal } from '../../../components/passport/CertificateModal';
 import { AntiCounterfeitTester } from '../../../components/passport/AntiCounterfeitTester';
 import { DigitalPassport3DModal } from '../../../components/passport/DigitalPassport3DModal';
@@ -264,8 +266,8 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
                 onClick={() => setIs3DPassportModalOpen(true)}
                 className="gap-1.5 text-xs bg-white text-heritage-indigo border-heritage-border hover:bg-stone-50 font-bold shadow-2xs"
               >
-                <Sparkles className="w-4 h-4 text-heritage-gold" />
-                Hộ Chiếu 3D
+                <BookOpen className="w-4 h-4 text-heritage-gold" />
+                Hộ Chiếu Số
               </Button>
               <Button 
                 variant="heritage" 
@@ -322,7 +324,11 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
                     <div className="aspect-video w-full rounded-2xl overflow-hidden bg-black shadow-inner relative group">
                       <iframe
                         className="w-full h-full"
-                        src={passport.craftingVideoUrl || 'https://www.youtube.com/embed/dQw4w9WgXcQ'}
+                        src={
+                          passport.craftingVideoUrl && !passport.craftingVideoUrl.includes('dQw4w9WgXcQ')
+                            ? passport.craftingVideoUrl
+                            : VIETNAM_HERITAGE_VIDEOS.BAT_TRANG_POTTERY
+                        }
                         title="Video Quy trình chế tác gốm Bát Tràng"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
@@ -399,9 +405,10 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
                   {/* 3. Chân Dung Nghệ Nhân (Digital Artisan Portrait) */}
                   <div className="bg-white p-6 rounded-3xl border border-heritage-border shadow-sm space-y-4">
                     <div className="flex items-center gap-4">
-                      <img
-                        src="https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=400&q=80"
-                        alt={passport.product?.artisan?.user?.fullName}
+                      <SmartImage
+                        src={VIETNAM_ARTISAN_PORTRAITS.MALE_ELDER_POTTERY}
+                        alt={passport.product?.artisan?.user?.fullName || 'Nghệ nhân Bát Tràng'}
+                        category="ARTISAN"
                         className="w-16 h-16 rounded-2xl object-cover border-2 border-heritage-gold shadow-md"
                       />
                       <div>

@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/tours")
+@RequestMapping({"/api/v1/tours", "/api/v1/community/tours"})
 @RequiredArgsConstructor
 public class CustomerTourController {
 

@@ -140,7 +140,7 @@ public class AuthService {
             }
         }
 
-        String token = jwtTokenProvider.generateToken(savedUser.getEmail(), savedUser.getRole());
+        String token = jwtTokenProvider.generateToken(savedUser.getId(), savedUser.getEmail(), savedUser.getRole(), villageId, artisanId);
 
         return AuthResponse.builder()
                 .token(token)
@@ -204,7 +204,72 @@ public class AuthService {
             }
         }
 
-        String token = jwtTokenProvider.generateToken(user.getEmail(), user.getRole());
+        String token = jwtTokenProvider.generateToken(user.getId(), user.getEmail(), user.getRole(), villageId, artisanId);
+
+        return AuthResponse.builder()
+                .token(token)
+                .tokenType("Bearer")
+                .userId(user.getId())
+                .email(user.getEmail())
+                .phone(user.getPhone())
+                .fullName(user.getFullName())
+                .role(user.getRole())
+                .status(user.getStatus())
+                .avatarUrl(user.getAvatarUrl())
+                .villageId(villageId)
+                .villageName(villageName)
+                .artisanId(artisanId)
+                .artisanTitle(artisanTitle)
+                .verificationStatus(verificationStatus)
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public AuthResponse getCurrentUser(String emailOrIdentifier, Long userIdFallback) {
+        User user = null;
+        if (emailOrIdentifier != null && !emailOrIdentifier.isBlank() && !"anonymousUser".equalsIgnoreCase(emailOrIdentifier)) {
+            String idClean = emailOrIdentifier.trim();
+            user = userRepository.findByEmail(idClean.toLowerCase())
+                    .or(() -> userRepository.findByUsername(idClean))
+                    .or(() -> userRepository.findByPhone(idClean))
+                    .orElse(null);
+        }
+        if (user == null && userIdFallback != null) {
+            user = userRepository.findById(userIdFallback).orElse(null);
+        }
+        if (user == null) {
+            throw new BusinessException("UNAUTHORIZED", "Phiên đăng nhập không hợp lệ hoặc đã hết hạn");
+        }
+
+        Long villageId = null;
+        String villageName = null;
+        Long artisanId = null;
+        String artisanTitle = null;
+        String verificationStatus = null;
+
+        if ("ROLE_VILLAGE_ADMIN".equalsIgnoreCase(user.getRole())) {
+            var villageOpt = craftVillageRepository.findByVillageAdminIdAndIsDeletedFalse(user.getId());
+            if (villageOpt.isPresent()) {
+                CraftVillage v = villageOpt.get();
+                villageId = v.getId();
+                villageName = v.getName();
+                verificationStatus = v.getVerificationStatus();
+            }
+        } else if ("ROLE_ARTISAN".equalsIgnoreCase(user.getRole())) {
+            var artisanOpt = artisanProfileRepository.findByUserIdAndIsDeletedFalse(user.getId());
+            if (artisanOpt.isPresent()) {
+                ArtisanProfile ap = artisanOpt.get();
+                artisanId = ap.getId();
+                artisanTitle = ap.getTitle();
+                verificationStatus = ap.getVerificationStatus();
+                if (ap.getCraftVillage() != null) {
+                    villageId = ap.getCraftVillage().getId();
+                    villageName = ap.getCraftVillage().getName();
+                }
+            }
+        }
+
+        String token = jwtTokenProvider.generateToken(user.getId(), user.getEmail(), user.getRole(), villageId, artisanId);
 
         return AuthResponse.builder()
                 .token(token)

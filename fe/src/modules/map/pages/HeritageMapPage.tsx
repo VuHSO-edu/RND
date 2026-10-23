@@ -4,10 +4,7 @@ import L from 'leaflet';
 import { 
   MapPin, 
   Navigation, 
-  Calendar, 
   Search, 
-  ExternalLink, 
-  Sparkles, 
   Compass, 
   Tag, 
   ChevronRight,
@@ -17,11 +14,15 @@ import {
   MapPinned,
   Landmark,
   Edit3,
-  Save
+  Save,
+  ShieldCheck
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { fetchVillages, CraftVillage } from '../../../services/heritageApi';
 import { Button } from '../../../components/ui/Button';
+import { CanAccess } from '../../../components/auth/CanAccess';
+import { useAuthStore } from '../../../stores/useAuthStore';
+import { VIETNAM_VILLAGE_IMAGES } from '../../../constants/vietnamHeritageMedia';
 import { HeritageDataEntryModal } from '../components/HeritageDataEntryModal';
 import { HeritageModal } from '../../../components/ui/HeritageModal';
 import { MapCoordinatePicker } from '../components/MapCoordinatePicker';
@@ -53,7 +54,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1020,
     latitude: 20.9792,
     longitude: 105.7728,
-    coverImageUrl: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=80'
+    coverImageUrl: VIETNAM_VILLAGE_IMAGES.VAN_PHUC
   },
   {
     id: 3,
@@ -65,7 +66,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1680,
     latitude: 20.8521,
     longitude: 105.7612,
-    coverImageUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=80'
+    coverImageUrl: VIETNAM_VILLAGE_IMAGES.LANG_CHUONG
   },
   {
     id: 4,
@@ -263,7 +264,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
     latitude: 21.0325,
     longitude: 105.8399,
-    imageUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: VIETNAM_VILLAGE_IMAGES.COT_CO_HA_NOI,
     status: 'ACTIVE'
   },
   {
@@ -277,7 +278,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
     latitude: 21.0308,
     longitude: 105.8524,
-    imageUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: VIETNAM_VILLAGE_IMAGES.HO_HOAN_KIEM,
     status: 'ACTIVE'
   },
   {
@@ -291,7 +292,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện audio, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
     latitude: 21.0253,
     longitude: 105.8465,
-    imageUrl: 'https://images.unsplash.com/photo-1590736704728-f4730bb30770?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: VIETNAM_VILLAGE_IMAGES.HOA_LO,
     status: 'ACTIVE'
   },
   {
@@ -305,7 +306,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
     latitude: 21.0242,
     longitude: 105.8576,
-    imageUrl: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: VIETNAM_VILLAGE_IMAGES.NHA_HAT_LON,
     status: 'ACTIVE'
   },
   {
@@ -319,7 +320,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
     latitude: 21.0428,
     longitude: 105.8557,
-    imageUrl: 'https://images.unsplash.com/photo-1582560475093-ba66accbc424?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: VIETNAM_VILLAGE_IMAGES.CAU_LONG_BIEN,
     status: 'ACTIVE'
   },
   {
@@ -333,7 +334,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
     latitude: 21.0378,
     longitude: 105.8497,
-    imageUrl: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: VIETNAM_VILLAGE_IMAGES.CHO_DONG_XUAN,
     status: 'ACTIVE'
   },
   {
@@ -347,7 +348,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
     latitude: 21.0353,
     longitude: 105.8522,
-    imageUrl: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: VIETNAM_VILLAGE_IMAGES.NHA_CO_MA_MAY,
     status: 'ACTIVE'
   },
   {
@@ -361,7 +362,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
     latitude: 20.9781,
     longitude: 105.9125,
-    imageUrl: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: VIETNAM_VILLAGE_IMAGES.BAT_TRANG,
     status: 'ACTIVE'
   },
   {
@@ -375,7 +376,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
     latitude: 20.9792,
     longitude: 105.7728,
-    imageUrl: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: VIETNAM_VILLAGE_IMAGES.VAN_PHUC,
     status: 'ACTIVE'
   },
   {
@@ -389,7 +390,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
     latitude: 20.8521,
     longitude: 105.7612,
-    imageUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: VIETNAM_VILLAGE_IMAGES.LANG_CHUONG,
     status: 'ACTIVE'
   },
   {
@@ -498,6 +499,8 @@ interface HeritageMapPageProps {
 
 export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCatalog }) => {
   const { t } = useTranslation();
+  const currentUserRole = useAuthStore((state) => state.user?.role);
+  const canEditMap = currentUserRole === 'VILLAGE_ADMIN' || currentUserRole === 'SUPER_ADMIN';
   const [villages, setVillages] = useState<CraftVillage[]>(FALLBACK_VILLAGES);
   const [selectedVillage, setSelectedVillage] = useState<CraftVillage>(FALLBACK_VILLAGES[0]);
   const [villageProductsMap, setVillageProductsMap] = useState<Record<string, string[]>>(VILLAGE_PRODUCTS);
@@ -755,22 +758,26 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
 
     L.control.layers(baseMaps, undefined, { position: 'topright' }).addTo(map);
 
-    // Click vào bất kỳ vị trí nào trên bản đồ để thêm hoặc chọn tọa độ điểm mới
+    // Click vào bất kỳ vị trí nào trên bản đồ để xem tọa độ (và thêm điểm nếu có quyền Admin)
     map.on('click', (e: L.LeafletMouseEvent) => {
       const lat = e.latlng.lat;
       const lng = e.latlng.lng;
+      const role = useAuthStore.getState().user?.role;
+      const isAdmin = role === 'VILLAGE_ADMIN' || role === 'SUPER_ADMIN';
       const clickPopupHtml = `
         <div style="font-family: Tahoma, sans-serif; padding: 6px 10px; text-align: center; min-width: 220px;">
           <div style="font-size: 11px; font-weight: bold; color: #1C2D37; margin-bottom: 4px;">
-            📍 Tọa độ GPS đã chọn
+            Tọa độ GPS đã chọn
           </div>
           <div style="font-size: 10px; color: #687782; font-family: monospace; margin-bottom: 8px;">
             ${lat.toFixed(4)}, ${lng.toFixed(4)}
           </div>
+          ${isAdmin ? `
           <button onclick="window.createNewVillageAtCoords(${lat}, ${lng})"
-                  style="width: 100%; font-size: 11px; font-weight: bold; background: #8B1E1E; color: #ffffff; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 2px 6px rgba(139,30,30,0.25);">
-            <span>➕ Nhập Thông Tin Làng Nghề Tại Đây</span>
+                  style="width: 100%; font-size: 11px; font-weight: bold; background: #8B1E1E; color: #ffffff; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
+            <span>+ Nhập Thông Tin Làng Nghề Tại Đây</span>
           </button>
+          ` : ''}
         </div>
       `;
       L.popup()
@@ -833,7 +840,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
       className: 'custom-heritage-pin',
       html: `
         <div style="
-          background-color: #C53030;
+          background-color: #8B1E1E;
           color: white;
           width: 34px;
           height: 34px;
@@ -842,11 +849,11 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
           display: flex;
           align-items: center;
           justify-content: center;
-          border: 2px solid white;
+          border: 2px solid #F3D279;
           box-shadow: 0 4px 12px rgba(0,0,0,0.35);
           cursor: pointer;
         ">
-          <div style="transform: rotate(45deg); font-size: 15px; font-weight: bold;">🏺</div>
+          <div style="transform: rotate(45deg); font-size: 11px; font-weight: bold; font-family: sans-serif;">LN</div>
         </div>
       `,
       iconSize: [34, 34],
@@ -867,15 +874,15 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
             <div style="position: relative; width: 100%; height: 120px; overflow: hidden; background: #cbd5e1;">
               <img src="${v.coverImageUrl}" alt="${v.name}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
               <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.5) 0%, transparent 60%);"></div>
-              <span style="position: absolute; bottom: 8px; left: 8px; background: rgba(139, 30, 30, 0.95); color: #ffffff; font-size: 10px; font-weight: bold; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 2px 6px rgba(0,0,0,0.3);">
-                ✨ Di Sản Làng Nghề
+              <span style="position: absolute; bottom: 8px; left: 8px; background: rgba(139, 30, 30, 0.95); color: #ffffff; font-size: 10px; font-weight: bold; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px;">
+                Di Sản Làng Nghề
               </span>
             </div>
           ` : ''}
           <div style="padding: 12px 14px 14px 14px;">
             <h3 style="margin: 0; font-size: 15px; font-weight: bold; color: #1C2D37; line-height: 1.25;">${v.name}</h3>
             <p style="margin: 3px 0 6px 0; font-size: 11px; color: #687782; display: flex; align-items: center; gap: 3px;">
-              📍 ${v.province} • ${regionName}
+              ${v.province} • ${regionName}
             </p>
 
             <div style="margin: 7px 0; padding: 6px 10px; background: #FDFBF7; border-left: 3px solid #8B1E1E; border-radius: 4px; border-top: 1px solid #E8DEC8; border-right: 1px solid #E8DEC8; border-bottom: 1px solid #E8DEC8;">
@@ -895,13 +902,15 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
               <a href="https://www.google.com/maps/dir/?api=1&destination=${v.latitude},${v.longitude}" 
                  target="_blank" 
                  rel="noreferrer"
-                 style="flex: 1; text-align: center; font-size: 11px; font-weight: bold; background: #1C2D37; color: #ffffff; padding: 7px 6px; border-radius: 6px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 3px;">
-                <span>📍 Chỉ đường</span>
+                 style="flex: 1; text-align: center; font-size: 11px; font-weight: bold; background: #1A365D; color: #ffffff; padding: 7px 6px; border-radius: 6px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 3px;">
+                <span>Chỉ đường GPS</span>
               </a>
+              ${canEditMap ? `
               <button onclick="window.editVillageModal(${v.id})"
-                      style="flex: 1; font-size: 11px; font-weight: bold; background: #8B1E1E; color: #ffffff; border: 1px solid #5c1010; padding: 7px 6px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px; box-shadow: 0 2px 6px rgba(139,30,30,0.25);">
-                <span>✏️ Sửa Điểm Này</span>
+                      style="flex: 1; font-size: 11px; font-weight: bold; background: #8B1E1E; color: #ffffff; border: 1px solid #5c1010; padding: 7px 6px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px;">
+                <span>Sửa Điểm Này</span>
               </button>
+              ` : ''}
             </div>
           </div>
         </div>
@@ -920,7 +929,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
 
       markersRef.current[v.id] = marker;
     });
-  }, [villages, villageProductsMap]);
+  }, [villages, villageProductsMap, canEditMap]);
 
   // 4. Render các điểm vệ tinh di sản phụ trợ (Workshops, Checkin spots, Di tích)
   useEffect(() => {
@@ -932,40 +941,40 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
 
     mapLocations.forEach((loc) => {
       let pinColor = '#059669';
-      let pinEmoji = '📸';
+      let pinCode = 'DS';
       let categoryLabel = 'ĐIỂM DI SẢN';
 
       if (loc.category === 'HISTORICAL_SITE') {
-        pinColor = '#B91C1C';
-        pinEmoji = '🏛️';
+        pinColor = '#8B1E1E';
+        pinCode = 'DT';
         categoryLabel = 'DI TÍCH LỊCH SỬ';
       } else if (loc.category === 'ARCHITECTURE') {
-        pinColor = '#1D4ED8';
-        pinEmoji = '🏰';
+        pinColor = '#1A365D';
+        pinCode = 'KT';
         categoryLabel = 'KIẾN TRÚC TIÊU BIỂU';
       } else if (loc.category === 'OLD_QUARTER') {
-        pinColor = '#D97706';
-        pinEmoji = '🏮';
+        pinColor = '#B7791F';
+        pinCode = 'PC';
         categoryLabel = 'PHỐ CỔ HÀ NỘI';
       } else if (loc.category === 'CRAFT_VILLAGE') {
         pinColor = '#92400E';
-        pinEmoji = '🏺';
+        pinCode = 'LN';
         categoryLabel = 'LÀNG NGHỀ DI SẢN';
       } else if (loc.category === 'CULINARY') {
-        pinColor = '#059669';
-        pinEmoji = '🍲';
+        pinColor = '#2C7A7B';
+        pinCode = 'AT';
         categoryLabel = 'ẨM THỰC TRUYỀN THỐNG';
       } else if (loc.category === 'INTANGIBLE_HERITAGE') {
-        pinColor = '#7C3AED';
-        pinEmoji = '🎭';
+        pinColor = '#6B21A8';
+        pinCode = 'PV';
         categoryLabel = 'DI SẢN PHI VẬT THỂ';
       } else if (loc.category === 'FESTIVAL') {
-        pinColor = '#DC2626';
-        pinEmoji = '🎪';
+        pinColor = '#C53030';
+        pinCode = 'LH';
         categoryLabel = 'LỄ HỘI DÂN GIAN';
       } else if (loc.category === 'WORKSHOP') {
-        pinColor = '#2563EB';
-        pinEmoji = '🛠️';
+        pinColor = '#1A365D';
+        pinCode = 'XN';
         categoryLabel = 'XƯỞNG NGHỆ NHÂN';
       }
 
@@ -987,7 +996,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
             cursor: pointer;
             transition: transform 0.2s;
           ">
-            <div style="transform: rotate(45deg); font-size: 13px;">${pinEmoji}</div>
+            <div style="transform: rotate(45deg); font-size: 10px; font-weight: bold; font-family: sans-serif;">${pinCode}</div>
           </div>
         `,
         iconSize: [30, 30],
@@ -1157,21 +1166,23 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
         {/* Thanh công cụ: Nút Nhập Liệu / Người Dùng & Bộ Lọc Vùng Miền */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-1">
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setIsDataModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-heritage-terracotta hover:bg-red-800 transition-all shadow-sm font-sans"
-              title="Nhập liệu tác phẩm hoặc làng nghề mới"
-            >
-              <Plus className="w-4 h-4" />
-              <span>+ Nhập Liệu Di Sản</span>
-            </button>
+            <CanAccess allowedRoles={['VILLAGE_ADMIN', 'SUPER_ADMIN']}>
+              <button
+                onClick={() => setIsDataModalOpen(true)}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#8B1E1E] hover:brightness-110 transition-all shadow-xs font-sans cursor-pointer"
+                title="Nhập liệu tác phẩm hoặc làng nghề mới"
+              >
+                <Plus className="w-4 h-4" />
+                <span>+ Nhập Liệu Di Sản</span>
+              </button>
+            </CanAccess>
             <button
               onClick={() => setIsProposeModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-heritage-indigo bg-emerald-50 hover:bg-emerald-100 transition-all border border-emerald-300 shadow-sm font-sans"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#1A365D] bg-emerald-50 hover:bg-emerald-100 transition-all border border-emerald-300 shadow-xs font-sans cursor-pointer"
               title="Đề xuất thêm điểm di sản hoặc check-in mới"
             >
               <MapPinned className="w-4 h-4 text-emerald-700" />
-              <span>Đề Xuất Điểm</span>
+              <span>Đề Xuất Điểm Mới</span>
             </button>
           </div>
 
@@ -1283,9 +1294,8 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
               {/* Overlay Cử chỉ Gesture Handling Mobile (Rule 2) */}
               {showGestureTooltip && (
                 <div className="absolute inset-0 z-[500] pointer-events-none flex items-center justify-center bg-black/40 backdrop-blur-[2px] transition-all">
-                  <div className="bg-white/95 text-heritage-indigo px-4 py-3 rounded-xl shadow-2xl border border-heritage-terracotta flex items-center gap-2.5 text-xs font-bold font-sans animate-bounce">
-                    <span className="text-xl">✌️</span>
-                    <span>Dùng hai ngón tay để di chuyển bản đồ</span>
+                  <div className="bg-white/95 text-[#1A365D] px-4 py-3 rounded-xl shadow-2xl border border-[#8B1E1E] flex items-center gap-2.5 text-xs font-bold font-sans">
+                    <span>Dùng 2 ngón tay để di chuyển bản đồ</span>
                   </div>
                 </div>
               )}
@@ -1307,21 +1317,23 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
 
                 <div className="flex items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                     Đã Số Hóa Di Sản
                   </span>
 
-                  {/* Nút bấm Nhập / Chỉnh sửa thông tin ngay trên Thẻ chi tiết */}
-                  <button
-                    type="button"
-                    onClick={() => handleOpenEditVillage(selectedVillage, false)}
-                    style={{ backgroundColor: '#8B1E1E', color: '#FFFFFF', borderColor: '#5c1010' }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold shadow hover:brightness-110 active:scale-95 transition-all cursor-pointer border-2 font-sans"
-                    title="Nhập và chỉnh sửa thông tin làng nghề"
-                  >
-                    <Edit3 className="w-3.5 h-3.5 text-heritage-gold" />
-                    <span>✏️ Chỉnh Sửa Thông Tin</span>
-                  </button>
+                  {/* Nút bấm Nhập / Chỉnh sửa thông tin ngay trên Thẻ chi tiết (Chỉ dành cho Admin) */}
+                  <CanAccess allowedRoles={['VILLAGE_ADMIN', 'SUPER_ADMIN']}>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEditVillage(selectedVillage, false)}
+                      style={{ backgroundColor: '#8B1E1E', color: '#FFFFFF', borderColor: '#5c1010' }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold shadow hover:brightness-110 active:scale-95 transition-all cursor-pointer border-2 font-sans"
+                      title="Nhập và chỉnh sửa thông tin làng nghề"
+                    >
+                      <Edit3 className="w-3.5 h-3.5 text-heritage-gold" />
+                      <span>Chỉnh Sửa Thông Tin</span>
+                    </button>
+                  </CanAccess>
                 </div>
               </div>
 
@@ -1331,13 +1343,15 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
                   <h4 className="text-xs uppercase font-bold text-heritage-terracotta tracking-wider">
                     Lịch Sử Khởi Dựng &amp; Hồn Cốt Nghề Cổ Truyền
                   </h4>
-                  <button
-                    type="button"
-                    onClick={() => handleOpenEditVillage(selectedVillage, false)}
-                    className="text-xs font-bold text-heritage-indigo hover:text-heritage-red flex items-center gap-1 transition-colors"
-                  >
-                    <Edit3 className="w-3 h-3" /> Sửa lịch sử
-                  </button>
+                  <CanAccess allowedRoles={['VILLAGE_ADMIN', 'SUPER_ADMIN']}>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEditVillage(selectedVillage, false)}
+                      className="text-xs font-bold text-heritage-indigo hover:text-heritage-red flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      <Edit3 className="w-3 h-3" /> Sửa lịch sử
+                    </button>
+                  </CanAccess>
                 </div>
                 <p className="text-sm text-gray-700 leading-relaxed font-sans">
                   {selectedVillage.historicalSummary}
@@ -1387,13 +1401,15 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
                       <Tag className="w-3.5 h-3.5 text-heritage-indigo" />
                       Các Tác Phẩm Tiêu Biểu Của Làng Nghề:
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEditVillage(selectedVillage, false)}
-                      className="text-xs font-bold text-heritage-indigo hover:text-heritage-red flex items-center gap-1 transition-colors"
-                    >
-                      <Edit3 className="w-3 h-3" /> Thêm / Sửa Tác Phẩm
-                    </button>
+                    <CanAccess allowedRoles={['VILLAGE_ADMIN', 'SUPER_ADMIN']}>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditVillage(selectedVillage, false)}
+                        className="text-xs font-bold text-heritage-indigo hover:text-heritage-red flex items-center gap-1 transition-colors cursor-pointer"
+                      >
+                        <Edit3 className="w-3 h-3" /> Thêm / Sửa Tác Phẩm
+                      </button>
+                    </CanAccess>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {(villageProductsMap[selectedVillage.slug] || VILLAGE_PRODUCTS[selectedVillage.slug] || []).map((prodName, i) => (
@@ -1425,15 +1441,17 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
                   <Navigation className="w-4 h-4" />
                   Xem Các Tác Phẩm Của Làng
                 </Button>
-                <Button 
-                  type="button"
-                  variant="secondary" 
-                  className="gap-2"
-                  onClick={() => handleOpenEditVillage(selectedVillage, false)}
-                >
-                  <Edit3 className="w-4 h-4 text-heritage-terracotta" />
-                  Chỉnh Sửa Dữ Liệu Làng Này
-                </Button>
+                <CanAccess allowedRoles={['VILLAGE_ADMIN', 'SUPER_ADMIN']}>
+                  <Button 
+                    type="button"
+                    variant="secondary" 
+                    className="gap-2"
+                    onClick={() => handleOpenEditVillage(selectedVillage, false)}
+                  >
+                    <Edit3 className="w-4 h-4 text-heritage-terracotta" />
+                    Chỉnh Sửa Dữ Liệu Làng Này
+                  </Button>
+                </CanAccess>
               </div>
             </div>
           )}

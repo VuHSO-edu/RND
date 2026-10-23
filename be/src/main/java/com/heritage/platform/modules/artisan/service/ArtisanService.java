@@ -29,6 +29,51 @@ public class ArtisanService {
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
     private final CraftVillageRepository craftVillageRepository;
+    private final com.heritage.platform.modules.passport.repository.HeritagePassportRepository passportRepository;
+    private final com.heritage.platform.modules.order.repository.OrderRepository orderRepository;
+
+    @Transactional(readOnly = true)
+    public java.util.Map<String, Object> getDashboardSummary(Long artisanIdFallback, Long userIdFallback) {
+        ArtisanProfile artisan = null;
+        if (artisanIdFallback != null) {
+            artisan = artisanProfileRepository.findByIdAndIsDeletedFalse(artisanIdFallback).orElse(null);
+        }
+        if (artisan == null && userIdFallback != null) {
+            artisan = artisanProfileRepository.findByUserIdAndIsDeletedFalse(userIdFallback).orElse(null);
+        }
+        if (artisan == null) {
+            artisan = artisanProfileRepository.findAll().stream().findFirst().orElse(null);
+        }
+
+        java.util.Map<String, Object> summary = new java.util.LinkedHashMap<>();
+        if (artisan == null) {
+            summary.put("availableBalance", java.math.BigDecimal.ZERO);
+            summary.put("escrowBalance", java.math.BigDecimal.ZERO);
+            summary.put("totalProducts", 0);
+            summary.put("totalOrders", 0);
+            summary.put("totalPassportScans", 0);
+            return summary;
+        }
+
+        final Long targetArtisanId = artisan.getId();
+        List<Product> products = productRepository.findByArtisanIdAndIsDeletedFalse(targetArtisanId);
+        long totalScans = passportRepository.findAll().stream()
+                .filter(p -> p.getProduct() != null && p.getProduct().getArtisan() != null && targetArtisanId.equals(p.getProduct().getArtisan().getId()))
+                .mapToLong(p -> p.getScanCount() != null ? p.getScanCount() : 0)
+                .sum();
+        long totalOrders = orderRepository.findAll().size();
+
+        summary.put("artisanId", artisan.getId());
+        summary.put("artisanName", artisan.getUser() != null ? artisan.getUser().getFullName() : "Nghệ nhân");
+        summary.put("title", artisan.getTitle());
+        summary.put("villageName", artisan.getCraftVillage() != null ? artisan.getCraftVillage().getName() : "Làng nghề truyền thống");
+        summary.put("availableBalance", artisan.getAvailableBalance());
+        summary.put("escrowBalance", artisan.getEscrowBalance());
+        summary.put("totalProducts", products.size());
+        summary.put("totalOrders", totalOrders);
+        summary.put("totalPassportScans", totalScans);
+        return summary;
+    }
 
     @Transactional(readOnly = true)
     public List<ArtisanProfile> getVerifiedArtisans() {

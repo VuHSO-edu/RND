@@ -77,6 +77,17 @@ public class Product extends BaseEntity {
     @Column(name = "image_url")
     private String imageUrl;
 
+    @Column(name = "artisan_voice_audio_url", length = 500)
+    private String artisanVoiceAudioUrl; // Đường dẫn file âm thanh tự sự gốc trên MinIO
+
+    @Column(name = "submission_mode", length = 30)
+    @Builder.Default
+    private String submissionMode = "STANDARD"; // STANDARD, VOICE_ASSISTED
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "workshop_location")
+    private org.locationtech.jts.geom.Point workshopLocation; // Tọa độ PostGIS xưởng chế tác WGS84
+
     @Column(name = "rejection_reason", columnDefinition = "TEXT")
     private String rejectionReason;
 

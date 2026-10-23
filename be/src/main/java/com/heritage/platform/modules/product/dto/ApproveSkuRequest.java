@@ -10,8 +10,24 @@ import lombok.*;
 @AllArgsConstructor
 public class ApproveSkuRequest {
 
-    @NotNull(message = "Trạng thái phê duyệt không được để trống")
     private Boolean approved;
 
+    private String status;
+
+    private String action;
+
     private String rejectionReason;
+
+    public boolean isApprovedAction() {
+        if (approved != null) {
+            return approved;
+        }
+        if (status != null) {
+            return "APPROVED".equalsIgnoreCase(status) || "PUBLISHED".equalsIgnoreCase(status) || "APPROVE".equalsIgnoreCase(status);
+        }
+        if (action != null) {
+            return "APPROVE".equalsIgnoreCase(action) || "APPROVED".equalsIgnoreCase(action);
+        }
+        return true;
+    }
 }

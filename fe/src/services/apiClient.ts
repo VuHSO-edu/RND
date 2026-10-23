@@ -8,19 +8,11 @@ export const apiClient = axios.create({
   }
 });
 
-// Request Interceptor: Luôn đính kèm Token và DevRole
+// Request Interceptor: Đính kèm JWT Bearer Token hợp lệ
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
-  if (token) {
+  if (token && token !== 'dev-token') {
     config.headers.Authorization = `Bearer ${token}`;
-  }
-  const devRole = localStorage.getItem('devRole');
-  if (devRole) {
-    config.headers['X-Dev-Role'] = devRole;
-  }
-  const userId = localStorage.getItem('userId');
-  if (userId) {
-    config.headers['X-User-Id'] = userId;
   }
   return config;
 });
@@ -30,23 +22,25 @@ apiClient.interceptors.response.use(
   (response) => response.data,
   (error) => {
     const status = error.response?.status;
+    const requestUrl = error.config?.url || '';
+    const isAuthEndpoint = requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
 
-    // 1. Lỗi 401 (Hết phiên làm việc / Token hết hạn):
-    // Thay vì xóa sạch dữ liệu và văng ra ngoài, kích hoạt trạng thái Session Expired
-    // để mở Modal Đăng Nhập Nhanh, bảo toàn form đang nhập dở
-    if (status === 401) {
+    if (status === 401 && !isAuthEndpoint) {
       console.warn('[Security] Token đã hết hạn. Kích hoạt đăng nhập nhanh bảo toàn dữ liệu.');
       useAuthStore.getState().setSessionExpired(true);
     }
 
-    // 2. Lỗi 403 (Cố tình can thiệp quyền Client-side hoặc truy cập trái phép):
-    // Ngay lập tức kích hoạt cờ Forbidden, chuyển hướng người dùng về màn hình 403
-    // Ngăn chặn triệt để lỗi trắng trang khi giao diện render mà API trả về từ chối
-    if (status === 403) {
-      console.error('[Security Trap] Phát hiện truy cập không có thẩm quyền (403 Forbidden).');
+    if (status === 403 && !isAuthEndpoint) {
+      console.error('[Security] Phát hiện truy cập không có thẩm quyền (403 Forbidden).');
       useAuthStore.getState().setForbidden(true);
     }
 
-    return Promise.reject(error.response?.data || error.message || 'Lỗi kết nối máy chủ');
+    const rejectedError: any = new Error(
+      error.response?.data?.message || error.message || 'Lỗi kết nối máy chủ'
+    );
+    rejectedError.status = status;
+    rejectedError.response = error.response;
+    rejectedError.isNetworkError = !error.response;
+    return Promise.reject(rejectedError);
   }
 );

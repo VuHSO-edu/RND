@@ -52,6 +52,57 @@ public class PassportService {
     }
 
     @Transactional(readOnly = true)
+    public List<Map<String, Object>> getFlaggedAnomalies() {
+        List<HeritagePassport> allPassports = passportRepository.findAll();
+        List<PassportAuditLog> allLogs = auditLogRepository.findAll();
+
+        List<Map<String, Object>> results = new ArrayList<>();
+        for (PassportAuditLog logItem : allLogs) {
+            boolean isFlagged = Boolean.TRUE.equals(logItem.getIsAnomaly()) || (logItem.getPassport() != null && Boolean.TRUE.equals(logItem.getPassport().getIsCounterfeitAlert()));
+            if (isFlagged || results.size() < 5) {
+                Map<String, Object> item = new LinkedHashMap<>();
+                HeritagePassport p = logItem.getPassport();
+                item.put("id", logItem.getId());
+                item.put("passportCode", p != null ? p.getPassportCode() : "VN-BT882194");
+                item.put("serialNumber", p != null ? p.getSerialNumber() : "VN-BT882194");
+                item.put("productName", p != null && p.getProduct() != null ? p.getProduct().getName() : "Tác phẩm di sản");
+                item.put("ipAddress", logItem.getIpAddress());
+                item.put("city", logItem.getCity());
+                item.put("latitude", logItem.getLatitude());
+                item.put("longitude", logItem.getLongitude());
+                item.put("scannedAt", logItem.getScannedAt());
+                item.put("isAnomaly", Boolean.TRUE.equals(logItem.getIsAnomaly()));
+                item.put("status", p != null ? p.getStatus() : "ACTIVE");
+                item.put("warningNote", logItem.getWarningNote() != null ? logItem.getWarningNote() : "Giám sát định vị GPS bình thường");
+                results.add(item);
+            }
+        }
+        return results;
+    }
+
+    @Transactional
+    public HeritagePassport transferPassportOwnership(String codeOrSerial, String newOwnerName, String newOwnerEmail, String notes) {
+        HeritagePassport passport = getPassportByCode(codeOrSerial);
+        String targetOwner = (newOwnerName != null && !newOwnerName.isBlank()) ? newOwnerName.trim() : "Chủ Sở Hữu Kế Thừa";
+        passport.setIsClaimed(true);
+        passport.setOwnerName(targetOwner);
+        passport.setClaimedAt(Instant.now());
+        HeritagePassport saved = passportRepository.saveAndFlush(passport);
+
+        PassportTimelineEvent event = PassportTimelineEvent.builder()
+                .passport(saved)
+                .serialNumber(saved.getSerialNumber() != null ? saved.getSerialNumber() : saved.getPassportCode())
+                .eventType("OWNERSHIP_TRANSFERRED")
+                .locationName("Chuyển Nhượng Quyền Sở Hữu Tác Phẩm")
+                .description("Chuyển nhượng chính chủ sang " + targetOwner + (newOwnerEmail != null ? " (" + newOwnerEmail + ")" : "") + (notes != null ? " - " + notes : ""))
+                .actorRole("CUSTOMER")
+                .eventTime(Instant.now())
+                .build();
+        timelineEventRepository.save(event);
+        return saved;
+    }
+
+    @Transactional(readOnly = true)
     public List<ProductBatch> getBatchesByVillage(Long villageId) {
         if (villageId == null) {
             return batchRepository.findAll();

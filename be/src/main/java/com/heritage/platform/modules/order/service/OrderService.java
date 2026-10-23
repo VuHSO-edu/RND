@@ -166,6 +166,46 @@ public class OrderService {
         return mapToResponse(order, escrow);
     }
 
+    @Transactional(readOnly = true)
+    public Order resolveOrderByIdOrCode(String idOrCode) {
+        if (idOrCode == null || idOrCode.isBlank()) {
+            throw new BusinessException("ORDER_NOT_FOUND", "Mã đơn hàng không hợp lệ");
+        }
+        try {
+            Long id = Long.parseLong(idOrCode.trim());
+            Optional<Order> byId = orderRepository.findById(id);
+            if (byId.isPresent()) {
+                return byId.get();
+            }
+        } catch (NumberFormatException ignored) {
+        }
+        return orderRepository.findByOrderCode(idOrCode.trim())
+                .orElseThrow(() -> new BusinessException("ORDER_NOT_FOUND", "Không tìm thấy đơn hàng: " + idOrCode));
+    }
+
+    @Transactional
+    public OrderResponse confirmDeliveryAndReleaseEscrow(String idOrCode) {
+        Order order = resolveOrderByIdOrCode(idOrCode);
+        order.setShippingStatus("DELIVERED");
+        order.setPaymentStatus("PAID");
+        orderRepository.save(order);
+
+        EscrowTransaction escrow = escrowService.getEscrowByOrderId(order.getId());
+        if (escrow != null && "HOLDING".equalsIgnoreCase(escrow.getStatus())) {
+            escrowService.releaseEscrowToArtisan(order.getId());
+            escrow = escrowService.getEscrowByOrderId(order.getId());
+        }
+        return mapToResponse(order, escrow);
+    }
+
+    @Transactional
+    public OrderResponse disputeOrderEscrow(String idOrCode, String reason, String evidenceImageUrl) {
+        Order order = resolveOrderByIdOrCode(idOrCode);
+        escrowService.disputeEscrow(order.getId(), reason, evidenceImageUrl);
+        EscrowTransaction escrow = escrowService.getEscrowByOrderId(order.getId());
+        return mapToResponse(order, escrow);
+    }
+
     @Transactional
     public OrderResponse cancelOrder(Long orderId, Long customerId, String reason) {
         Order order = orderRepository.findById(orderId)

@@ -10,7 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/articles")
+@RequestMapping({"/api/v1/articles", "/api/v1/community/articles"})
 @RequiredArgsConstructor
 public class PublicArticleController {
 

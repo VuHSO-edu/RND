@@ -43,13 +43,13 @@ public class ProductReviewController {
         return ApiResponse.ok(reviewService.createReview(userId, request));
     }
 
-    @GetMapping("/public/products/{productId}/reviews")
+    @GetMapping({"/public/products/{productId}/reviews", "/reviews/product/{productId}"})
     public ApiResponse<PagedResponse<ReviewResponse>> getProductReviews(
             @PathVariable Long productId, Pageable pageable) {
         return ApiResponse.ok(PagedResponse.of(reviewService.getProductReviews(productId, pageable)));
     }
 
-    @GetMapping("/public/products/{productId}/reviews/summary")
+    @GetMapping({"/public/products/{productId}/reviews/summary", "/reviews/product/{productId}/summary"})
     public ApiResponse<ReviewSummaryResponse> getReviewSummary(@PathVariable Long productId) {
         return ApiResponse.ok(reviewService.getReviewSummary(productId));
     }

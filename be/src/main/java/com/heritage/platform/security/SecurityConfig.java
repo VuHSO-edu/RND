@@ -2,6 +2,7 @@ package com.heritage.platform.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -18,6 +19,7 @@ import java.util.List;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -58,6 +60,10 @@ public class SecurityConfig {
                                 "/swagger-ui/**"
                         ).permitAll()
                         .requestMatchers("/api/v1/admin/**").hasAnyRole("SUPER_ADMIN", "ADMIN")
+                        .requestMatchers(
+                                "/api/v1/villages/batches/*/media",
+                                "/api/v1/villages/passports/batch-generate"
+                        ).hasAnyRole("ARTISAN", "VILLAGE_ADMIN", "SUPER_ADMIN", "ADMIN")
                         .requestMatchers("/api/v1/villages/**").hasAnyRole("VILLAGE_ADMIN", "SUPER_ADMIN", "ADMIN")
                         .requestMatchers("/api/v1/artisan/**", "/api/v1/artisans/**").hasAnyRole("ARTISAN", "VILLAGE_ADMIN", "SUPER_ADMIN", "ADMIN")
                         .requestMatchers("/api/v1/tours/verify-ticket").hasAnyRole("VILLAGE_ADMIN", "ARTISAN", "SUPER_ADMIN", "ADMIN")

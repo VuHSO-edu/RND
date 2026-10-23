@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { 
-  X, Check, ChevronRight, ChevronLeft, Sparkles, Upload, 
-  Video, Mic, MicOff, CheckCircle2, Box, Layers, Award,
-  ShieldCheck, FileText, Camera
+  X, Check, ChevronRight, ChevronLeft, 
+  Video, Mic, MicOff, CheckCircle2, Award,
+  ShieldCheck, Camera
 } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
+import { VIETNAM_HERITAGE_VIDEOS } from '../../../constants/vietnamHeritageMedia';
 
 interface CreatePassportWizardModalProps {
   isOpen: boolean;
@@ -26,7 +27,7 @@ export const CreatePassportWizardModal: React.FC<CreatePassportWizardModalProps>
   const [productName, setProductName] = useState<string>('Lục Bình Men Rạn Tích Cá Chép');
   const [productPrice, setProductPrice] = useState<string>('25000000');
   const [photoUrl, setPhotoUrl] = useState<string>('/images/luc-binh-men-ran-bat-trang.jpg');
-  const [videoUrl, setVideoUrl] = useState<string>('https://www.youtube.com/embed/dQw4w9WgXcQ');
+  const [videoUrl, setVideoUrl] = useState<string>(VIETNAM_HERITAGE_VIDEOS.BAT_TRANG_POTTERY);
   const [artisanStory, setArtisanStory] = useState<string>('Mỗi nếp rạn trên thân bình là một vết nứt thời gian, được nuôi dưỡng bởi hồn đất và tâm huyết của người thợ Bát Tràng.');
   const [material, setMaterial] = useState<string>('Đất sét cao lanh non, men tro rạn tam hợp, mực chàm tự nhiên');
   const [dimensions, setDimensions] = useState<string>('Cao 1m68 x ĐK thân 48cm');

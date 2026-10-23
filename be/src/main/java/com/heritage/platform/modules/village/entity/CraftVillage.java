@@ -64,7 +64,7 @@ public class CraftVillage extends BaseEntity {
     private Double longitude;
 
     @com.fasterxml.jackson.annotation.JsonIgnore
-    @Column(name = "coordinates", columnDefinition = "geometry(Point, 4326)")
+    @Column(name = "coordinates")
     private Point coordinates; // Tọa độ PostGIS WGS84
 
     @Column(name = "coverage_radius_meters", nullable = false)

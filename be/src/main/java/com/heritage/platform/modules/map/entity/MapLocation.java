@@ -51,7 +51,7 @@ public class MapLocation extends BaseEntity {
     private Double longitude;
 
     @JsonIgnore
-    @Column(name = "coordinates", columnDefinition = "geometry(Point, 4326)")
+    @Column(name = "coordinates")
     private Point coordinates;
 
     @Column(columnDefinition = "TEXT")

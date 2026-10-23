@@ -1,30 +1,48 @@
-import React, { useState, useRef } from 'react';
-import { ZoomIn, Sparkles, Image as ImageIcon } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { ZoomIn, ShieldCheck } from 'lucide-react';
+import { SmartImage } from '../common/SmartImage';
+
+export interface ArtworkGalleryItem {
+  src: string;
+  label: string;
+}
 
 interface ArtworkMagnifierProps {
   mainImage: string;
   artworkName: string;
+  category?: string;
+  gallery?: ArtworkGalleryItem[];
 }
 
 export const ArtworkMagnifier: React.FC<ArtworkMagnifierProps> = ({
   mainImage,
-  artworkName
+  artworkName,
+  category = 'CERAMIC',
+  gallery
 }) => {
   const [activeImage, setActiveImage] = useState(mainImage);
   const [showMagnifier, setShowMagnifier] = useState(false);
-  const [magnifierPosition, setMagnifierPosition] = useState({ x: 0, y: 0 });
+  const [magnifierPosition, setMagnifierPosition] = useState({ x: 50, y: 50 });
   const [cursorPosition, setCursorPosition] = useState({ x: 0, y: 0 });
-  const imgRef = useRef<HTMLImageElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  const galleryImages = [
-    { src: mainImage, label: 'Toàn cảnh Lục Bình trên đôn gỗ' },
-    { src: mainImage, label: 'Cận cảnh tích Cá Chép Vượt Vũ Môn' },
-    { src: mainImage, label: 'Chi tiết men rạn ngà cổ truyền' },
-  ];
+  useEffect(() => {
+    setActiveImage(mainImage);
+  }, [mainImage]);
+
+  const galleryImages: ArtworkGalleryItem[] =
+    gallery && gallery.length > 0
+      ? gallery
+      : [
+          { src: mainImage, label: 'Góc chính diện hiện vật' },
+          { src: mainImage, label: 'Cận cảnh hoa văn chế tác thủ công' },
+          { src: mainImage, label: 'Chi tiết bề mặt chất liệu truyền thống' },
+          { src: mainImage, label: 'Dấu mộc nghệ nhân dưới đáy tác phẩm' },
+        ];
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!imgRef.current) return;
-    const { top, left, width, height } = imgRef.current.getBoundingClientRect();
+    if (!containerRef.current) return;
+    const { top, left, width, height } = containerRef.current.getBoundingClientRect();
     const x = e.clientX - left;
     const y = e.clientY - top;
 
@@ -36,69 +54,78 @@ export const ArtworkMagnifier: React.FC<ArtworkMagnifierProps> = ({
     setShowMagnifier(true);
     setCursorPosition({ x, y });
 
-    // Tính % vị trí zoom
-    const xPercent = (x / width) * 100;
-    const yPercent = (y / height) * 100;
+    const xPercent = Math.max(0, Math.min(100, (x / width) * 100));
+    const yPercent = Math.max(0, Math.min(100, (y / height) * 100));
     setMagnifierPosition({ x: xPercent, y: yPercent });
   };
 
   return (
     <div className="space-y-4">
-      {/* Khung ảnh chính có kính lúp soi chi tiết men rạn */}
-      <div 
-        className="relative h-[500px] w-full bg-gradient-to-b from-[#f9f7f2] via-[#efeae0] to-[#e4dcce] rounded-2xl overflow-hidden border border-heritage-brass/30 shadow-md flex items-center justify-center cursor-crosshair group"
+      {/* Khung ảnh chính tích hợp kính lúp quang học 400% */}
+      <div
+        ref={containerRef}
+        className="relative h-[440px] sm:h-[500px] w-full bg-[#FBF9F5] rounded-2xl overflow-hidden border border-[#E5DCCB] shadow-sm flex items-center justify-center cursor-crosshair group select-none"
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setShowMagnifier(false)}
       >
-        <img
-          ref={imgRef}
+        <SmartImage
           src={activeImage}
           alt={artworkName}
-          className="max-h-[92%] object-contain rounded-lg drop-shadow-2xl select-none"
+          category={category}
+          className="max-h-[90%] max-w-[90%] object-contain rounded-xl shadow-md transition-transform duration-300"
         />
 
-        {/* Kính lúp phóng đại (Magnifier Lens 2.5x) */}
+        {/* Kính lúp phóng đại quang học 400% */}
         {showMagnifier && (
           <div
-            className="absolute pointer-events-none w-48 h-48 rounded-full border-4 border-heritage-brass/80 shadow-2xl overflow-hidden z-20 bg-no-repeat"
+            className="absolute pointer-events-none w-52 h-52 rounded-full border-4 border-[#B7791F] shadow-2xl overflow-hidden z-20 bg-no-repeat bg-[#FBF9F5]"
             style={{
-              top: `${cursorPosition.y - 96}px`,
-              left: `${cursorPosition.x - 96}px`,
+              top: `${cursorPosition.y - 104}px`,
+              left: `${cursorPosition.x - 104}px`,
               backgroundImage: `url(${activeImage})`,
-              backgroundSize: '350%',
+              backgroundSize: '400%',
               backgroundPosition: `${magnifierPosition.x}% ${magnifierPosition.y}%`,
             }}
           />
         )}
 
-        {/* Floating Badges */}
-        <div className="absolute top-4 left-4 bg-black/70 backdrop-blur-md px-3.5 py-1.5 rounded-full text-xs font-semibold text-white flex items-center gap-1.5 shadow-md">
-          <Sparkles className="w-3.5 h-3.5 text-yellow-400" />
-          <span>Ảnh Di Sản Độ Nét Cao</span>
+        {/* Huy hiệu Bảo Chứng Di Sản Việt */}
+        <div className="absolute top-4 left-4 bg-[#8B1E1E] text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm border border-[#B7791F]/50">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#F3D279]" />
+          <span>Bảo Chứng Di Sản Việt • Kính Lúp 400%</span>
         </div>
 
-        <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-full text-xs text-heritage-indigo font-medium flex items-center gap-1.5 shadow-sm border border-heritage-indigo/10">
-          <ZoomIn className="w-3.5 h-3.5 text-heritage-terracotta" />
-          <span>Rê chuột trên ảnh để soi kính lúp từng đường rạn men tro</span>
+        <div className="absolute bottom-4 left-4 right-4 sm:right-auto bg-white/95 backdrop-blur-xs px-3.5 py-1.5 rounded-lg text-xs text-[#1A365D] font-medium flex items-center gap-1.5 shadow-xs border border-[#E5DCCB]">
+          <ZoomIn className="w-3.5 h-3.5 text-[#8B1E1E] shrink-0" />
+          <span>Di chuột trên ảnh để soi chi tiết từng đường nét chế tác thủ công (Zoom 400%)</span>
         </div>
       </div>
 
-      {/* Thư viện các góc chụp tác phẩm */}
-      <div className="flex gap-3 overflow-x-auto pb-1">
-        {galleryImages.map((img, idx) => (
-          <button
-            key={idx}
-            onClick={() => setActiveImage(img.src)}
-            className={`flex items-center gap-2 p-2 rounded-xl border text-xs transition-all text-left ${
-              activeImage === img.src
-                ? 'bg-white border-heritage-terracotta ring-2 ring-heritage-terracotta/20 shadow-sm'
-                : 'bg-white/60 hover:bg-white border-gray-200'
-            }`}
-          >
-            <img src={img.src} alt={img.label} className="w-10 h-10 object-cover rounded-lg border" />
-            <span className="font-medium text-gray-700 max-w-[140px] truncate">{img.label}</span>
-          </button>
-        ))}
+      {/* Thư viện đa góc chụp hiện vật */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        {galleryImages.map((img, idx) => {
+          const isSelected = activeImage === img.src && idx === 0;
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setActiveImage(img.src)}
+              className={`flex items-center gap-2.5 p-2 rounded-xl border text-xs transition-all text-left cursor-pointer ${
+                isSelected
+                  ? 'bg-white border-[#8B1E1E] ring-1 ring-[#8B1E1E]/25 shadow-xs'
+                  : 'bg-white/80 hover:bg-white border-[#E5DCCB]'
+              }`}
+            >
+              <SmartImage
+                src={img.src}
+                alt={img.label}
+                category={category}
+                className="w-11 h-11 object-cover rounded-lg border border-[#E5DCCB] shrink-0"
+              />
+              <span className="font-medium text-[#1F2937] line-clamp-2 leading-snug">{img.label}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

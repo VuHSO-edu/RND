@@ -18,6 +18,8 @@ public class DonationDTOs {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class DonateRequest {
+        private UUID campaignId;
+
         @NotBlank(message = "Tên người ủng hộ không được để trống")
         private String donorName;
 

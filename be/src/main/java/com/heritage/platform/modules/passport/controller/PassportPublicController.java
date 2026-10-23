@@ -45,10 +45,52 @@ public class PassportPublicController {
     /**
      * Tương thích ngược: Tra cứu Hộ chiếu theo mã công khai
      */
-    @GetMapping("/api/v1/public/passports/{passportCode}")
+    @GetMapping({"/api/v1/public/passports/{passportCode}", "/api/v1/passports/{passportCode}"})
     public ApiResponse<HeritagePassport> lookupPassport(@PathVariable String passportCode) {
         HeritagePassport passport = passportService.getPassportByCode(passportCode);
         return ApiResponse.ok(passport, "Tra cứu Hộ chiếu di sản thành công");
+    }
+
+    /**
+     * Quét mã QR Hộ chiếu kèm tọa độ GPS để kiểm tra chống giả (Anti-Counterfeit Scan)
+     */
+    @PostMapping({"/api/v1/passports/{serialNumber}/scan", "/api/v1/public/passports/{serialNumber}/scan"})
+    public ApiResponse<PassportVerifyResponse> recordScan(
+            @PathVariable String serialNumber,
+            @RequestBody(required = false) java.util.Map<String, Object> body,
+            HttpServletRequest request
+    ) {
+        Double lat = null;
+        Double lng = null;
+        if (body != null) {
+            Object latObj = body.getOrDefault("latitude", body.get("lat"));
+            Object lngObj = body.getOrDefault("longitude", body.get("lng"));
+            if (latObj instanceof Number nLat) lat = nLat.doubleValue();
+            if (lngObj instanceof Number nLng) lng = nLng.doubleValue();
+        }
+        String clientIp = request.getHeader("X-Forwarded-For");
+        if (clientIp == null || clientIp.isBlank()) {
+            clientIp = request.getRemoteAddr();
+        }
+        String userAgent = request.getHeader("User-Agent");
+
+        PassportVerifyResponse res = passportService.verifyPassport(serialNumber, lat, lng, clientIp, userAgent);
+        return ApiResponse.ok(res, "Ghi nhận lượt quét và đối soát chống hàng giả thành công");
+    }
+
+    /**
+     * Chuyển nhượng quyền sở hữu Hộ chiếu Di sản
+     */
+    @PostMapping("/api/v1/passports/{serialNumber}/transfer")
+    public ApiResponse<HeritagePassport> transferPassport(
+            @PathVariable String serialNumber,
+            @RequestBody(required = false) java.util.Map<String, String> body
+    ) {
+        String newOwnerName = body != null ? body.getOrDefault("newOwnerName", body.get("recipientName")) : "Chủ Sở Hữu Mới";
+        String newOwnerEmail = body != null ? body.getOrDefault("newOwnerEmail", body.get("recipientEmail")) : null;
+        String notes = body != null ? body.get("notes") : null;
+        HeritagePassport updated = passportService.transferPassportOwnership(serialNumber, newOwnerName, newOwnerEmail, notes);
+        return ApiResponse.ok(updated, "Chuyển nhượng quyền sở hữu Hộ chiếu Di sản thành công");
     }
 
     /**

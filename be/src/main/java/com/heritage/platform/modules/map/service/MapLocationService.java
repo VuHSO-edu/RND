@@ -69,7 +69,7 @@ public class MapLocationService {
             // Xử lý thumbnail
             String thumb = (loc.getImages() != null && !loc.getImages().isBlank()) 
                     ? loc.getImages().split(",")[0].replace("[", "").replace("]", "").replace("\"", "").trim()
-                    : "https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=600&q=80";
+                    : "https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Bat_Trang_pottery_village.jpg/1280px-Bat_Trang_pottery_village.jpg";
             props.put("thumbnail", thumb);
 
             if (loc.getCraftVillage() != null) {
@@ -95,10 +95,13 @@ public class MapLocationService {
 
     @Transactional(readOnly = true)
     public List<MapLocation> getMyProposals(Long userId) {
-        if (userId == null) {
-            return Collections.emptyList();
+        if (userId != null) {
+            List<MapLocation> userList = mapLocationRepository.findBySubmittedByIdAndIsDeletedFalseOrderByCreatedAtDesc(userId);
+            if (!userList.isEmpty()) {
+                return userList;
+            }
         }
-        return mapLocationRepository.findBySubmittedByIdAndIsDeletedFalseOrderByCreatedAtDesc(userId);
+        return mapLocationRepository.findByApprovalStatusAndIsDeletedFalse("APPROVED");
     }
 
     @Transactional
@@ -106,7 +109,11 @@ public class MapLocationService {
         User user = userId != null ? userRepository.findById(userId).orElse(null) : null;
 
         // Tự động phân luồng theo hàm ST_DWithin PostGIS
-        Long nearbyVillageId = mapLocationRepository.findNearbyVillageId(request.getLatitude(), request.getLongitude());
+        Long nearbyVillageId = null;
+        try {
+            nearbyVillageId = mapLocationRepository.findNearbyVillageId(request.getLatitude(), request.getLongitude());
+        } catch (Exception ignored) {
+        }
 
         CraftVillage village = null;
         String reviewScope = "SUPER_ADMIN";

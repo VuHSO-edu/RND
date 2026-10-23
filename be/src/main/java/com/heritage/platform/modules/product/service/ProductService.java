@@ -59,6 +59,60 @@ public class ProductService {
                 .orElseThrow(() -> new BusinessException("PRODUCT_NOT_FOUND", "Không tìm thấy tác phẩm"));
     }
 
+    /**
+     * Đăng ký nhanh tác phẩm 3 bước dành cho Nghệ nhân Studio (Hỗ trợ Voice & Tự kế thừa tọa độ)
+     */
+    @Transactional
+    public Product quickSubmitProduct(Long userId, com.heritage.platform.modules.product.dto.QuickSubmitProductRequest request) {
+        ArtisanProfile artisan = artisanProfileRepository.findByUserIdAndIsDeletedFalse(userId)
+                .orElseThrow(() -> new BusinessException("ARTISAN_NOT_FOUND", "Không tìm thấy hồ sơ Nghệ nhân của tài khoản này!"));
+
+        // 1. Kiểm tra validation tọa độ PostGIS WGS84
+        if (request.getLatitude() != null && (request.getLatitude() < -90.0 || request.getLatitude() > 90.0)) {
+            throw new BusinessException("Vĩ độ không hợp lệ! Vĩ độ bắt buộc nằm trong khoảng [-90..90]");
+        }
+        if (request.getLongitude() != null && (request.getLongitude() < -180.0 || request.getLongitude() > 180.0)) {
+            throw new BusinessException("Kinh độ không hợp lệ! Kinh độ bắt buộc nằm trong khoảng [-180..180]");
+        }
+
+        // 2. Xác định tọa độ xưởng chế tác (nếu không truyền -> kế thừa từ làng nghề của nghệ nhân)
+        org.locationtech.jts.geom.GeometryFactory geometryFactory = new org.locationtech.jts.geom.GeometryFactory(new org.locationtech.jts.geom.PrecisionModel(), 4326);
+        org.locationtech.jts.geom.Point location = null;
+
+        if (request.getLongitude() != null && request.getLatitude() != null) {
+            location = geometryFactory.createPoint(new org.locationtech.jts.geom.Coordinate(request.getLongitude(), request.getLatitude()));
+        } else if (artisan.getCraftVillage() != null && artisan.getCraftVillage().getCoordinates() != null) {
+            location = artisan.getCraftVillage().getCoordinates();
+        }
+
+        // 3. Tạo slug duy nhất
+        String baseSlug = com.heritage.platform.common.util.SlugUtils.toSlug(request.getName());
+        String uniqueSlug = baseSlug + "-" + System.currentTimeMillis() % 100000;
+
+        // 4. Khởi tạo thực thể Product
+        Product product = Product.builder()
+                .artisan(artisan)
+                .craftVillage(artisan.getCraftVillage())
+                .name(request.getName().trim())
+                .slug(uniqueSlug)
+                .categoryId(request.getCategoryId() != null ? request.getCategoryId() : 1)
+                .description(request.getArtisanStory() != null ? request.getArtisanStory() : "Tác phẩm thủ công độc bản")
+                .materialInfo(request.getMaterialInfo() != null ? request.getMaterialInfo() : "Nguyên liệu tự nhiên bản địa")
+                .artisanStory(request.getArtisanStory())
+                .artisanVoiceAudioUrl(request.getArtisanVoiceAudioUrl())
+                .submissionMode("VOICE_ASSISTED")
+                .workshopLocation(location)
+                .price(request.getPrice())
+                .imageUrl(request.getImageUrl())
+                .status("PENDING_APPROVAL")
+                .stockQuantity(1)
+                .isUniqueArtwork(true)
+                .build();
+
+        log.info("[ARTISAN_QUICK_SUBMIT] Nghệ nhân {} nộp sản phẩm '{}', mode: VOICE_ASSISTED", artisan.getId(), product.getName());
+        return productRepository.save(product);
+    }
+
     @Transactional
     public Product createProduct(CreateProductRequest request) {
         String cleanSlug = request.getSlug() != null ? request.getSlug().trim().toLowerCase() : "sp-" + System.currentTimeMillis();
