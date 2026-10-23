@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="100%" height="100%">
+  <defs>
+    <style>
+      .bg { fill: #FBF9F5; }
+      .border { stroke: #1A365D; stroke-width: 4; fill: none; }
+      .inner-border { stroke: #C53030; stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+      .title { font-family: Tahoma, sans-serif; font-size: 26px; font-weight: bold; fill: #1A365D; text-anchor: middle; }
+      .subtitle { font-family: Tahoma, sans-serif; font-size: 16px; fill: #555555; text-anchor: middle; }
+      .badge { fill: #C53030; }
+      .badge-text { font-family: Tahoma, sans-serif; font-size: 14px; font-weight: bold; fill: #FFFFFF; text-anchor: middle; }
+      .art-stroke { stroke: #1A365D; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+      .art-fill { fill: #E2D9C8; }
+      .accent-gold { fill: #B7791F; }
+    </style>
+  </defs>
+
+  <!-- Background Paper Texture & Double Border -->
+  <rect width="100%" height="100%" class="bg" />
+  <rect x="20" y="20" width="760" height="560" rx="8" class="border" />
+  <rect x="30" y="30" width="740" height="540" rx="6" class="inner-border" />
+
+  <!-- Heritage Symbol - Traditional Vietnamese Motif -->
+  <g transform="translate(400, 240)">
+    <!-- Traditional Bronze Drum / Ceramic Silhouette -->
+    <circle cx="0" cy="0" r="110" fill="#F4EFE6" stroke="#B7791F" stroke-width="3" />
+    <circle cx="0" cy="0" r="95" fill="none" stroke="#1A365D" stroke-width="1.5" stroke-dasharray="4 4" />
+    <circle cx="0" cy="0" r="75" fill="none" stroke="#C53030" stroke-width="1.5" />
+
+    <!-- Center Sun Rays (Trong Dong Motif) -->
+    <polygon points="0,-60 10,-20 40,-40 20,-10 60,0 20,10 40,40 10,20 0,60 -10,20 -40,40 -20,10 -60,0 -20,-10 -40,-40 -10,-20" fill="#B7791F" />
+    <circle cx="0" cy="0" r="16" fill="#1A365D" />
+
+    <!-- Artisanal Hands / Craft Curves -->
+    <path d="M-80,45 C-40,85 40,85 80,45" class="art-stroke" />
+    <path d="M-60,65 C-30,95 30,95 60,65" stroke="#C53030" stroke-width="2" fill="none" stroke-linecap="round" />
+  </g>
+
+  <!-- Neo-Heritage Badge: BHTT -->
+  <g transform="translate(400, 75)">
+    <rect x="-65" y="-18" width="130" height="36" rx="6" class="badge" />
+    <text y="6" class="badge-text">BHTT • DI SẢN</text>
+  </g>
+
+  <!-- Typography Labels -->
+  <text x="400" y="420" class="title">BẢO TỒN TINH HOA DI SẢN VIỆT NAM</text>
+  <text x="400" y="455" class="subtitle">Tư liệu &amp; Tác phẩm Thủ công Truyền thống Chính thống</text>
+  <text x="400" y="485" class="subtitle" font-size="13px">Hệ thống Số hóa Di sản Văn hóa &amp; E-Commerce Làng Nghề</text>
+
+  <!-- Corner Traditional Ornaments -->
+  <path d="M40,60 L60,40 M40,70 L70,40 M40,80 L80,40" stroke="#B7791F" stroke-width="1.5" />
+  <path d="M760,60 L740,40 M760,70 L730,40 M760,80 L720,40" stroke="#B7791F" stroke-width="1.5" />
+  <path d="M40,540 L60,560 M40,530 L70,560 M40,520 L80,560" stroke="#B7791F" stroke-width="1.5" />
+  <path d="M760,540 L740,560 M760,530 L730,560 M760,520 L720,560" stroke="#B7791F" stroke-width="1.5" />
+</svg>

@@ -41,6 +41,9 @@ class ArtisanProductControllerTest {
     @MockBean
     private JwtTokenProvider jwtTokenProvider;
 
+    @MockBean
+    private com.heritage.platform.security.SimpleRateLimiter rateLimiter;
+
     @Autowired
     private ObjectMapper objectMapper;
 
@@ -66,6 +69,8 @@ class ArtisanProductControllerTest {
                 .submissionMode("VOICE_ASSISTED")
                 .status("PENDING_APPROVAL")
                 .build();
+
+        when(rateLimiter.tryAcquire(any(), eq(15), eq(60000L))).thenReturn(true);
 
         when(productService.quickSubmitProduct(eq(10L), any(QuickSubmitProductRequest.class)))
                 .thenReturn(createdProduct);

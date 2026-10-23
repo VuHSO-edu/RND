@@ -10,7 +10,10 @@ import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.PrecisionModel;
 
 @Entity
-@Table(name = "craft_villages")
+@Table(name = "craft_villages", indexes = {
+        @Index(name = "idx_craft_villages_slug", columnList = "slug"),
+        @Index(name = "idx_craft_villages_region_active", columnList = "region, is_deleted, is_active")
+})
 @Getter
 @Setter
 @Builder

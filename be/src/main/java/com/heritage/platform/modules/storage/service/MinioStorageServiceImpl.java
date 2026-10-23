@@ -41,12 +41,14 @@ public class MinioStorageServiceImpl implements StorageService {
 
     @Override
     public FileUploadResponse uploadVideo(MultipartFile file) {
+        com.heritage.platform.common.util.FileSecurityValidator.validateVideoMagicBytes(file);
         return uploadFile(file, "videos", MAX_VIDEO_SIZE, ALLOWED_VIDEO_EXTENSIONS);
     }
 
     @Override
     public FileUploadResponse uploadModel3D(MultipartFile file) {
         validateModel3D(file);
+        com.heritage.platform.common.util.FileSecurityValidator.validateGlbMagicBytes(file);
         return uploadFile(file, "models-3d", MAX_MODEL_3D_SIZE, ALLOWED_MODEL_3D_EXTENSIONS);
     }
 

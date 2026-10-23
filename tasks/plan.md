@@ -1,41 +1,67 @@
-# Kế hoạch Thực thi: Cải thiện Trải nghiệm Người dùng - Nghệ nhân Studio & Di sản Tiếp cận
+# Kế hoạch Thực thi: Chuẩn hóa Dữ liệu & Tư liệu Hình ảnh Di sản Văn hóa Việt Nam
 
-## 1. Tổng quan (Overview)
-Kế hoạch triển khai kỹ thuật nhằm cải thiện triệt để trải nghiệm cho đối tượng người dùng cốt lõi: **Nghệ nhân truyền thống lớn tuổi** và **Khách mua hàng di sản**. Thay thế các biểu mẫu phức tạp bằng Quy trình 3 bước một chạm (3-Step Touch Wizard), tích hợp nhập liệu giọng nói (Voice-to-Text), lưu trữ audio lời tự sự trên MinIO, và nâng cấp trang chi tiết sản phẩm thành trải nghiệm đa giác quan (Xoay 3D + Kính lúp 400% + Nghe audio giọng nói nghệ nhân).
-
-## 2. Quyết định Kiến trúc (Architecture Decisions)
-* **Voice-to-Text Hybrid Architecture**: Phía frontend sử dụng Web Speech API trên trình duyệt để phản hồi thời gian thực tức thì khi nghệ nhân nói. Đồng thời, ghi lại audio blob gửi về backend `POST /api/v1/media/transcribe-voice` lưu trữ trên MinIO bucket `heritage-media/voices/` để phục vụ trải nghiệm nghe âm thanh cho khách hàng.
-* **Spatial & Profile Inheritance**: Tự động kế thừa tọa độ xưởng `workshop_location` từ `artisan_profiles` nếu nghệ nhân không chỉ định, loại bỏ hoàn toàn việc bắt nghệ nhân phải tương tác với bản đồ phức tạp.
-* **Accessibility-First UI Standards**: Tuân thủ chuẩn WCAG AAA với nút bấm cảm ứng lớn $\ge 48\text{px}$ (Micro $\ge 56\text{px}$), font chữ Tahoma $\ge 15\text{px}$, độ tương phản cao trên nền Giấy Dó `#FBF9F5`.
+> **Mã Module**: `heritage-media-data-alignment`  
+> **Tài liệu đặc tả**: [SPEC.md](file:///d:/RND/SPEC.md)  
+> **Mục tiêu**: Loại bỏ triệt để hiện tượng dữ liệu và hình ảnh không khớp nội dung, thực thi quy chuẩn `Media-Subject Strict Matching` (100% Authentic Vietnamese Heritage Media), xây dựng cơ chế Hybrid Media Fallback offline và Smart Upsert Database.
 
 ---
 
-## 3. Lộ trình Triển khai theo Lát cắt Dọc (Vertical Slices & Checkpoints)
+## 1. Quyết định Kiến trúc & Thiết kế Kỹ thuật
 
-### Phase 1: Mở rộng Hạ tầng Backend & API Voice/Studio
-* [ ] **Task 1**: Mở rộng Database Entity `Product` (bổ sung cột `artisan_voice_audio_url`, `workshop_location`, `submission_mode`).
-* [ ] **Task 2**: Triển khai DTO & API Đăng ký Nhanh Sản phẩm `POST /api/v1/artisans/products/quick-submit`.
-* [ ] **Task 3**: Triển khai API Lưu trữ & Bóc băng Giọng nói `POST /api/v1/media/transcribe-voice`.
-* [ ] **Task 4**: Triển khai API Trải nghiệm Di sản Đa giác quan `GET /api/v1/public/products/{id}/story-experience`.
-* **Checkpoint 1 (Backend Services Ready)**: 100% Unit test & Integration test cho API Artisan Studio pass sạch.
+1. **Chiến lược Media Hybrid & Category-Aware Fallback (Frontend)**:
+   * Lưu trữ bộ asset vector SVG tối ưu cho từng ngành nghề truyền thống (`GOM_SU`, `LUA_TO_TAM`, `DO_DONG`, `MOC_DIEU_KHAC`, `SON_MAI`, `MAY_TRE_DAN`, `NON_LA`, `TRANH_DAN_GIAN`, `MONUMENT_GIS`, `ARTISAN`) tại `fe/public/images/heritage/fallback/`.
+   * Cập nhật từ điển `vietnamHeritageMedia.ts` loại bỏ hoàn toàn các link ảnh placeholder/Unsplash ngẫu nhiên, thay bằng ảnh tư liệu chụp thực tế tại Việt Nam (Wikimedia Commons Vietnam Heritage) và ảnh tĩnh local.
+   * Nâng cấp component `<SmartImage />` bắt lỗi `onError` và tự động hiển thị asset fallback cục bộ tương ứng đúng với ngành nghề của sản phẩm/làng nghề.
 
-### Phase 2: Nâng cấp Frontend Studio Nghệ nhân (Elderly-Friendly UI)
-* [ ] **Task 5**: Xây dựng Hook `useVoiceRecorder` (Ghi âm, Web Speech API và quản lý audio blob).
-* [ ] **Task 6**: Xây dựng Component Nút Ghi Âm Cảm Ứng Lớn (`ArtisanVoiceButton`).
-* [ ] **Task 7**: Xây dựng Modal Wizard 3 Bước Đăng Ký Hiện Vật (`ArtisanQuickWizardModal`).
-* **Checkpoint 2 (Artisan Studio Complete)**: Nghệ nhân có thể đăng ký tác phẩm mới bằng giọng nói trong $< 2$ phút trên mobile.
+2. **Chuẩn hóa Thực thể Độc lập (Entity Decoupling in Backend)**:
+   * Chấm dứt tình trạng 1 nghệ nhân gốm sứ Bát Tràng làm ra tất cả các sản phẩm lụa, đồng, gỗ, tranh.
+   * Khởi tạo tài khoản & hồ sơ nghệ nhân riêng biệt cho từng làng nghề đại diện:
+     - Gốm Bát Tràng: Nghệ nhân Bùi Gia Gốm
+     - Gốm Chu Đậu: Nghệ nhân Nguyễn Minh Chu
+     - Lụa Vạn Phúc: Nghệ nhân Triệu Thị Lụa
+     - Đúc đồng Đại Bái: Nghệ nhân Nguyễn Bá Đồng
+     - Tranh dân gian Đông Hồ: Nghệ nhân Nguyễn Đăng Chế
+     - Nón lá Chuông: Nghệ nhân Tạ Thu Hương
+     - Mây tre đan Phú Vinh: Nghệ nhân Nguyễn Văn Trung
+     - Sơn mài Hạ Thái: Nghệ nhân Đỗ Văn Thái
+   * Tác phẩm gắn đúng nghệ nhân của làng nghề đó, kèm đúng video quy trình nghề thực tế.
 
-### Phase 3: Nâng cấp Trải nghiệm Khách hàng Đa giác quan
-* [ ] **Task 8**: Xây dựng Component Trình Phát Âm Thanh Tự Sự (`ArtisanStoryAudioPlayer`).
-* [ ] **Task 9**: Tích hợp Đồng bộ Audio Player với `Heritage3DViewer` trên trang Chi tiết Tác phẩm.
-* **Checkpoint 3 (Final Verification & Acceptance)**: Kiểm thử toàn bộ luồng End-to-End từ giọng nói nghệ nhân đến giao diện khách hàng.
+3. **Cơ chế Tự phục hồi Dữ liệu (Smart Upsert Database Migration)**:
+   * `DataInitializer.java` tra cứu các bản ghi theo định danh tự nhiên (`slug` của Làng nghề, `email` của Nghệ nhân, `skuCode` của Sản phẩm, `code` của Địa danh GIS).
+   * Nếu bản ghi đã tồn tại trong DB cũ: Cập nhật đồng bộ các trường `imageUrl`, `videoUrl`, `artisanId`, `craftVillageId` mà không sinh bản ghi nhân bản (duplicate) và không yêu cầu drop database.
 
 ---
 
-## 4. Quản trị Rủi ro (Risks & Mitigations)
+## 2. Lộ trình Phân rã Lát cắt Dọc (Vertical Dependency Slices)
 
-| Rủi ro | Mức độ | Biện pháp giảm thiểu |
+```
+[Phase 1: Frontend Media Assets & Fallback Engine]
+  Task 1: Bộ SVG Fallback & Chuẩn hóa vietnamHeritageMedia.ts
+     │
+     ▼
+  Task 2: Nâng cấp Category-Aware Smart Fallback trên <SmartImage />
+     │
+     ▼
+  Task 3: Chuẩn hóa Ảnh & Tọa độ Địa danh Di tích trên Bản đồ GIS
+     │
+[Phase 2: Backend Smart Upsert & Data Realignment]
+     ▼
+  Task 4: Mở rộng Repository Tra cứu cho Smart Upsert Migration
+     │
+     ▼
+  Task 5: Tái cấu trúc Nghệ nhân & Sản phẩm Làng nghề trong DataInitializer
+     │
+[Phase 3: Verification & Quality Assurance]
+     ▼
+  Task 6: Integration Test Kiểm tra Tính Nhất quán Dữ liệu Di sản
+```
+
+---
+
+## 3. Quản trị Rủi ro (Risks & Mitigations)
+
+| Rủi ro kỹ thuật | Mức độ | Giải pháp phòng ngừa & Giảm thiểu |
 | :--- | :---: | :--- |
-| Môi trường xưởng thủ công ồn ào (tiếng búa, đục) làm giảm độ chính xác nhận diện giọng nói | Trung bình | Luôn lưu file audio gốc; cho phép nghệ nhân hoặc Quản lý làng xem lại và bấm sửa văn bản trước khi gửi duyệt. |
-| Trình duyệt cũ không hỗ trợ Web Speech API | Thấp | Fallback sang gửi file âm thanh ghi âm thông qua MediaRecorder API lên backend xử lý. |
-| Nghệ nhân quên cấp quyền Micro trên điện thoại | Trung bình | Hiển thị hướng dẫn hình ảnh trực quan một chạm để bật quyền microphone. |
+| Link ảnh Wikimedia bị mạng chặn hoặc tải chậm trên mobile | Cao | Cơ chế Smart Fallback trên thẻ `<SmartImage />` lập tức render SVG cục bộ ngay khi `onError`, không để trống khung ảnh. |
+| Cơ sở dữ liệu cũ đang có khóa ngoại ràng buộc giữa `Order` hoặc `Passport` với `Product` cũ | Trung bình | Dùng Smart Upsert UPDATE trực tiếp trên bản ghi `Product` thay vì xóa và tạo lại ID mới, bảo toàn tuyệt đối khóa ngoại. |
+| Sai lệch tọa độ GIS ngoài lãnh thổ Việt Nam | Thấp | Kiểm tra ràng buộc WGS84 bounding box Việt Nam: Vĩ độ $[8.5 .. 23.5]$, Kinh độ $[102.0 .. 110.0]$. |

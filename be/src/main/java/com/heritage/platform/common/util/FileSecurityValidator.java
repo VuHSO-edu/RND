@@ -19,6 +19,8 @@ public final class FileSecurityValidator {
     private static final byte[] WEBP_RIFF = new byte[]{'R', 'I', 'F', 'F'};
     private static final byte[] WEBP_WEBP = new byte[]{'W', 'E', 'B', 'P'};
     private static final byte[] GLB_MAGIC = new byte[]{'g', 'l', 'T', 'F'}; // 0x67, 0x6C, 0x54, 0x46
+    private static final byte[] MP4_FTYP = new byte[]{'f', 't', 'y', 'p'};
+    private static final byte[] WEBM_EBML = new byte[]{(byte) 0x1A, (byte) 0x45, (byte) 0xDF, (byte) 0xA3};
 
     private FileSecurityValidator() {
         // Utility class
@@ -107,6 +109,38 @@ public final class FileSecurityValidator {
             if (!isId3 && !isSync) {
                 throw new BusinessException("Tệp âm thanh MP3 không hợp lệ (Sai Magic Bytes)");
             }
+        }
+    }
+
+    /**
+     * Xác thực Magic Bytes cho tệp video (MP4, WebM, MOV)
+     */
+    public static void validateVideoMagicBytes(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BusinessException("Tệp video không được để trống");
+        }
+
+        String filename = file.getOriginalFilename();
+        String lower = filename != null ? filename.toLowerCase() : "";
+        byte[] header = readFileHeader(file, 16);
+
+        if (lower.endsWith(".mp4") || lower.endsWith(".m4v") || lower.endsWith(".mov")) {
+            // Trong chuẩn ISO Base Media File Format (MP4/MOV), 'ftyp' xuất hiện tại offset 4 (bytes 4-7)
+            if (header.length < 8 || !matchesAt(header, 4, MP4_FTYP)) {
+                byte[] moov = new byte[]{'m', 'o', 'o', 'v'};
+                byte[] wide = new byte[]{'w', 'i', 'd', 'e'};
+                boolean isMovVariant = (header.length >= 8 && (matchesAt(header, 4, moov) || matchesAt(header, 4, wide)));
+                if (!isMovVariant) {
+                    throw new BusinessException("Tệp video MP4/MOV không hợp lệ hoặc giả mạo (Thiếu ISO ftyp header)");
+                }
+            }
+        } else if (lower.endsWith(".webm") || lower.endsWith(".mkv")) {
+            // WebM bắt đầu bằng EBML Header ID: 0x1A 0x45 0xDF 0xA3
+            if (!startsWith(header, WEBM_EBML)) {
+                throw new BusinessException("Tệp video WebM không hợp lệ hoặc giả mạo (Thiếu EBML header)");
+            }
+        } else {
+            throw new BusinessException("Định dạng video không được hỗ trợ hoặc không an toàn: " + filename);
         }
     }
 

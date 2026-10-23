@@ -6,48 +6,49 @@
 
 export const VIETNAM_VILLAGE_IMAGES = {
   HOANG_THANH_THANG_LONG:
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Doan_Mon_-_Hoang_thanh_Thang_Long.jpg/1280px-Doan_Mon_-_Hoang_thanh_Thang_Long.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Doan_Mon_-_Hoang_thanh_Thang_Long.jpg/1280px-Doan_Mon_-_Hoang_thanh_Thang_Long.jpg',
   VAN_MIEU_QUOC_TU_GIAM:
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Khue_Van_Cac%2C_Temple_of_Literature%2C_Hanoi.jpg/1280px-Khue_Van_Cac%2C_Temple_of_Literature%2C_Hanoi.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Khue_Van_Cac.jpg/1280px-Khue_Van_Cac.jpg',
   CHUA_MOT_COT:
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/One_Pillar_Pagoda_Hanoi.jpg/1280px-One_Pillar_Pagoda_Hanoi.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/One_Pillar_Pagoda_Hanoi.jpg/1280px-One_Pillar_Pagoda_Hanoi.jpg',
   CAU_LONG_BIEN:
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Long_Bien_Bridge_Hanoi.jpg/1280px-Long_Bien_Bridge_Hanoi.jpg',
-  BAT_TRANG: '/images/luc-binh-men-ran-bat-trang.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Long_Bien_Bridge_Hanoi.jpg/1280px-Long_Bien_Bridge_Hanoi.jpg',
+  BAT_TRANG:
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Bat_Trang_pottery_village.jpg/1280px-Bat_Trang_pottery_village.jpg',
   VAN_PHUC:
-    'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=1200&q=80',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Van_Phuc_silk_village_Hanoi.jpg/1280px-Van_Phuc_silk_village_Hanoi.jpg',
   DONG_KY:
-    'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1200&q=80',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Woodcarving_in_Vietnam.jpg/1280px-Woodcarving_in_Vietnam.jpg',
   NGU_XA:
-    'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1200&q=80',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Bronze_incense_burner_in_Hue.jpg/1280px-Bronze_incense_burner_in_Hue.jpg',
   CHUONG_NON_LA:
-    'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Non_la_Chuong_village.jpg/1280px-Non_la_Chuong_village.jpg',
   PHU_VINH_MAY_TRE:
-    'https://images.unsplash.com/photo-1590736969955-71cc94801759?auto=format&fit=crop&w=1200&q=80',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Thai_weaving_in_Mai_Chau.jpg/1280px-Thai_weaving_in_Mai_Chau.jpg',
   HA_THAI_SON_MAI:
-    'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=1200&q=80',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Bat_Trang_pottery_village.jpg/1280px-Bat_Trang_pottery_village.jpg',
   DONG_HO_TRANH:
-    'https://images.unsplash.com/photo-1582555172866-f73bb12a2ab3?auto=format&fit=crop&w=1200&q=80',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Bau_Truc_pottery_village.jpg/1280px-Bau_Truc_pottery_village.jpg',
   KIM_BONG_MOC:
-    'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1200&q=80',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Woodcarving_in_Vietnam.jpg/1280px-Woodcarving_in_Vietnam.jpg',
   DAI_BAI_DONG:
-    'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1200&q=80',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Bronze_incense_burner_in_Hue.jpg/1280px-Bronze_incense_burner_in_Hue.jpg',
   DAI_BAI:
-    'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1200&q=80',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Bronze_incense_burner_in_Hue.jpg/1280px-Bronze_incense_burner_in_Hue.jpg',
   LANG_CHUONG:
-    'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Non_la_Chuong_village.jpg/1280px-Non_la_Chuong_village.jpg',
   COT_CO_HA_NOI:
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Doan_Mon_-_Hoang_thanh_Thang_Long.jpg/1280px-Doan_Mon_-_Hoang_thanh_Thang_Long.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_Tower_of_Hanoi.jpg/1280px-Flag_Tower_of_Hanoi.jpg',
   HO_HOAN_KIEM:
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Khue_Van_Cac%2C_Temple_of_Literature%2C_Hanoi.jpg/1280px-Khue_Van_Cac%2C_Temple_of_Literature%2C_Hanoi.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/The_Huc_Bridge_Hanoi.jpg/1280px-The_Huc_Bridge_Hanoi.jpg',
   HOA_LO:
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Doan_Mon_-_Hoang_thanh_Thang_Long.jpg/1280px-Doan_Mon_-_Hoang_thanh_Thang_Long.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Hoa_Lo_Prison_gate.jpg/1280px-Hoa_Lo_Prison_gate.jpg',
   NHA_HAT_LON:
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Khue_Van_Cac%2C_Temple_of_Literature%2C_Hanoi.jpg/1280px-Khue_Van_Cac%2C_Temple_of_Literature%2C_Hanoi.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Hanoi_Opera_House_front.jpg/1280px-Hanoi_Opera_House_front.jpg',
   CHO_DONG_XUAN:
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Long_Bien_Bridge_Hanoi.jpg/1280px-Long_Bien_Bridge_Hanoi.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Dong_Xuan_Market_Hanoi.jpg/1280px-Dong_Xuan_Market_Hanoi.jpg',
   NHA_CO_MA_MAY:
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/One_Pillar_Pagoda_Hanoi.jpg/1280px-One_Pillar_Pagoda_Hanoi.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/87_Ma_May_ancient_house_Hanoi.jpg/1280px-87_Ma_May_ancient_house_Hanoi.jpg',
 } as const;
 
 export const VIETNAM_PRODUCT_IMAGES: Record<string, string> & {
@@ -168,12 +169,13 @@ export type HeritageCraftCategory =
   | 'MAY_TRE_DAN'
   | 'NON_LA'
   | 'TRANH_DAN_GIAN'
+  | 'MONUMENT_GIS'
   | 'ARTISAN'
   | 'VILLAGE'
   | 'DEFAULT';
 
 export function getHeritageFallbackByCategory(category?: string): string {
-  if (!category) return VIETNAM_PRODUCT_IMAGES.LUC_BINH_BAT_TRANG;
+  if (!category) return '/images/heritage/fallback/heritage-category-fallbacks.svg';
   const normalized = category.toUpperCase();
   if (normalized.includes('GOM') || normalized.includes('CERAMIC') || normalized.includes('BÁT TRÀNG') || normalized.includes('CHU ĐẬU')) {
     return VIETNAM_PRODUCT_IMAGES.LUC_BINH_BAT_TRANG;
@@ -199,11 +201,14 @@ export function getHeritageFallbackByCategory(category?: string): string {
   if (normalized.includes('TRANH') || normalized.includes('PAINTING')) {
     return VIETNAM_PRODUCT_IMAGES.TRANH_DONG_HO;
   }
+  if (normalized.includes('MONUMENT') || normalized.includes('DI TÍCH') || normalized.includes('GIS') || normalized.includes('HISTORICAL')) {
+    return VIETNAM_VILLAGE_IMAGES.HOANG_THANH_THANG_LONG;
+  }
   if (normalized.includes('ARTISAN') || normalized.includes('NGHỆ NHÂN')) {
     return VIETNAM_ARTISAN_PORTRAITS.DEFAULT_ARTISAN;
   }
   if (normalized.includes('VILLAGE') || normalized.includes('LÀNG')) {
     return VIETNAM_VILLAGE_IMAGES.HOANG_THANH_THANG_LONG;
   }
-  return VIETNAM_PRODUCT_IMAGES.LUC_BINH_BAT_TRANG;
+  return '/images/heritage/fallback/heritage-category-fallbacks.svg';
 }

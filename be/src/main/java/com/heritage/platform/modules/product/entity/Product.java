@@ -8,7 +8,13 @@ import lombok.*;
 import java.math.BigDecimal;
 
 @Entity
-@Table(name = "products")
+@Table(name = "products", indexes = {
+        @Index(name = "idx_products_status_deleted", columnList = "status, is_deleted"),
+        @Index(name = "idx_products_cat_status_deleted", columnList = "category_id, status, is_deleted"),
+        @Index(name = "idx_products_sku_code", columnList = "sku_code"),
+        @Index(name = "idx_products_artisan_id", columnList = "artisan_id"),
+        @Index(name = "idx_products_village_id", columnList = "craft_village_id")
+})
 @Getter
 @Setter
 @Builder

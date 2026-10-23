@@ -296,73 +296,62 @@ public class DataInitializer implements CommandLineRunner {
         CraftVillage daiBaiPersisted = craftVillageRepository.findBySlugAndIsDeletedFalse("lang-dong-dai-bai").orElse(daiBai);
         CraftVillage nonChuongPersisted = craftVillageRepository.findBySlugAndIsDeletedFalse("lang-non-chuong").orElse(nonChuong);
 
-        if (productRepository.count() == 0) {
-            // 2. Tạo Tài khoản & Nghệ nhân
-            User artisanUser = User.builder()
-                    .email("artisan.bui@heritage.vn")
-                    .phone("0988123456")
-                    .fullName("Bùi Gia Gốm")
-                    .passwordHash(passwordEncoder.encode("Heritage@2026"))
-                    .role("ROLE_ARTISAN")
-                    .status("ACTIVE")
-                    .build();
-            userRepository.save(artisanUser);
+        // 2. Tạo hoặc Cập nhật Nghệ nhân đại diện cho từng làng nghề truyền thống
+        User userBui = upsertArtisanUser("artisan.bui@heritage.vn", "Bùi Gia Gốm", "0988123456");
+        ArtisanProfile artisanBui = upsertArtisanProfile(userBui, batTrangPersisted,
+                "Nghệ nhân Ưu tú Bát Tràng",
+                "Sinh ra trong cái nôi gốm Bát Tràng, hơn 45 năm miệt mài bên bàn xoay và lò củi, nghệ nhân Bùi Gia Gốm đã phục chế thành công dòng men rạn cổ truyền thời Lê - Mạc, kết hợp hài hòa nét bút dân gian với kỹ nghệ nung lửa bí truyền.",
+                "Gốm không chỉ là đất, gốm là hồn người Việt nương vào ngọn lửa ngàn năm.",
+                45, "Số 18 Thôn 1 Làng Cổ Bát Tràng, Gia Lâm, Hà Nội",
+                new BigDecimal("34200000.00"), new BigDecimal("9600000.00"));
 
-            ArtisanProfile artisanProfile = ArtisanProfile.builder()
-                    .user(artisanUser)
-                    .craftVillage(batTrangPersisted)
-                    .title("Nghệ nhân Ưu tú Bát Tràng")
-                    .bio("Sinh ra trong cái nôi gốm Bát Tràng, hơn 45 năm miệt mài bên bàn xoay và lò củi, nghệ nhân Bùi Gia Gốm đã phục chế thành công dòng men rạn cổ truyền thời Lê - Mạc, kết hợp hài hòa nét bút dân gian với kỹ nghệ nung lửa bí truyền.")
-                    .philosophy("Gốm không chỉ là đất, gốm là hồn người Việt nương vào ngọn lửa ngàn năm.")
-                    .experienceYears(45)
-                    .workshopAddress("Số 18 Thôn 1 Làng Cổ Bát Tràng, Gia Lâm, Hà Nội")
-                    .verificationStatus("VERIFIED")
-                    .availableBalance(new BigDecimal("34200000.00"))
-                    .escrowBalance(new BigDecimal("9600000.00"))
-                    .build();
-            artisanProfileRepository.save(artisanProfile);
+        User userChu = upsertArtisanUser("artisan.chu@heritage.vn", "Nguyễn Minh Chu", "0988223344");
+        ArtisanProfile artisanChu = upsertArtisanProfile(userChu, chuDauPersisted,
+                "Nghệ nhân Dân gian Gốm Chu Đậu",
+                "Gia đình 4 đời nối nghiệp hồi sinh gốm Chu Đậu - dòng gốm hoa lam và men tro trấu nếp cái hoa vàng thuần Việt thế kỷ XV lưu danh toàn cầu.",
+                "Men tro trấu Chu Đậu là kết tinh của hạt gạo quê hương và ngọn lửa thiêng Lục Đầu Giang.",
+                38, "Xã Thái Tân, Huyện Nam Sách, Hải Dương",
+                new BigDecimal("28500000.00"), new BigDecimal("6500000.00"));
 
-            // 3. Tạo Tác phẩm Di sản 1: Lục Bình Men Rạn Bát Tràng
-            Product product = Product.builder()
-                    .artisan(artisanProfile)
-                    .craftVillage(batTrangPersisted)
-                    .skuCode("BT-LBR-001")
-                    .name("Lục Bình Men Rạn Bát Tràng - Cá Chép Vượt Vũ Môn")
-                    .slug("luc-binh-men-ran-bat-trang-ca-chep")
-                    .categoryId(1) // Gốm sứ
-                    .description("Tác phẩm chế tác thủ công hoàn toàn trên bàn xoay truyền thống, họa tiết cá chép vẽ tay men chàm cổ và nung liên tục 36 giờ trong lò củi ở nhiệt độ 1280°C.")
-                    .materialInfo("Đất sét non Cao Lanh Bát Tràng chọn lọc, men tro trấu tự nhiên.")
-                    .dimensions("Cao 68cm x Đường kính thân 28cm")
-                    .weightGram(8500)
-                    .price(new BigDecimal("4800000.00"))
-                    .stockQuantity(1)
-                    .isUniqueArtwork(true)
-                    .imageUrl("/images/luc-binh-men-ran-bat-trang.jpg")
-                    .creationProcessVideoUrl("/videos/quy-trinh-vuot-gom-bat-trang.mp4")
-                    .status("PUBLISHED")
-                    .build();
-            productRepository.save(product);
+        User userLua = upsertArtisanUser("artisan.lua@heritage.vn", "Triệu Thị Lụa", "0988334455");
+        ArtisanProfile artisanLua = upsertArtisanProfile(userLua, vanPhucPersisted,
+                "Nghệ nhân Ưu tú Lụa Vạn Phúc",
+                "Truyền nhân dòng họ Triệu dệt lụa Vân cổ truyền, khôi phục các mẫu hoa văn cung đình triều Nguyễn thất truyền và phát triển dòng lụa tơ tằm tự nhiên.",
+                "Từng sợi tơ dệt nên gấm vóc non sông, nâng niu vẻ đẹp phụ nữ Việt.",
+                40, "Phố Lụa Vạn Phúc, Hà Đông, Hà Nội",
+                new BigDecimal("21000000.00"), new BigDecimal("4200000.00"));
 
-            // 4. Tạo Hộ chiếu Di sản Số cho sản phẩm 1
-            String rawData = artisanProfile.getId() + ":" + product.getId() + ":" + Instant.now().toEpochMilli();
-            HeritagePassport passport = HeritagePassport.builder()
-                    .product(product)
-                    .passportCode("VN-BT882194")
-                    .serialNumber("VN-BT882194")
-                    .craftingVideoUrl("/videos/quy-trinh-vuot-gom-bat-trang.mp4")
-                    .artisanStoryQuote("Mỗi nếp rạn trên thân bình là một vết nứt thời gian, được nuôi dưỡng bởi hồn đất và tâm huyết của người thợ.")
-                    .verificationHash(HashUtils.sha256(rawData))
-                    .blockchainTxHash("0x82f1b4c9e88d7120a5991823bc89a7413f9a718c03")
-                    .blockchainTokenId("78912")
-                    .smartContractAddress("0x71a2B889cFe49D1e5e78B2c56a88F932De7189cF")
-                    .scanCount(1)
-                    .status("ACTIVE")
-                    .build();
-            passportRepository.save(passport);
+        User userDong = upsertArtisanUser("artisan.dong@heritage.vn", "Nguyễn Bá Đồng", "0988445566");
+        ArtisanProfile artisanDong = upsertArtisanProfile(userDong, daiBaiPersisted,
+                "Nghệ nhân Đúc đồng Đại Bái",
+                "Kỹ nghệ đúc đồng và khảm tam khí, ngũ sắc gia truyền, chuyên phục chế đồ đồng thờ cúng và tượng đồng di tích tâm linh.",
+                "Lửa lò đồng thử lòng người thợ, tiếng búa gõ giữ gìn hồn cốt cha ông.",
+                35, "Làng nghề Đại Bái, Gia Bình, Bắc Ninh",
+                new BigDecimal("45000000.00"), new BigDecimal("12000000.00"));
 
-            // 5. Ghi log quét lần đầu tại xưởng Bát Tràng
+        User userHuong = upsertArtisanUser("artisan.huong@heritage.vn", "Tạ Thu Hương", "0988556677");
+        ArtisanProfile artisanHuong = upsertArtisanProfile(userHuong, nonChuongPersisted,
+                "Nghệ nhân Nón lá Làng Chuông",
+                "Hơn 30 năm gắn bó với nghề chuốt lá làm nón, chế tác các loại nón quai thao, nón lá 16 vành tinh xảo và truyền lửa cho thế hệ trẻ.",
+                "Chiếc nón lá che chở đời sống, chở che cả nét duyên ngàn năm của người phụ nữ Việt.",
+                32, "Làng Chuông, Phương Trung, Thanh Oai, Hà Nội",
+                new BigDecimal("15800000.00"), new BigDecimal("2500000.00"));
+
+        // 3. Tạo hoặc Cập nhật 5 Tác phẩm Di sản và Hộ chiếu số tương ứng
+        Product product1 = upsertProduct(artisanBui, batTrangPersisted,
+                "BT-LBR-001", "Lục Bình Men Rạn Bát Tràng - Cá Chép Vượt Vũ Môn", "luc-binh-men-ran-bat-trang-ca-chep",
+                1, "Tác phẩm chế tác thủ công hoàn toàn trên bàn xoay truyền thống, họa tiết cá chép vẽ tay men chàm cổ và nung liên tục 36 giờ trong lò củi ở nhiệt độ 1280°C.",
+                "Đất sét non Cao Lanh Bát Tràng chọn lọc, men tro trấu tự nhiên.", "Cao 68cm x Đường kính thân 28cm",
+                8500, new BigDecimal("4800000.00"), 1, true,
+                "/images/luc-binh-men-ran-bat-trang.jpg", "/videos/quy-trinh-vuot-gom-bat-trang.mp4");
+        HeritagePassport passport1 = upsertPassport(product1, "VN-BT882194",
+                "/videos/quy-trinh-vuot-gom-bat-trang.mp4",
+                "Mỗi nếp rạn trên thân bình là một vết nứt thời gian, được nuôi dưỡng bởi hồn đất và tâm huyết của người thợ.",
+                "0x82f1b4c9e88d7120a5991823bc89a7413f9a718c03", "78912");
+
+        if (auditLogRepository.count() == 0) {
             PassportAuditLog firstLog = PassportAuditLog.builder()
-                    .passport(passport)
+                    .passport(passport1)
                     .ipAddress("118.70.182.45")
                     .userAgent("QR Verification Terminal • Workshop Studio")
                     .latitude(20.9781)
@@ -372,140 +361,55 @@ public class DataInitializer implements CommandLineRunner {
                     .isAnomaly(false)
                     .build();
             auditLogRepository.save(firstLog);
-
-            // Tạo thêm 4 tác phẩm thủ công Việt Nam tiêu biểu từ các làng nghề khác kèm Hộ chiếu số
-            Product pChuDau = Product.builder()
-                    .artisan(artisanProfile)
-                    .craftVillage(chuDauPersisted)
-                    .skuCode("CD-BHL-002")
-                    .name("Bình Hút Lộc Men Tro Trấu Cổ Chu Đậu - Hoa Sen Phú Quý")
-                    .slug("binh-hut-loc-men-tro-trau-chu-dau")
-                    .categoryId(1) // Gốm sứ
-                    .description("Bình Tỳ Bà Hút Lộc phục dựng theo nguyên bản thế kỷ XV lưu giữ tại bảo tàng Topkapi Saray. Men tro trấu nếp cái hoa vàng ngà cổ kính kết hợp nét vẽ chàm thanh thoát.")
-                    .materialInfo("Đất sét trắng vùng Lục Đầu Giang, men tro trấu nếp cái hoa vàng tự nhiên.")
-                    .dimensions("Cao 42cm x Đường kính bụng 35cm")
-                    .weightGram(4200)
-                    .price(new BigDecimal("3650000.00"))
-                    .stockQuantity(3)
-                    .isUniqueArtwork(true)
-                    .imageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Chu_Dau_ceramics.jpg/1024px-Chu_Dau_ceramics.jpg")
-                    .creationProcessVideoUrl("/videos/quy-trinh-vuot-gom-bat-trang.mp4")
-                    .status("PUBLISHED")
-                    .build();
-            productRepository.save(pChuDau);
-            passportRepository.save(HeritagePassport.builder()
-                    .product(pChuDau)
-                    .passportCode("VN-CD202602")
-                    .serialNumber("VN-CD202602")
-                    .craftingVideoUrl("/videos/quy-trinh-vuot-gom-bat-trang.mp4")
-                    .artisanStoryQuote("Men tro trấu Chu Đậu là kết tinh của hạt gạo quê hương và ngọn lửa thiêng Lục Đầu Giang.")
-                    .verificationHash(HashUtils.sha256(artisanProfile.getId() + ":" + pChuDau.getId() + ":VN-CD202602"))
-                    .blockchainTxHash("0x91a3c8d4e11f6230b4882914cd78b6302e8b607d14")
-                    .blockchainTokenId("78913")
-                    .smartContractAddress("0x71a2B889cFe49D1e5e78B2c56a88F932De7189cF")
-                    .scanCount(2)
-                    .status("ACTIVE")
-                    .build());
-
-            Product pVanPhuc = Product.builder()
-                    .artisan(artisanProfile)
-                    .craftVillage(vanPhucPersisted)
-                    .skuCode("VP-LTT-003")
-                    .name("Khăn Lụa Vân Tơ Tằm Vạn Phúc Thêu Tay Hoa Sen Cổ")
-                    .slug("khan-lua-van-to-tam-van-phuc-hoa-sen")
-                    .categoryId(2) // Dệt lụa
-                    .description("Dệt từ 100% tơ tằm tự nhiên thượng hạng trên khung cửi cổ truyền Vạn Phúc. Hoa văn lụa Vân nổi chìm tinh xảo, mềm mát mùa hạ, ấm áp mùa đông.")
-                    .materialInfo("100% tơ tằm nguyên chất se sợi thủ công, nhuộm màu tự nhiên từ lá chàm và gỗ vang.")
-                    .dimensions("Dài 180cm x Rộng 75cm")
-                    .weightGram(220)
-                    .price(new BigDecimal("1850000.00"))
-                    .stockQuantity(5)
-                    .isUniqueArtwork(false)
-                    .imageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Van_Phuc_silk_village_Hanoi.jpg/1024px-Van_Phuc_silk_village_Hanoi.jpg")
-                    .creationProcessVideoUrl("/videos/quy-trinh-vuot-gom-bat-trang.mp4")
-                    .status("PUBLISHED")
-                    .build();
-            productRepository.save(pVanPhuc);
-            passportRepository.save(HeritagePassport.builder()
-                    .product(pVanPhuc)
-                    .passportCode("VN-VP202603")
-                    .serialNumber("VN-VP202603")
-                    .craftingVideoUrl("/videos/quy-trinh-vuot-gom-bat-trang.mp4")
-                    .artisanStoryQuote("Từng sợi tơ tằm Vạn Phúc óng ả là tiếng thoi đưa rộn rã qua suốt mười thế kỷ bên bờ sông Nhuệ.")
-                    .verificationHash(HashUtils.sha256(artisanProfile.getId() + ":" + pVanPhuc.getId() + ":VN-VP202603"))
-                    .blockchainTxHash("0x73c4d9e5f22a7341c5993025de89c7413f9c718e25")
-                    .blockchainTokenId("78914")
-                    .smartContractAddress("0x71a2B889cFe49D1e5e78B2c56a88F932De7189cF")
-                    .scanCount(3)
-                    .status("ACTIVE")
-                    .build());
-
-            Product pDaiBai = Product.builder()
-                    .artisan(artisanProfile)
-                    .craftVillage(daiBaiPersisted)
-                    .skuCode("DB-DDK-004")
-                    .name("Đỉnh Đồng Đỏ Khảm Ngũ Sắc Đại Bái - Song Long Chầu Nguyệt")
-                    .slug("dinh-dong-do-kham-ngu-sac-dai-bai")
-                    .categoryId(3) // Đồ đồng
-                    .description("Đỉnh đồng đúc liền khối thủ công bằng khuôn đất sét trấu truyền thống làng Đại Bái, khảm nổi 5 kim loại quý (vàng, bạc, đồng đỏ, đồng xanh, đồng đen).")
-                    .materialInfo("Đồng đỏ thanh khiết 99%, khảm vàng 9999 và bạc nguyên chất.")
-                    .dimensions("Cao 60cm x Rộng 38cm")
-                    .weightGram(18500)
-                    .price(new BigDecimal("16500000.00"))
-                    .stockQuantity(2)
-                    .isUniqueArtwork(true)
-                    .imageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Bronze_incense_burner_in_Hue.jpg/1024px-Bronze_incense_burner_in_Hue.jpg")
-                    .creationProcessVideoUrl("/videos/quy-trinh-vuot-gom-bat-trang.mp4")
-                    .status("PUBLISHED")
-                    .build();
-            productRepository.save(pDaiBai);
-            passportRepository.save(HeritagePassport.builder()
-                    .product(pDaiBai)
-                    .passportCode("VN-DB202604")
-                    .serialNumber("VN-DB202604")
-                    .craftingVideoUrl("/videos/quy-trinh-vuot-gom-bat-trang.mp4")
-                    .artisanStoryQuote("Tiếng búa chạm đồng Đại Bái vang vọng ngàn năm, giữ gìn sự tôn nghiêm trên ban thờ gia tiên người Việt.")
-                    .verificationHash(HashUtils.sha256(artisanProfile.getId() + ":" + pDaiBai.getId() + ":VN-DB202604"))
-                    .blockchainTxHash("0x64d5e0f6a33b8452d6004136ef90d8524a0d829f36")
-                    .blockchainTokenId("78915")
-                    .smartContractAddress("0x71a2B889cFe49D1e5e78B2c56a88F932De7189cF")
-                    .scanCount(1)
-                    .status("ACTIVE")
-                    .build());
-
-            Product pNonChuong = Product.builder()
-                    .artisan(artisanProfile)
-                    .craftVillage(nonChuongPersisted)
-                    .skuCode("NC-NLT-005")
-                    .name("Nón Lá Làng Chuông 16 Vành Khâu Tay Lót Lụa Tơ Tằm")
-                    .slug("non-la-lang-chuong-16-vanh-lot-lua")
-                    .categoryId(5) // Mây tre đan / Nón lá
-                    .description("Chiếc nón lá truyền thống làng Chuông khâu tay qua 16 vòng cạp tre vót tròn đều tăm tắp, lót trong bằng lụa tơ tằm thêu hoa sen thanh nhã.")
-                    .materialInfo("Lá cọ non trắng tự nhiên, vành tre nứa Thanh Oai, chỉ tơ tằm bền chắc.")
-                    .dimensions("Đường kính vành cái 41cm x Cao 21cm")
-                    .weightGram(280)
-                    .price(new BigDecimal("450000.00"))
-                    .stockQuantity(10)
-                    .isUniqueArtwork(false)
-                    .imageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Non_la_making_in_Hue.jpg/1024px-Non_la_making_in_Hue.jpg")
-                    .creationProcessVideoUrl("/videos/quy-trinh-vuot-gom-bat-trang.mp4")
-                    .status("PUBLISHED")
-                    .build();
-            productRepository.save(pNonChuong);
-            passportRepository.save(HeritagePassport.builder()
-                    .product(pNonChuong)
-                    .passportCode("VN-NC202605")
-                    .serialNumber("VN-NC202605")
-                    .craftingVideoUrl("/videos/quy-trinh-vuot-gom-bat-trang.mp4")
-                    .artisanStoryQuote("Mười sáu vành nón làng Chuông che nắng mưa đồng nội, giữ trọn nét duyên dáng người phụ nữ Việt Nam.")
-                    .verificationHash(HashUtils.sha256(artisanProfile.getId() + ":" + pNonChuong.getId() + ":VN-NC202605"))
-                    .blockchainTxHash("0x55e6f1a7b44c9563e7115247fa01e9635b1e930a47")
-                    .blockchainTokenId("78916")
-                    .smartContractAddress("0x71a2B889cFe49D1e5e78B2c56a88F932De7189cF")
-                    .scanCount(4)
-                    .status("ACTIVE")
-                    .build());
         }
+
+        Product product2 = upsertProduct(artisanChu, chuDauPersisted,
+                "CD-BHL-002", "Bình Hút Lộc Men Tro Trấu Cổ Chu Đậu - Hoa Sen Phú Quý", "binh-hut-loc-men-tro-trau-chu-dau",
+                1, "Bình Tỳ Bà Hút Lộc phục dựng theo nguyên bản thế kỷ XV lưu giữ tại bảo tàng Topkapi Saray. Men tro trấu nếp cái hoa vàng ngà cổ kính kết hợp nét vẽ chàm thanh thoát.",
+                "Đất sét trắng vùng Lục Đầu Giang, men tro trấu nếp cái hoa vàng tự nhiên.", "Cao 42cm x Đường kính bụng 35cm",
+                4200, new BigDecimal("3650000.00"), 3, true,
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Chu_Dau_ceramics.jpg/1024px-Chu_Dau_ceramics.jpg",
+                "/videos/quy-trinh-gom-chu-dau.mp4");
+        upsertPassport(product2, "VN-CD202602",
+                "/videos/quy-trinh-gom-chu-dau.mp4",
+                "Men tro trấu Chu Đậu là kết tinh của hạt gạo quê hương và ngọn lửa thiêng Lục Đầu Giang.",
+                "0x91a3c8d4e11f6230b4882914cd78b6302e8b607d14", "78913");
+
+        Product product3 = upsertProduct(artisanLua, vanPhucPersisted,
+                "VP-LTT-003", "Khăn Lụa Vân Tơ Tằm Vạn Phúc Thêu Tay Hoa Sen Cổ", "khan-lua-van-to-tam-van-phuc-hoa-sen",
+                2, "Dệt từ 100% tơ tằm tự nhiên thượng hạng trên khung cửi cổ truyền Vạn Phúc. Hoa văn lụa Vân nổi chìm tinh xảo, mềm mát mùa hạ, ấm áp mùa đông.",
+                "100% tơ tằm nguyên chất se sợi thủ công, nhuộm màu tự nhiên từ lá chàm và gỗ vang.", "Dài 180cm x Rộng 75cm",
+                220, new BigDecimal("1850000.00"), 5, false,
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Van_Phuc_silk_village_Hanoi.jpg/1024px-Van_Phuc_silk_village_Hanoi.jpg",
+                "/videos/quy-trinh-det-lua-van-phuc.mp4");
+        upsertPassport(product3, "VN-VP202603",
+                "/videos/quy-trinh-det-lua-van-phuc.mp4",
+                "Từng sợi tơ tằm Vạn Phúc óng ả là tiếng thoi đưa rộn rã qua suốt mười thế kỷ bên bờ sông Nhuệ.",
+                "0x73c4d9e5f22a7341c5993025de89c7413f9c718e25", "78914");
+
+        Product product4 = upsertProduct(artisanDong, daiBaiPersisted,
+                "DB-DDK-004", "Đỉnh Đồng Đỏ Khảm Ngũ Sắc Đại Bái - Song Long Chầu Nguyệt", "dinh-dong-do-kham-ngu-sac-dai-bai",
+                3, "Đỉnh đồng đúc liền khối thủ công bằng khuôn đất sét trấu truyền thống làng Đại Bái, khảm nổi 5 kim loại quý (vàng, bạc, đồng đỏ, đồng xanh, đồng đen).",
+                "Đồng đỏ thanh khiết 99%, khảm vàng 9999 và bạc nguyên chất.", "Cao 60cm x Rộng 38cm",
+                18500, new BigDecimal("16500000.00"), 2, true,
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Bronze_incense_burner_in_Hue.jpg/1024px-Bronze_incense_burner_in_Hue.jpg",
+                "/videos/quy-trinh-duc-dong-dai-bai.mp4");
+        upsertPassport(product4, "VN-DB202604",
+                "/videos/quy-trinh-duc-dong-dai-bai.mp4",
+                "Tiếng búa chạm đồng Đại Bái vang vọng ngàn năm, giữ gìn sự tôn nghiêm trên ban thờ gia tiên người Việt.",
+                "0x64d5e0f6a33b8452d6004136ef90d8524a0d829f36", "78915");
+
+        Product product5 = upsertProduct(artisanHuong, nonChuongPersisted,
+                "NC-NLT-005", "Nón Lá Làng Chuông 16 Vành Khâu Tay Lót Lụa Tơ Tằm", "non-la-lang-chuong-16-vanh-lot-lua",
+                5, "Chiếc nón lá truyền thống làng Chuông khâu tay qua 16 vòng cạp tre vót tròn đều tăm tắp, lót trong bằng lụa tơ tằm thêu hoa sen thanh nhã.",
+                "Lá cọ non trắng tự nhiên, vành tre nứa Thanh Oai, chỉ tơ tằm bền chắc.", "Đường kính vành cái 41cm x Cao 21cm",
+                280, new BigDecimal("450000.00"), 10, false,
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Non_la_Chuong_village.jpg/1280px-Non_la_Chuong_village.jpg",
+                "/videos/quy-trinh-lam-non-lang-chuong.mp4");
+        upsertPassport(product5, "VN-NC202605",
+                "/videos/quy-trinh-lam-non-lang-chuong.mp4",
+                "Mười sáu vành nón làng Chuông che nắng mưa đồng nội, giữ trọn nét duyên dáng người phụ nữ Việt Nam.",
+                "0x55e6f1a7b44c9563e7115247fa01e9635b1e930a47", "78916");
 
         ArtisanProfile defaultArtisan = artisanProfileRepository.findAll().stream().findFirst().orElse(null);
 
@@ -643,7 +547,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.7612)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Non_la_making_in_Hue.jpg/1280px-Non_la_making_in_Hue.jpg\"]")
+                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Non_la_Chuong_village.jpg/1280px-Non_la_Chuong_village.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Văn Hóa Ẩm Thực Phở Hà Nội [DS014]")
@@ -713,10 +617,25 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8194)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Khue_Van_Cac.jpg/1280px-Khue_Van_Cac.jpg\"]")
+                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Chu_Van_An_altar.jpg/1280px-Chu_Van_An_altar.jpg\"]")
                             .build()
             );
-            mapLocationRepository.saveAll(heritageLocations);
+            for (MapLocation loc : heritageLocations) {
+                MapLocation existing = mapLocationRepository.findByTitleAndIsDeletedFalse(loc.getTitle()).orElse(null);
+                if (existing == null) {
+                    mapLocationRepository.save(loc);
+                } else {
+                    existing.setImages(loc.getImages());
+                    existing.setCategory(loc.getCategory());
+                    existing.setDescription(loc.getDescription());
+                    existing.setLatitude(loc.getLatitude());
+                    existing.setLongitude(loc.getLongitude());
+                    existing.setCraftVillage(loc.getCraftVillage());
+                    existing.setApprovalStatus(loc.getApprovalStatus());
+                    existing.setReviewScope(loc.getReviewScope());
+                    mapLocationRepository.save(existing);
+                }
+            }
             log.info("[DATA_INIT] Đã khởi tạo hoàn tất 20 điểm Di sản văn hóa số Thủ đô (DS001 - DS020) trên bản đồ GIS!");
         }
 
@@ -975,5 +894,137 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         log.info("[DATA_INIT] Đã khởi tạo hoàn tất toàn bộ dữ liệu mẫu di sản, đơn hàng & cộng đồng!");
+    }
+
+    private User upsertArtisanUser(String email, String fullName, String phone) {
+        User user = userRepository.findByEmail(email)
+                .or(() -> userRepository.findByPhone(phone))
+                .orElse(null);
+        if (user == null) {
+            user = User.builder()
+                    .email(email)
+                    .phone(phone)
+                    .fullName(fullName)
+                    .passwordHash(passwordEncoder.encode("Heritage@2026"))
+                    .role("ROLE_ARTISAN")
+                    .status("ACTIVE")
+                    .avatarUrl("/images/vietnam-heritage/artisan-" + email.replace("@heritage.vn", "").replace("artisan.", "") + ".jpg")
+                    .build();
+            return userRepository.save(user);
+        }
+        user.setFullName(fullName);
+        user.setEmail(email);
+        user.setPhone(phone);
+        user.setRole("ROLE_ARTISAN");
+        user.setStatus("ACTIVE");
+        return userRepository.save(user);
+    }
+
+    private ArtisanProfile upsertArtisanProfile(User user, CraftVillage village, String title, String bio,
+                                               String philosophy, int experienceYears, String workshopAddress,
+                                               BigDecimal availableBalance, BigDecimal escrowBalance) {
+        ArtisanProfile profile = artisanProfileRepository.findByUserIdAndIsDeletedFalse(user.getId())
+                .orElse(null);
+        if (profile == null) {
+            profile = ArtisanProfile.builder()
+                    .user(user)
+                    .craftVillage(village)
+                    .title(title)
+                    .bio(bio)
+                    .philosophy(philosophy)
+                    .experienceYears(experienceYears)
+                    .workshopAddress(workshopAddress)
+                    .verificationStatus("VERIFIED")
+                    .availableBalance(availableBalance)
+                    .escrowBalance(escrowBalance)
+                    .build();
+            return artisanProfileRepository.save(profile);
+        }
+        profile.setCraftVillage(village);
+        profile.setTitle(title);
+        profile.setBio(bio);
+        profile.setPhilosophy(philosophy);
+        profile.setExperienceYears(experienceYears);
+        profile.setWorkshopAddress(workshopAddress);
+        profile.setVerificationStatus("VERIFIED");
+        return artisanProfileRepository.save(profile);
+    }
+
+    private Product upsertProduct(ArtisanProfile artisan, CraftVillage village, String skuCode, String name, String slug,
+                                  int categoryId, String description, String materialInfo, String dimensions,
+                                  int weightGram, BigDecimal price, int stockQuantity, boolean isUniqueArtwork,
+                                  String imageUrl, String videoUrl) {
+        Product p = productRepository.findBySkuCode(skuCode)
+                .or(() -> productRepository.findBySlugAndIsDeletedFalse(slug))
+                .orElse(null);
+        if (p == null) {
+            p = Product.builder()
+                    .artisan(artisan)
+                    .craftVillage(village)
+                    .skuCode(skuCode)
+                    .name(name)
+                    .slug(slug)
+                    .categoryId(categoryId)
+                    .description(description)
+                    .materialInfo(materialInfo)
+                    .dimensions(dimensions)
+                    .weightGram(weightGram)
+                    .price(price)
+                    .stockQuantity(stockQuantity)
+                    .isUniqueArtwork(isUniqueArtwork)
+                    .imageUrl(imageUrl)
+                    .creationProcessVideoUrl(videoUrl)
+                    .status("PUBLISHED")
+                    .build();
+            return productRepository.save(p);
+        }
+        p.setArtisan(artisan);
+        p.setCraftVillage(village);
+        p.setName(name);
+        p.setCategoryId(categoryId);
+        p.setDescription(description);
+        p.setMaterialInfo(materialInfo);
+        p.setDimensions(dimensions);
+        p.setWeightGram(weightGram);
+        p.setPrice(price);
+        p.setStockQuantity(stockQuantity);
+        p.setIsUniqueArtwork(isUniqueArtwork);
+        p.setImageUrl(imageUrl);
+        p.setCreationProcessVideoUrl(videoUrl);
+        p.setStatus("PUBLISHED");
+        return productRepository.save(p);
+    }
+
+    private HeritagePassport upsertPassport(Product product, String passportCode, String craftingVideoUrl, String storyQuote,
+                                            String blockchainTxHash, String blockchainTokenId) {
+        HeritagePassport passport = passportRepository.findByPassportCode(passportCode)
+                .or(() -> passportRepository.findByProductId(product.getId()))
+                .orElse(null);
+        String rawData = product.getArtisan().getId() + ":" + product.getId() + ":" + passportCode;
+        String vHash = HashUtils.sha256(rawData);
+        if (passport == null) {
+            passport = HeritagePassport.builder()
+                    .product(product)
+                    .passportCode(passportCode)
+                    .serialNumber(passportCode)
+                    .craftingVideoUrl(craftingVideoUrl)
+                    .artisanStoryQuote(storyQuote)
+                    .verificationHash(vHash)
+                    .blockchainTxHash(blockchainTxHash)
+                    .blockchainTokenId(blockchainTokenId)
+                    .smartContractAddress("0x71a2B889cFe49D1e5e78B2c56a88F932De7189cF")
+                    .scanCount(1)
+                    .status("ACTIVE")
+                    .build();
+            return passportRepository.save(passport);
+        }
+        passport.setProduct(product);
+        passport.setCraftingVideoUrl(craftingVideoUrl);
+        passport.setArtisanStoryQuote(storyQuote);
+        passport.setVerificationHash(vHash);
+        passport.setBlockchainTxHash(blockchainTxHash);
+        passport.setBlockchainTokenId(blockchainTokenId);
+        passport.setStatus("ACTIVE");
+        return passportRepository.save(passport);
     }
 }

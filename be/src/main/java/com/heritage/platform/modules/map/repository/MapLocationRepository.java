@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface MapLocationRepository extends JpaRepository<MapLocation, Long> {
@@ -23,6 +24,8 @@ public interface MapLocationRepository extends JpaRepository<MapLocation, Long> 
 
     @EntityGraph(attributePaths = {"craftVillage", "submittedBy"})
     List<MapLocation> findBySubmittedByIdAndIsDeletedFalseOrderByCreatedAtDesc(Long userId);
+
+    Optional<MapLocation> findByTitleAndIsDeletedFalse(String title);
 
     @Query(value = "SELECT * FROM map_locations WHERE is_deleted = false AND approval_status = 'APPROVED' AND (coordinates && ST_MakeEnvelope(:minLng, :minLat, :maxLng, :maxLat, 4326))", nativeQuery = true)
     List<MapLocation> findWithinBoundingBox(

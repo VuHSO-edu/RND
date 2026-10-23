@@ -33,5 +33,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @EntityGraph(attributePaths = {"artisan", "artisan.user", "craftVillage"})
     java.util.List<Product> findByCraftVillageIdAndIsDeletedFalse(Long craftVillageId);
 
+    Optional<Product> findBySkuCode(String skuCode);
+
+    Optional<Product> findBySkuCodeAndIsDeletedFalse(String skuCode);
+
     boolean existsBySlug(String slug);
 }

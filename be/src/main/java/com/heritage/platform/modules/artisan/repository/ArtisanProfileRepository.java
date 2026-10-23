@@ -24,5 +24,11 @@ public interface ArtisanProfileRepository extends JpaRepository<ArtisanProfile, 
     List<ArtisanProfile> findByCraftVillageIdAndIsDeletedFalse(Long craftVillageId);
 
     @EntityGraph(attributePaths = {"user", "craftVillage"})
+    Optional<ArtisanProfile> findByUser_Email(String email);
+
+    @EntityGraph(attributePaths = {"user", "craftVillage"})
+    Optional<ArtisanProfile> findByUser_EmailAndIsDeletedFalse(String email);
+
+    @EntityGraph(attributePaths = {"user", "craftVillage"})
     Optional<ArtisanProfile> findByActivationTokenAndIsDeletedFalse(String activationToken);
 }

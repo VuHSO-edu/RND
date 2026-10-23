@@ -13,7 +13,10 @@ import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.PrecisionModel;
 
 @Entity
-@Table(name = "map_locations")
+@Table(name = "map_locations", indexes = {
+        @Index(name = "idx_map_locations_approval", columnList = "approval_status, is_deleted"),
+        @Index(name = "idx_map_locations_village", columnList = "craft_village_id")
+})
 @Getter
 @Setter
 @Builder

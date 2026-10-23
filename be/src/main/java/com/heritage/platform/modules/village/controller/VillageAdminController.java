@@ -10,6 +10,7 @@ import com.heritage.platform.modules.village.entity.CraftVillage;
 import com.heritage.platform.modules.village.service.VillageAdminService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,6 +20,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/villages")
+@PreAuthorize("hasAnyRole('VILLAGE_ADMIN', 'SUPER_ADMIN', 'ADMIN')")
 @RequiredArgsConstructor
 public class VillageAdminController {
 

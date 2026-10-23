@@ -66,4 +66,33 @@ class FileSecurityValidatorTest {
         BusinessException ex = assertThrows(BusinessException.class, () -> FileSecurityValidator.validateGlbMagicBytes(file));
         assertTrue(ex.getMessage().contains("magic header glTF"));
     }
+
+    @Test
+    @DisplayName("Chấp nhận video MP4 có ISO ftyp header hợp lệ")
+    void shouldAcceptValidMp4Video() {
+        // Size: 0x00 0x00 0x00 0x18, ftyp, isom
+        byte[] mp4Header = new byte[]{0x00, 0x00, 0x00, 0x18, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm', 0x00, 0x00, 0x02, 0x00};
+        MockMultipartFile file = new MockMultipartFile("file", "bat_trang_pottery.mp4", "video/mp4", mp4Header);
+
+        assertDoesNotThrow(() -> FileSecurityValidator.validateVideoMagicBytes(file));
+    }
+
+    @Test
+    @DisplayName("Chặn video MP4 giả mạo không có ftyp header")
+    void shouldBlockFakeMp4Video() {
+        byte[] fakeVideo = "This is a fake mp4 text script".getBytes();
+        MockMultipartFile file = new MockMultipartFile("file", "exploit.mp4", "video/mp4", fakeVideo);
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> FileSecurityValidator.validateVideoMagicBytes(file));
+        assertTrue(ex.getMessage().contains("Thiếu ISO ftyp header"));
+    }
+
+    @Test
+    @DisplayName("Chấp nhận video WebM có EBML header hợp lệ")
+    void shouldAcceptValidWebmVideo() {
+        byte[] webmHeader = new byte[]{(byte) 0x1A, (byte) 0x45, (byte) 0xDF, (byte) 0xA3, 0x01, 0x00, 0x00};
+        MockMultipartFile file = new MockMultipartFile("file", "van_phuc_silk.webm", "video/webm", webmHeader);
+
+        assertDoesNotThrow(() -> FileSecurityValidator.validateVideoMagicBytes(file));
+    }
 }

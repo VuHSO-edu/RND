@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, useGLTF, useProgress, Html, Center, Stage } from '@react-three/drei';
 import * as THREE from 'three';
@@ -28,7 +28,7 @@ function checkWebGLSupport(): boolean {
 }
 
 /**
- * Hiển thị tiến trình tải thực tế từ Drei useProgress
+ * Thanh tiến trình tải mô hình 3D thực tế
  */
 function DreiLoadingProgress() {
   const { progress } = useProgress();
@@ -50,65 +50,68 @@ function DreiLoadingProgress() {
 }
 
 /**
- * Hàm giải phóng bộ nhớ đệm Three.js (Textures, Materials, Geometries)
- * Giúp ngăn chặn triệt để hiện tượng rò rỉ bộ nhớ VRAM khi unmount Canvas
+ * Thu dọn triệt để và an toàn toàn bộ tài nguyên Three.js (Geometries, Materials, Textures)
+ * Sử dụng Set để tránh gọi dispose nhiều lần trên cùng một tài nguyên dùng chung,
+ * triệt tiêu nguy cơ rò rỉ bộ nhớ VRAM khi chuyển trang hoặc đóng modal.
  */
 function disposeSceneHierarchy(obj: THREE.Object3D) {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  const textures = new Set<THREE.Texture>();
+
   obj.traverse((child) => {
     if ((child as THREE.Mesh).isMesh) {
       const mesh = child as THREE.Mesh;
       if (mesh.geometry) {
-        mesh.geometry.dispose();
+        geometries.add(mesh.geometry);
       }
       if (mesh.material) {
-        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        for (const mat of materials) {
-          // Dispose all texture maps
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const mat of mats) {
+          materials.add(mat);
           const matRecord = mat as unknown as Record<string, unknown>;
           for (const key of Object.keys(matRecord)) {
             const prop = matRecord[key];
             if (prop && typeof prop === 'object' && 'isTexture' in prop && (prop as THREE.Texture).isTexture) {
-              (prop as THREE.Texture).dispose();
+              textures.add(prop as THREE.Texture);
             }
           }
-          mat.dispose();
         }
       }
     }
   });
+
+  // Giải phóng toàn bộ textures trên GPU
+  textures.forEach((tex) => tex.dispose());
+  // Giải phóng toàn bộ materials
+  materials.forEach((mat) => mat.dispose());
+  // Giải phóng toàn bộ vertex geometries
+  geometries.forEach((geom) => geom.dispose());
 }
 
 /**
- * Render Model GLB và dọn dẹp triệt để tài nguyên GPU/VRAM khi unmount
- * Tối ưu hóa Texture và Shadow map để duy trì >= 30 FPS trên thiết bị di động
+ * Custom Hook tối ưu hiệu năng render & tự động dọn dẹp bộ nhớ đệm GPU khi unmount
  */
-function ModelInstance({ url }: { url: string }) {
-  const { scene } = useGLTF(url);
-
+function useThreeModelOptimizer(scene: THREE.Group, url: string, isMobile: boolean) {
   useEffect(() => {
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-
-    // Duyệt qua tất cả mesh và texture để tối ưu hóa bộ nhớ GPU
+    // 1. Tối ưu mesh properties và texture mipmaps
     scene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
-        mesh.castShadow = !isMobile; // Tắt castShadow trên mobile để giảm draw calls
+        mesh.castShadow = !isMobile;
         mesh.receiveShadow = true;
 
-        // Tối ưu hóa textures
         if (mesh.material) {
-          const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-          for (const mat of materials) {
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          for (const mat of mats) {
             const matRecord = mat as unknown as Record<string, unknown>;
             for (const key of Object.keys(matRecord)) {
               const prop = matRecord[key];
               if (prop && typeof prop === 'object' && 'isTexture' in prop && (prop as THREE.Texture).isTexture) {
                 const tex = prop as THREE.Texture;
-                // Kích hoạt Mipmaps và bộ lọc tuyến tính để chống rách hình & tối ưu nén
                 tex.generateMipmaps = true;
                 tex.minFilter = THREE.LinearMipmapLinearFilter;
                 tex.magFilter = THREE.LinearFilter;
-                // Anisotropy tối đa 4 (hoặc 2 trên mobile) để tránh tụt FPS
                 tex.anisotropy = isMobile ? 2 : 4;
                 tex.needsUpdate = true;
               }
@@ -118,19 +121,25 @@ function ModelInstance({ url }: { url: string }) {
       }
     });
 
+    // 2. Hook dọn dẹp khi unmount hoặc khi url thay đổi
     return () => {
-      // Dọn dẹp sâu toàn bộ texture, geometry, material của scene khi unmount
       disposeSceneHierarchy(scene);
-      // Xóa cache của useGLTF để giải phóng model buffer
       useGLTF.clear(url);
     };
-  }, [scene, url]);
+  }, [scene, url, isMobile]);
+}
 
+/**
+ * ModelInstance - Wrapper tải GLB với cơ chế giải phóng bộ nhớ tự động
+ */
+function ModelInstance({ url, isMobile }: { url: string; isMobile: boolean }) {
+  const { scene } = useGLTF(url);
+  useThreeModelOptimizer(scene, url, isMobile);
   return <primitive object={scene} />;
 }
 
 /**
- * Component chính Heritage3DViewer - Thiết kế tinh gọn, sạch state
+ * Component chính Heritage3DViewer - Đã tinh giản, loại bỏ state/timer thừa, bảo vệ VRAM
  */
 export const Heritage3DViewer: React.FC<Heritage3DViewerProps> = ({
   modelUrl,
@@ -138,10 +147,16 @@ export const Heritage3DViewer: React.FC<Heritage3DViewerProps> = ({
   altText = 'Tác phẩm di sản thủ công mỹ nghệ',
   autoRotate = true,
 }) => {
-  // Chỉ 1 state duy nhất kiểm tra tính tương thích WebGL
-  const [hasWebGL] = useState<boolean>(() => checkWebGLSupport());
+  // Kiểm tra hỗ trợ WebGL một lần duy nhất qua useMemo, không tạo state thừa
+  const hasWebGL = useMemo(() => checkWebGLSupport(), []);
 
-  // Fallback ảnh tĩnh 2.5D nếu không có modelUrl hoặc không hỗ trợ WebGL
+  // Xác định môi trường di động một lần theo chiều rộng màn hình
+  const isMobile = useMemo(
+    () => typeof window !== 'undefined' && window.innerWidth < 768,
+    []
+  );
+
+  // Fallback ảnh tĩnh 2.5D nếu không có modelUrl hoặc trình duyệt không hỗ trợ WebGL
   if (!hasWebGL || !modelUrl) {
     return (
       <div className={styles.fallbackContainer}>
@@ -165,8 +180,6 @@ export const Heritage3DViewer: React.FC<Heritage3DViewerProps> = ({
       </div>
     );
   }
-
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
 
   return (
     <div className={styles.container}>
@@ -204,7 +217,7 @@ export const Heritage3DViewer: React.FC<Heritage3DViewerProps> = ({
               shadows={isMobile ? false : { type: 'contact', opacity: 0.4, blur: 2 }}
             >
               <Center>
-                <ModelInstance url={modelUrl} />
+                <ModelInstance url={modelUrl} isMobile={isMobile} />
               </Center>
             </Stage>
           </Suspense>

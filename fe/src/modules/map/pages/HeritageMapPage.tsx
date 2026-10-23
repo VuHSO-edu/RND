@@ -42,7 +42,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1352,
     latitude: 20.9781,
     longitude: 105.9125,
-    coverImageUrl: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1200&q=80'
+    coverImageUrl: VIETNAM_VILLAGE_IMAGES.BAT_TRANG
   },
   {
     id: 2,
@@ -78,7 +78,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1550,
     latitude: 21.0967,
     longitude: 106.0961,
-    coverImageUrl: 'https://images.unsplash.com/photo-1582560475093-ba66accbc424?auto=format&fit=crop&w=1200&q=80'
+    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Bau_Truc_pottery_village.jpg/1280px-Bau_Truc_pottery_village.jpg'
   },
   {
     id: 5,
@@ -90,7 +90,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1380,
     latitude: 20.9715,
     longitude: 106.3524,
-    coverImageUrl: 'https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=1200&q=80'
+    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Chu_Dau_ceramics.jpg/1280px-Chu_Dau_ceramics.jpg'
   },
   {
     id: 6,
@@ -102,7 +102,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1700,
     latitude: 20.8924,
     longitude: 105.6983,
-    coverImageUrl: 'https://images.unsplash.com/photo-1590736704728-f4730bb30770?auto=format&fit=crop&w=1200&q=80'
+    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Thai_weaving_in_Mai_Chau.jpg/1280px-Thai_weaving_in_Mai_Chau.jpg'
   },
   {
     id: 7,
@@ -114,7 +114,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1650,
     latitude: 20.8872,
     longitude: 105.8521,
-    coverImageUrl: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=1200&q=80'
+    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Bat_Trang_pottery_village.jpg/1280px-Bat_Trang_pottery_village.jpg'
   },
   {
     id: 8,
@@ -126,7 +126,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1018,
     latitude: 21.0825,
     longitude: 106.1824,
-    coverImageUrl: 'https://images.unsplash.com/photo-1599707367072-cd6ada2bc375?auto=format&fit=crop&w=1200&q=80'
+    coverImageUrl: VIETNAM_VILLAGE_IMAGES.DAI_BAI
   },
   {
     id: 9,
@@ -138,7 +138,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1450,
     latitude: 20.6658,
     longitude: 105.0841,
-    coverImageUrl: 'https://images.unsplash.com/photo-1597848212624-a19eb35e2651?auto=format&fit=crop&w=1200&q=80'
+    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Thai_weaving_in_Mai_Chau.jpg/1280px-Thai_weaving_in_Mai_Chau.jpg'
   },
   {
     id: 10,
@@ -150,7 +150,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1720,
     latitude: 16.4637,
     longitude: 107.5909,
-    coverImageUrl: 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80'
+    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Non_la_making_in_Hue.jpg/1280px-Non_la_making_in_Hue.jpg'
   },
   {
     id: 11,
@@ -162,7 +162,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1150,
     latitude: 11.5173,
     longitude: 108.9567,
-    coverImageUrl: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1200&q=80'
+    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Bau_Truc_pottery_village.jpg/1280px-Bau_Truc_pottery_village.jpg'
   },
   {
     id: 12,
@@ -174,7 +174,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1860,
     latitude: 10.9024,
     longitude: 106.6978,
-    coverImageUrl: 'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=1200&q=80'
+    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Bat_Trang_pottery_village.jpg/1280px-Bat_Trang_pottery_village.jpg'
   }
 ];
 
@@ -222,7 +222,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
     latitude: 21.0368,
     longitude: 105.8398,
-    imageUrl: 'https://images.unsplash.com/photo-1599707367072-cd6ada2bc375?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: VIETNAM_VILLAGE_IMAGES.HOANG_THANH_THANG_LONG,
     status: 'ACTIVE'
   },
   {
@@ -236,7 +236,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
     latitude: 21.0293,
     longitude: 105.8361,
-    imageUrl: 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: VIETNAM_VILLAGE_IMAGES.VAN_MIEU_QUOC_TU_GIAM,
     status: 'ACTIVE'
   },
   {
@@ -250,7 +250,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số 3D, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
     latitude: 21.0358,
     longitude: 105.8335,
-    imageUrl: 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: VIETNAM_VILLAGE_IMAGES.CHUA_MOT_COT,
     status: 'ACTIVE'
   },
   {
@@ -404,7 +404,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in',
     latitude: 21.0335,
     longitude: 105.8475,
-    imageUrl: 'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Pho-Beef-Noodles-2008.jpg/1280px-Pho-Beef-Noodles-2008.jpg',
     status: 'ACTIVE'
   },
   {
@@ -418,7 +418,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in',
     latitude: 21.0345,
     longitude: 105.8488,
-    imageUrl: 'https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Bun_cha_Hanoi.jpg/1280px-Bun_cha_Hanoi.jpg',
     status: 'ACTIVE'
   },
   {
@@ -432,7 +432,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
     latitude: 21.0354,
     longitude: 105.7891,
-    imageUrl: 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Com_lang_Vong.jpg/1280px-Com_lang_Vong.jpg',
     status: 'ACTIVE'
   },
   {
@@ -446,7 +446,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số, Kể chuyện audio, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in',
     latitude: 21.0348,
     longitude: 105.8519,
-    imageUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Ca_tru_performance_in_Hanoi.jpg/1280px-Ca_tru_performance_in_Hanoi.jpg',
     status: 'ACTIVE'
   },
   {
@@ -460,7 +460,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
     latitude: 21.0317,
     longitude: 105.8532,
-    imageUrl: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Water_puppets_in_Hanoi.jpg/1280px-Water_puppets_in_Hanoi.jpg',
     status: 'ACTIVE'
   },
   {
@@ -474,7 +474,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
     latitude: 21.0458,
     longitude: 105.9528,
-    imageUrl: 'https://images.unsplash.com/photo-1533090161767-e6ffed986c88?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Phu_Dong_Temple_Hanoi.jpg/1280px-Phu_Dong_Temple_Hanoi.jpg',
     status: 'ACTIVE'
   },
   {
@@ -488,7 +488,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
     latitude: 20.9632,
     longitude: 105.8194,
-    imageUrl: 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=1200&q=80',
+    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Chu_Van_An_altar.jpg/1280px-Chu_Van_An_altar.jpg',
     status: 'ACTIVE'
   }
 ];
@@ -872,7 +872,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
         <div style="width: 290px; overflow: hidden; border-radius: 14px; font-family: Tahoma, sans-serif; background: #ffffff;">
           ${v.coverImageUrl ? `
             <div style="position: relative; width: 100%; height: 120px; overflow: hidden; background: #cbd5e1;">
-              <img src="${v.coverImageUrl}" alt="${v.name}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+              <img src="${v.coverImageUrl}" alt="${v.name}" onerror="this.onerror=null;this.src='/images/heritage/fallback/heritage-category-fallbacks.svg';" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
               <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.5) 0%, transparent 60%);"></div>
               <span style="position: absolute; bottom: 8px; left: 8px; background: rgba(139, 30, 30, 0.95); color: #ffffff; font-size: 10px; font-weight: bold; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px;">
                 Di Sản Làng Nghề
@@ -1010,7 +1010,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
         <div style="width: 290px; overflow: hidden; border-radius: 12px; font-family: Tahoma, sans-serif; background: #ffffff;">
           ${loc.imageUrl ? `
             <div style="position: relative; width: 100%; height: 120px; overflow: hidden; background: #cbd5e1;">
-              <img src="${loc.imageUrl}" alt="${loc.title}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+              <img src="${loc.imageUrl}" alt="${loc.title}" onerror="this.onerror=null;this.src='/images/heritage/fallback/heritage-category-fallbacks.svg';" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
               <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 60%);"></div>
               <span style="position: absolute; bottom: 8px; left: 8px; background: ${pinColor}; color: #ffffff; font-size: 10px; font-weight: bold; padding: 2px 8px; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.3);">
                 ${categoryLabel}
