@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { 
-  X, Heart, Sparkles, Check, DollarSign, ShieldCheck, 
+  X, Heart, Check, DollarSign, ShieldCheck, 
   Calendar, Gift, Award, CheckCircle2
 } from 'lucide-react';
 import { Button } from '../ui/Button';
@@ -75,7 +75,7 @@ export const ArtisanSponsorshipModal: React.FC<ArtisanSponsorshipModalProps> = (
             </div>
             <div>
               <h3 className="font-heading font-bold text-sm tracking-wide text-white">
-                BẢO TRỢ NGHỆ NHÂN • ARTISAN SPONSORSHIP
+                BHTT | BẢO TRỢ NGHỆ NHÂN • ARTISAN SPONSORSHIP
               </h3>
               <p className="text-[11px] text-white/70">
                 Góp phần bảo tồn nghề truyền thống cùng {artisanName}

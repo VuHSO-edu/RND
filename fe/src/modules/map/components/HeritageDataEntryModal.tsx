@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Save, AlertCircle, Sparkles, Layers, Landmark } from 'lucide-react';
+import { Save, AlertCircle, Layers, Landmark } from 'lucide-react';
 import { CraftVillage, createVillage, createProduct } from '../../../services/heritageApi';
 import { uploadImageToMinio } from '../../../services/storageApi';
 import { HeritageModal } from '../../../components/ui/HeritageModal';
@@ -158,8 +158,8 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
       maxWidth="2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-5">
-        {/* Thanh chọn Tab kiểu thẻ hiện đại năng động */}
-        <div className="flex items-center gap-2 p-1.5 bg-slate-100/80 rounded-2xl border border-slate-200 shadow-inner">
+        {/* Thanh chọn Tab kiểu Tân Di Sản Đông Dương */}
+        <div className="flex items-center gap-2 p-1.5 bg-[#F0EBE1] rounded-2xl border border-[#E5DCCB] shadow-inner">
           <button
             type="button"
             onClick={() => {
@@ -168,11 +168,11 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
             }}
             className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 ${
               mode === 'PRODUCT'
-                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20'
-                : 'text-slate-600 hover:text-blue-600 hover:bg-white/60'
+                ? 'bg-[#1A365D] text-white shadow-sm'
+                : 'text-[#1A365D] hover:bg-white/60'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Layers className="w-3.5 h-3.5 text-[#B7791F]" />
             <span>Nhập Tác Phẩm Di Sản</span>
           </button>
 
@@ -184,11 +184,11 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
             }}
             className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 ${
               mode === 'VILLAGE'
-                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20'
-                : 'text-slate-600 hover:text-blue-600 hover:bg-white/60'
+                ? 'bg-[#1A365D] text-white shadow-sm'
+                : 'text-[#1A365D] hover:bg-white/60'
             }`}
           >
-            <Landmark className="w-3.5 h-3.5" />
+            <Landmark className="w-3.5 h-3.5 text-[#B7791F]" />
             <span>Nhập Làng Nghề Mới</span>
           </button>
         </div>

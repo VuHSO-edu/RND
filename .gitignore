@@ -46,6 +46,8 @@ be/target/
 *.war
 *.ear
 *.nar
+*.md
+*.docx
 
 # Maven Wrapper binaries
 .mvn/wrapper/maven-wrapper.jar

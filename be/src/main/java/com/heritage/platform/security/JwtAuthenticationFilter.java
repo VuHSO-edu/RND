@@ -55,6 +55,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     if (artisanId != null) {
                         request.setAttribute("X-Auth-Artisan-Id", artisanId.longValue());
                     }
+                    Number tourGuideId = claims.get("tourGuideId", Number.class);
+                    if (tourGuideId != null) {
+                        request.setAttribute("X-Auth-Tour-Guide-Id", tourGuideId.longValue());
+                    }
                 } catch (Exception ignored) {}
 
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(

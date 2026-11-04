@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Camera, Upload, X, RefreshCw, AlertCircle, CheckCircle2, Image as ImageIcon, Sparkles } from 'lucide-react';
+import { Camera, Upload, X, RefreshCw, AlertCircle, CheckCircle2, Image as ImageIcon } from 'lucide-react';
 import jsQR from 'jsqr';
 import { extractPassportCode, decodeQrFromImageFile } from '../utils/qrPassportHelper';
 

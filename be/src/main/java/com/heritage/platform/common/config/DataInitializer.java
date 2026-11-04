@@ -25,6 +25,10 @@ import com.heritage.platform.modules.crowdfunding.entity.CrowdfundingCampaign;
 import com.heritage.platform.modules.crowdfunding.repository.CrowdfundingCampaignRepository;
 import com.heritage.platform.modules.map.entity.MapLocation;
 import com.heritage.platform.modules.map.repository.MapLocationRepository;
+import com.heritage.platform.modules.tourguide.entity.TourGuideProfile;
+import com.heritage.platform.modules.tourguide.entity.GroupSession;
+import com.heritage.platform.modules.tourguide.repository.TourGuideProfileRepository;
+import com.heritage.platform.modules.tourguide.repository.GroupSessionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
@@ -57,6 +61,8 @@ public class DataInitializer implements CommandLineRunner {
     private final com.heritage.platform.modules.order.service.EscrowService escrowService;
     private final com.heritage.platform.modules.artisan.repository.WalletTransactionRepository walletTransactionRepository;
     private final com.heritage.platform.modules.review.repository.ProductReviewRepository productReviewRepository;
+    private final TourGuideProfileRepository tourGuideProfileRepository;
+    private final GroupSessionRepository groupSessionRepository;
     private final PasswordEncoder passwordEncoder;
     private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
@@ -740,6 +746,51 @@ public class DataInitializer implements CommandLineRunner {
                     .build();
             userRepository.save(superAdmin);
             log.info("[DATA_INIT] Đã khởi tạo tài khoản Super Admin: superadmin@heritage.vn");
+        }
+
+        // 10.1 Tạo tài khoản mẫu Hướng dẫn viên du lịch (ROLE_TOUR_GUIDE)
+        if (userRepository.findByEmail("guide@heritage.vn").isEmpty() && userRepository.findByPhone("0945678901").isEmpty()) {
+            User guideUser = User.builder()
+                    .email("guide@heritage.vn")
+                    .phone("0945678901")
+                    .fullName("Trần Văn Hướng (HDV Quốc Tế)")
+                    .passwordHash(passwordEncoder.encode("Heritage@2026"))
+                    .role("ROLE_TOUR_GUIDE")
+                    .status("ACTIVE")
+                    .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Bat_Trang_pottery_village.jpg/1280px-Bat_Trang_pottery_village.jpg")
+                    .build();
+            guideUser = userRepository.save(guideUser);
+
+            TourGuideProfile guideProfile = TourGuideProfile.builder()
+                    .user(guideUser)
+                    .licenseNumber("VND-2026-8889")
+                    .licenseType("INTERNATIONAL")
+                    .travelAgency("Saigontourist Heritage Club")
+                    .spokenLanguages("vi,en,fr")
+                    .referralCode("HDV-TRANHUONG")
+                    .tier("GOLD")
+                    .commissionBonusRate(new BigDecimal("0.0200"))
+                    .availableBalance(new BigDecimal("5400000.00"))
+                    .totalSalesGmv(new BigDecimal("36000000.00"))
+                    .totalCommissionEarned(new BigDecimal("5400000.00"))
+                    .status("ACTIVE")
+                    .build();
+            guideProfile = tourGuideProfileRepository.save(guideProfile);
+
+            GroupSession demoSession = GroupSession.builder()
+                    .tourGuide(guideProfile)
+                    .groupCode("DOAN-HANATOUR-2026")
+                    .tourName("Đoàn Khách Quốc Tế Khám Phá Làng Gốm Bát Tràng")
+                    .visitorCount(25)
+                    .targetLanguage("en")
+                    .activeFrom(Instant.now().minusSeconds(7200))
+                    .activeTo(Instant.now().plusSeconds(172800))
+                    .qrCodeUrl("/g/DOAN-HANATOUR-2026")
+                    .status("ACTIVE")
+                    .build();
+            groupSessionRepository.save(demoSession);
+
+            log.info("[DATA_INIT] Đã khởi tạo tài khoản Hướng Dẫn Viên mẫu: guide@heritage.vn (Mã đoàn: DOAN-HANATOUR-2026)");
         }
 
         User defaultCustomer = userRepository.findByEmail("customer@heritage.vn")

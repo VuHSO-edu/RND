@@ -21,6 +21,9 @@ export const AdaptiveMobileNav: React.FC<AdaptiveMobileNavProps> = ({
     if (!isAuthenticated) {
       return { key: 'auth', label: 'Đăng Nhập', icon: User };
     }
+    if (role === 'TOUR_GUIDE' || role === 'ROLE_TOUR_GUIDE') {
+      return { key: 'guide', label: 'Bàn HDV', icon: QrCode };
+    }
     if (role === 'ARTISAN') {
       return { key: 'artisan', label: 'Xưởng Nghề', icon: Hammer };
     }

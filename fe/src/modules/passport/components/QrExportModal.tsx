@@ -8,8 +8,7 @@ import {
   QrCode, 
   FileCode, 
   ExternalLink,
-  ShieldCheck,
-  Sparkles
+  ShieldCheck
 } from 'lucide-react';
 import { HeritagePassport } from '../../../services/heritageApi';
 import { 

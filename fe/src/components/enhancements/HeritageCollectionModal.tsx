@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
-  X, Award, Sparkles, ShieldCheck, Compass, Heart, 
-  MapPin, CheckCircle2, ChevronRight, Star
+  X, Award, ShieldCheck, Compass, Heart, 
+  MapPin, CheckCircle2, ChevronRight, Star, Landmark
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 
@@ -22,7 +22,7 @@ export const HeritageCollectionModal: React.FC<HeritageCollectionModalProps> = (
 
   const badges = [
     {
-      icon: '🏺',
+      icon: Award,
       title: 'Ceramic Collector',
       subtitle: 'Nhà Sưu Tầm Gốm Sứ',
       desc: 'Đã sở hữu 3 tác phẩm gốm men rạn Bát Tràng và men ngọc Chu Đậu đạt chuẩn Hộ Chiếu Di Sản.',
@@ -30,7 +30,7 @@ export const HeritageCollectionModal: React.FC<HeritageCollectionModalProps> = (
       earnedDate: '15/08/2026'
     },
     {
-      icon: '🏘',
+      icon: Landmark,
       title: 'Village Explorer',
       subtitle: 'Nhà Thám Hiểm Làng Nghề',
       desc: 'Đã quét tem QR định vị và hoàn thành tour trải nghiệm tại 8 làng nghề truyền thống.',
@@ -38,7 +38,7 @@ export const HeritageCollectionModal: React.FC<HeritageCollectionModalProps> = (
       earnedDate: '22/07/2026'
     },
     {
-      icon: '🎨',
+      icon: Compass,
       title: 'Artisan Supporter',
       subtitle: 'Người Bảo Trợ Nghệ Nhân',
       desc: 'Đang tham gia gói bảo trợ nghề thủ công, đóng góp duy trì lò nung củi cổ truyền.',
@@ -57,14 +57,14 @@ export const HeritageCollectionModal: React.FC<HeritageCollectionModalProps> = (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
       <div className="relative w-full max-w-2xl bg-heritage-paper rounded-3xl border border-heritage-gold shadow-2xl overflow-hidden flex flex-col my-auto">
         {/* Header */}
-        <div className="bg-heritage-indigo text-white px-6 py-4 flex items-center justify-between border-b border-heritage-gold/30">
+        <div className="bg-[#1A365D] text-white px-6 h-14 flex items-center justify-between border-b border-[#B7791F]/30">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-heritage-red flex items-center justify-center text-heritage-gold shadow-inner">
+            <div className="w-8 h-8 rounded-xl bg-[#8B1E1E] flex items-center justify-center text-[#B7791F] shadow-inner">
               <Award className="w-4 h-4" />
             </div>
             <div>
               <h3 className="font-heading font-bold text-sm tracking-wide text-white">
-                BỘ SƯU TẬP DI SẢN • HERITAGE COLLECTION
+                BHTT | BỘ SƯU TẬP DI SẢN • HERITAGE COLLECTION
               </h3>
               <p className="text-[11px] text-white/70">
                 Hồ sơ quyền sở hữu và thành tích bảo tồn văn hóa của bạn
@@ -104,33 +104,38 @@ export const HeritageCollectionModal: React.FC<HeritageCollectionModalProps> = (
 
           {/* Badges Section */}
           <div className="space-y-3">
-            <h4 className="font-heading font-bold text-sm text-heritage-indigo flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-heritage-gold" />
+            <h4 className="font-heading font-bold text-sm text-[#1A365D] flex items-center gap-2">
+              <Award className="w-4 h-4 text-[#B7791F]" />
               <span>Huy Hiệu Di Sản Đã Đạt Được</span>
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {badges.map((b, idx) => (
-                <div
-                  key={idx}
-                  className="p-4 rounded-2xl bg-white border border-heritage-border shadow-xs space-y-2 hover:shadow-md transition-all group"
-                >
-                  <div className="text-3xl">{b.icon}</div>
-                  <div>
-                    <strong className="text-xs font-bold text-heritage-indigo block group-hover:text-heritage-red transition-colors">
-                      {b.title}
-                    </strong>
-                    <span className="text-[10px] text-heritage-gold font-bold block">{b.subtitle}</span>
+              {badges.map((b, idx) => {
+                const IconComponent = b.icon;
+                return (
+                  <div
+                    key={idx}
+                    className="p-4 rounded-2xl bg-white border border-[#E5DCCB] shadow-xs space-y-2 hover:shadow-md transition-all group"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-[#FBF9F5] border border-[#E5DCCB] flex items-center justify-center text-[#8B1E1E]">
+                      <IconComponent className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <strong className="text-xs font-bold text-[#1A365D] block group-hover:text-[#8B1E1E] transition-colors">
+                        {b.title}
+                      </strong>
+                      <span className="text-[10px] text-[#B7791F] font-bold block">{b.subtitle}</span>
+                    </div>
+                    <p className="text-[11px] text-[#718096] leading-relaxed">
+                      {b.desc}
+                    </p>
+                    <div className="pt-2 border-t border-[#E5DCCB] flex justify-between text-[9px] font-mono text-stone-400">
+                      <span>{b.level}</span>
+                      <span>{b.earnedDate}</span>
+                    </div>
                   </div>
-                  <p className="text-[11px] text-heritage-subtext leading-relaxed">
-                    {b.desc}
-                  </p>
-                  <div className="pt-2 border-t border-heritage-border flex justify-between text-[9px] font-mono text-stone-400">
-                    <span>{b.level}</span>
-                    <span>{b.earnedDate}</span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 

@@ -40,4 +40,11 @@ public class RegisterRequest {
     private Integer experienceYears;
     private String workshopAddress;
     private Boolean isIndependent;
+
+    // Trường hợp đăng ký Hướng dẫn viên du lịch (TOUR_GUIDE)
+    private String licenseNumber;
+    private String licenseType;
+    private String travelAgency;
+    private String spokenLanguages;
+    private String referralCode;
 }

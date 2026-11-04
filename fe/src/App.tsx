@@ -9,6 +9,8 @@ import { VillageDashboardPage } from './modules/village/pages/VillageDashboardPa
 import { SuperAdminVillagesPage } from './modules/admin/pages/SuperAdminVillagesPage';
 import { HeritageCommunityPage } from './modules/community/pages/HeritageCommunityPage';
 import { HeritageAuthPage } from './modules/auth/pages/HeritageAuthPage';
+import { TourGuideDashboard } from './modules/tour-guide/pages/TourGuideDashboard';
+import { PublicGroupLanding } from './modules/tour-guide/pages/PublicGroupLanding';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { MainLayout } from './layouts/main-layout';
 import { useAuthStore } from './stores/useAuthStore';
@@ -38,6 +40,13 @@ export const App: React.FC = () => {
           <Route path="stories" element={<HeritageCommunityPage />} />
           <Route path="stories/:slug" element={<HeritageCommunityPage />} />
           <Route path="auth" element={<HeritageAuthPage />} />
+          <Route path="g/:groupCode" element={<PublicGroupLanding />} />
+          
+          <Route path="guide/*" element={
+            <ProtectedRoute allowedRoles={['TOUR_GUIDE', 'SUPER_ADMIN']}>
+              <TourGuideDashboard />
+            </ProtectedRoute>
+          } />
           
           <Route path="artisan/*" element={
             <ProtectedRoute allowedRoles={['ARTISAN', 'SUPER_ADMIN']}>

@@ -82,10 +82,10 @@ export const ProductCatalogPage: React.FC = () => {
 
   const categoryOptions = [
     { value: 'all', label: 'Tất Cả Tác Phẩm' },
-    { value: '1', label: 'Gốm Sứ Truyền Thống' },
-    { value: '2', label: 'Lụa & Thổ Cẩm Dệt Tay' },
+    { value: '1', label: 'Gốm Sứ Bát Tràng & Chu Đậu' },
+    { value: '2', label: 'Lụa Tơ Tằm Vạn Phúc' },
     { value: '3', label: 'Mây Tre, Nón Lá & Tranh Dân Gian' },
-    { value: '4', label: 'Sơn Mài & Đúc Đồng' },
+    { value: '4', label: 'Sơn Mài & Đồ Đồng Đại Bái' },
   ];
 
   useEffect(() => {
@@ -144,23 +144,26 @@ export const ProductCatalogPage: React.FC = () => {
         onExploreOnMap={() => navigate('/heritage-map')}
       />
 
-      {/* 2. Thanh Công Cụ Tra Cứu & Bộ Lọc Chuẩn Ant Design (Đã loại bỏ khối AI Search giả lập) */}
-      <div className="bg-white rounded-2xl p-6 border border-[#E5DCCB] shadow-xs space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5DCCB] pb-4">
+      {/* 2. Thanh Công Cụ Tra Cứu & Bộ Lọc Chuẩn Ant Design */}
+      <div className="bg-white rounded-3xl p-6 md:p-8 border border-[#E8DEC8] shadow-sm space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E8DEC8] pb-5">
           <div>
-            <span className="text-xs uppercase tracking-widest text-[#8B1E1E] font-bold block">
-              Không Gian Giao Dịch Tác Phẩm Thủ Công Có Bảo Chứng
-            </span>
-            <h2 className="text-xl sm:text-2xl font-heading font-bold text-[#1A365D] mt-0.5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#8B1E1E]/10 border border-[#8B1E1E]/20 mb-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#8B1E1E]" />
+              <span className="text-xs uppercase tracking-wider text-[#8B1E1E] font-bold">
+                Không Gian Giao Dịch Tác Phẩm Thủ Công Có Bảo Chứng
+              </span>
+            </div>
+            <h2 className="text-xl sm:text-2xl font-heading font-bold text-[#1A365D]">
               Tra Cứu &amp; Lọc Tác Phẩm Theo Làng Nghề Việt Nam
             </h2>
           </div>
 
           <Button
-            variant="heritage"
+            variant="primary"
             size="sm"
             onClick={() => setIsCustomOrderOpen(true)}
-            className="self-start sm:self-auto text-xs shadow-xs gap-1.5"
+            className="self-start sm:self-auto text-xs shadow-xs gap-1.5 px-4 py-2 font-bold"
           >
             <MessageSquareText className="w-4 h-4 text-[#F3D279]" />
             <span>Đặt Chế Tác Riêng Cùng Nghệ Nhân</span>
@@ -225,9 +228,9 @@ export const ProductCatalogPage: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-[#5C5346] shrink-0">
+          <div className="flex items-center gap-3 text-xs text-[#5C5346] shrink-0 font-medium">
             <span>
-              Hiển thị <strong className="text-[#8B1E1E]">{filteredProducts.length}</strong> tác phẩm di sản
+              Hiển thị <strong className="text-[#8B1E1E] font-bold">{filteredProducts.length}</strong> tác phẩm di sản
             </span>
             {(searchInput || selectedCategory !== 'all' || selectedPriceRange !== 'all' || selectedVillageFilter !== 'all') && (
               <button
@@ -245,18 +248,18 @@ export const ProductCatalogPage: React.FC = () => {
 
       {/* 3. Lưới Tác Phẩm Thủ Công (Product Grid) */}
       {loading ? (
-        <div className="text-center py-20 bg-white rounded-2xl border border-[#E5DCCB] p-8">
+        <div className="text-center py-20 bg-white rounded-3xl border border-[#E8DEC8] p-8 shadow-sm">
           <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#8B1E1E] mx-auto"></div>
-          <p className="mt-4 text-xs text-[#5C5346]">Đang tải danh mục tác phẩm làng nghề Việt Nam...</p>
+          <p className="mt-4 text-xs text-[#5C5346] font-medium">Đang tải danh mục tác phẩm làng nghề Việt Nam...</p>
         </div>
       ) : filteredProducts.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-2xl border border-[#E5DCCB] p-8 space-y-3">
+        <div className="text-center py-16 bg-white rounded-3xl border border-[#E8DEC8] p-8 space-y-3 shadow-sm">
           <Search className="w-10 h-10 text-[#B7791F] mx-auto" />
           <h3 className="text-base font-heading font-bold text-[#1A365D]">
             Không tìm thấy tác phẩm phù hợp với điều kiện lọc
           </h3>
-          <p className="text-xs text-[#5C5346]">
-            Vui lòng thử từ khóa khác hoặc nhấn Đặt lại bộ lọc để xem toàn bộ danh mục 12 tác phẩm làng nghề tiêu biểu.
+          <p className="text-xs text-[#5C5346] font-sans">
+            Vui lòng thử từ khóa khác hoặc nhấn Đặt lại bộ lọc để xem toàn bộ danh mục tác phẩm làng nghề tiêu biểu.
           </p>
           <Button
             variant="secondary"
@@ -282,12 +285,12 @@ export const ProductCatalogPage: React.FC = () => {
             return (
               <div
                 key={product.id}
-                className="bg-white rounded-2xl border border-[#E5DCCB] overflow-hidden shadow-xs hover:shadow-md transition-all duration-300 flex flex-col group relative"
+                className="heritage-card overflow-hidden flex flex-col group relative"
               >
                 {/* Ảnh Hiện Vật */}
                 <div 
                   onClick={() => navigate(`/products/${product.slug || product.id}`)}
-                  className="relative h-60 w-full bg-stone-100 overflow-hidden cursor-pointer"
+                  className="relative h-64 w-full bg-stone-100 overflow-hidden cursor-pointer"
                 >
                   <SmartImage
                     src={product.imageUrl || VIETNAM_PRODUCT_IMAGES.TC001}
@@ -297,7 +300,7 @@ export const ProductCatalogPage: React.FC = () => {
                   />
 
                   {product.isUniqueArtwork && (
-                    <span className="absolute top-3 left-3 bg-[#8B1E1E] text-white text-[10px] font-bold px-2.5 py-1 rounded-md shadow-xs">
+                    <span className="absolute top-3 left-3 bg-[#8B1E1E] text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-xs">
                       Độc Bản (1/1)
                     </span>
                   )}
@@ -309,7 +312,7 @@ export const ProductCatalogPage: React.FC = () => {
                         e.stopPropagation();
                         toggleWishlist(product.id);
                       }}
-                      className={`p-2 rounded-lg backdrop-blur-xs transition-all shadow-xs cursor-pointer ${
+                      className={`p-2 rounded-full backdrop-blur-xs transition-all shadow-xs cursor-pointer ${
                         isLiked 
                           ? 'bg-[#8B1E1E] text-white' 
                           : 'bg-white/90 text-[#1A365D] hover:bg-white'
@@ -319,17 +322,17 @@ export const ProductCatalogPage: React.FC = () => {
                       <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-white' : ''}`} />
                     </button>
 
-                    <div className="bg-white/95 px-2.5 py-1 rounded-md text-[10px] font-bold text-[#2C7A7B] border border-[#2C7A7B]/30 flex items-center gap-1 shadow-xs">
-                      <ShieldCheck className="w-3 h-3 text-[#2C7A7B]" />
+                    <div className="bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-full text-[10px] font-bold text-[#2C7A7B] border border-[#2C7A7B]/40 flex items-center gap-1 shadow-xs" title="Hộ Chiếu Di Sản Số On-chain">
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#2C7A7B]" />
                       <span>#{product.passportCode || product.skuCode || 'VN-BT882194'}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Thông Tin Tác Phẩm */}
-                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                   <div>
-                    <span className="text-[11px] text-[#8B1E1E] uppercase tracking-wider block font-bold">
+                    <span className="text-[11px] text-[#B7791F] uppercase tracking-wider block font-bold">
                       {product.artisan?.craftVillage?.name || 'Làng Nghề Truyền Thống'}
                     </span>
                     <h3 
@@ -338,7 +341,7 @@ export const ProductCatalogPage: React.FC = () => {
                     >
                       {product.name}
                     </h3>
-                    <p className="text-xs text-[#5C5346] mt-1">
+                    <p className="text-xs text-[#5C5346] mt-1 font-sans">
                       Nghệ nhân: <strong className="text-[#1A365D]">{product.artisan?.user?.fullName || 'Nghệ Nhân Làng Nghề'}</strong>
                     </p>
                     <p className="text-xs text-[#5C5346] line-clamp-2 mt-2 leading-relaxed font-sans">
@@ -346,10 +349,10 @@ export const ProductCatalogPage: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-[#E5DCCB] flex items-center justify-between">
+                  <div className="pt-4 border-t border-[#E8DEC8] flex items-center justify-between">
                     <div>
-                      <span className="text-[10px] text-[#5C5346] block">Giá bảo chứng:</span>
-                      <span className="text-base font-bold font-sans text-[#8B1E1E]">
+                      <span className="text-[10px] text-[#5C5346] block uppercase tracking-wider font-semibold">Giá bảo chứng:</span>
+                      <span className="text-base sm:text-lg font-bold font-sans text-[#8B1E1E]">
                         {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(product.price)}
                       </span>
                     </div>
@@ -360,16 +363,16 @@ export const ProductCatalogPage: React.FC = () => {
                         size="sm"
                         onClick={() => navigate(`/products/${product.slug || product.id}`)}
                         title="Soi chi tiết tác phẩm 400%"
-                        className="text-xs"
+                        className="text-xs px-3 py-1.5 bg-white border-[#E8DEC8] text-[#1A365D]"
                       >
                         <Eye className="w-3.5 h-3.5 mr-1" />
                         Chi Tiết
                       </Button>
                       <Button
-                        variant="heritage"
+                        variant="primary"
                         size="sm"
                         onClick={() => addToCart(product)}
-                        className="gap-1.5 text-xs"
+                        className="gap-1.5 text-xs px-3.5 py-1.5 font-bold"
                       >
                         <ShoppingBag className="w-3.5 h-3.5" />
                         Đặt Mua

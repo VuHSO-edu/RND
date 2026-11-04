@@ -127,8 +127,8 @@
 }
 
 /* ==========================================================================
-   NEO-HERITAGE CORE UTILITY CLASSES
-   Đảm bảo luôn hiển thị chuẩn màu và chống lỗi trắng chữ/mất chữ khi reload
+   NEO-HERITAGE CORE UTILITY CLASSES & MODERN LUXURY DESIGN TOKENS
+   Đảm bảo luôn hiển thị chuẩn màu, tương phản cao (WCAG AAA) và thẩm mỹ di sản
    ========================================================================== */
 .bg-heritage-red {
   background-color: #8B1E1E !important;
@@ -146,10 +146,10 @@
   background-color: #C59A3F !important;
 }
 .text-heritage-indigo {
-  color: #1C2D37 !important;
+  color: #1A365D !important;
 }
 .bg-heritage-indigo {
-  background-color: #1C2D37 !important;
+  background-color: #1A365D !important;
 }
 .bg-heritage-paper {
   background-color: #FDFBF7 !important;
@@ -161,7 +161,64 @@
   border-color: #E8DEC8 !important;
 }
 .text-heritage-subtext {
-  color: #687782 !important;
+  color: #5C5346 !important;
+}
+
+/* Thẩm mỹ Kính Mờ Đương Đại Di Sản (Neo-Heritage Frosted Glass) */
+.glass-heritage {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(232, 222, 200, 0.85);
+}
+
+.glass-heritage-dark {
+  background: rgba(26, 54, 93, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(183, 121, 31, 0.4);
+}
+
+/* Triện Đỏ Bảo Chứng Di Sản (Red Lacquer Wax Seal) */
+.seal-trien {
+  position: relative;
+  border: 1.5px solid #C59A3F;
+  background-color: #8B1E1E;
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(139, 30, 30, 0.25);
+  font-family: 'Playfair Display', serif;
+}
+
+/* Viền Vàng Đồng Cổ (Antique Bronze Border Gradient) */
+.border-bronze-gradient {
+  border-image: linear-gradient(to right, #B7791F, #F3D279, #B7791F) 1;
+}
+
+/* Thẻ Card Nổi Sang Trọng Phong Cách Biên Tập (Editorial Card Elevation) */
+.heritage-card {
+  background: #FFFFFF;
+  border: 1px solid #E8DEC8;
+  border-radius: 16px;
+  box-shadow: 0 4px 18px -2px rgba(26, 54, 93, 0.05);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.heritage-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(183, 121, 31, 0.5);
+  box-shadow: 0 12px 28px -4px rgba(26, 54, 93, 0.12);
+}
+
+/* Hiệu ứng tia sáng vàng phản quang tinh tế */
+.gold-shimmer {
+  background: linear-gradient(90deg, transparent 0%, rgba(243, 210, 121, 0.25) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer 3s infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
 /* Gradient Classes Chuẩn Neo-Heritage */

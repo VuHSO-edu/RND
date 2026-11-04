@@ -8,7 +8,7 @@ export const AuthModal: React.FC = () => {
   const { isAuthModalOpen, authModalMode, setAuthModalOpen, login, register, isLoading, error } = useAuthStore();
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [role, setRole] = useState<'ROLE_CUSTOMER' | 'ROLE_ARTISAN' | 'ROLE_VILLAGE_ADMIN'>('ROLE_CUSTOMER');
+  const [role, setRole] = useState<'ROLE_CUSTOMER' | 'ROLE_ARTISAN' | 'ROLE_VILLAGE_ADMIN' | 'ROLE_TOUR_GUIDE'>('ROLE_CUSTOMER');
 
   // Form fields
   const [identifier, setIdentifier] = useState('');
@@ -16,6 +16,12 @@ export const AuthModal: React.FC = () => {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+
+  // Tour Guide fields
+  const [licenseNumber, setLicenseNumber] = useState('');
+  const [licenseType, setLicenseType] = useState<'INTERNATIONAL' | 'DOMESTIC'>('INTERNATIONAL');
+  const [travelAgency, setTravelAgency] = useState('');
+  const [spokenLanguages, setSpokenLanguages] = useState('vi,en');
 
   // Village Admin fields
   const [villageName, setVillageName] = useState('');
@@ -62,7 +68,11 @@ export const AuthModal: React.FC = () => {
         villageName: role === 'ROLE_VILLAGE_ADMIN' ? villageName.trim() : undefined,
         craftType: role === 'ROLE_VILLAGE_ADMIN' ? craftType.trim() : undefined,
         province: role === 'ROLE_VILLAGE_ADMIN' ? province.trim() : undefined,
-        addressLine: role === 'ROLE_VILLAGE_ADMIN' ? addressLine.trim() : undefined
+        addressLine: role === 'ROLE_VILLAGE_ADMIN' ? addressLine.trim() : undefined,
+        licenseNumber: role === 'ROLE_TOUR_GUIDE' ? (licenseNumber.trim() || undefined) : undefined,
+        licenseType: role === 'ROLE_TOUR_GUIDE' ? licenseType : undefined,
+        travelAgency: role === 'ROLE_TOUR_GUIDE' ? (travelAgency.trim() || undefined) : undefined,
+        spokenLanguages: role === 'ROLE_TOUR_GUIDE' ? (spokenLanguages.trim() || undefined) : undefined
       });
     }
   };
@@ -132,7 +142,7 @@ export const AuthModal: React.FC = () => {
                 <label className="block text-[13px] font-bold text-black mb-1.5">
                   Vai trò đăng ký <span className="text-red-500">*</span>
                 </label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                   <button
                     type="button"
                     onClick={() => setRole('ROLE_CUSTOMER')}
@@ -143,6 +153,17 @@ export const AuthModal: React.FC = () => {
                     }`}
                   >
                     Du Khách
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRole('ROLE_TOUR_GUIDE')}
+                    className={`py-2 px-1 text-center rounded-lg border text-xs font-bold transition-all ${
+                      role === 'ROLE_TOUR_GUIDE'
+                        ? 'border-heritage-terracotta bg-heritage-terracotta/10 text-heritage-terracotta'
+                        : 'border-gray-200 text-gray-600 hover:border-gray-400'
+                    }`}
+                  >
+                    HDV Du Lịch
                   </button>
                   <button
                     type="button"
@@ -225,6 +246,66 @@ export const AuthModal: React.FC = () => {
                   />
                 </div>
               </div>
+
+              {/* Thông tin Hướng Dẫn Viên nếu chọn HDV */}
+              {role === 'ROLE_TOUR_GUIDE' && (
+                <div className="p-3.5 bg-blue-50/70 border border-blue-200 rounded-lg space-y-3">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-blue-900">
+                    <ShieldCheck className="w-4 h-4 text-blue-700" />
+                    THÔNG TIN THẺ HƯỚNG DẪN VIÊN DU LỊCH (KÍCH HOẠT TỰ ĐỘNG)
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-bold text-black mb-1">
+                      Số Thẻ HDV <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={licenseNumber}
+                      onChange={(e) => setLicenseNumber(e.target.value.toUpperCase())}
+                      placeholder="VD: VND-2026-8889"
+                      className="w-full px-3 py-2 text-[#1677ff] border border-gray-300 rounded-lg text-sm bg-white font-mono uppercase"
+                      style={{ fontSize: '16px' }}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[12px] font-bold text-black mb-1">Loại thẻ HDV</label>
+                      <select
+                        value={licenseType}
+                        onChange={(e) => setLicenseType(e.target.value as any)}
+                        className="w-full px-3 py-2 text-[#1677ff] border border-gray-300 rounded-lg text-sm bg-white"
+                        style={{ fontSize: '16px' }}
+                      >
+                        <option value="INTERNATIONAL">Quốc Tế</option>
+                        <option value="DOMESTIC">Nội Địa</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[12px] font-bold text-black mb-1">Công ty lữ hành</label>
+                      <input
+                        type="text"
+                        value={travelAgency}
+                        onChange={(e) => setTravelAgency(e.target.value)}
+                        placeholder="VD: Saigontourist / Tự do"
+                        className="w-full px-3 py-2 text-[#1677ff] border border-gray-300 rounded-lg text-sm bg-white"
+                        style={{ fontSize: '16px' }}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[12px] font-bold text-black mb-1">Ngôn ngữ thuyết minh</label>
+                    <input
+                      type="text"
+                      value={spokenLanguages}
+                      onChange={(e) => setSpokenLanguages(e.target.value)}
+                      placeholder="vi,en,fr"
+                      className="w-full px-3 py-2 text-[#1677ff] border border-gray-300 rounded-lg text-sm bg-white"
+                      style={{ fontSize: '16px' }}
+                    />
+                  </div>
+                </div>
+              )}
 
               {/* Thông tin Làng Nghề nếu chọn Quản lý làng */}
               {role === 'ROLE_VILLAGE_ADMIN' && (

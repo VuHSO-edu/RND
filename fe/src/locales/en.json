@@ -106,5 +106,36 @@
       "addedToCart": "Artwork added to cart successfully!",
       "commissionSent": "Custom commission request submitted to the artisan!"
     }
+  },
+  "tourGuide": {
+    "dashboardTitle": "Tour Guide Operations Center",
+    "dashboardSubtitle": "Manage tour sessions, generate dynamic group QR codes, and track commissions",
+    "createSession": "CREATE NEW GROUP QR",
+    "activeSessions": "Active Tour Sessions",
+    "totalSessions": "Total Groups",
+    "totalVisitors": "Tourists Served",
+    "availableBalance": "Available Balance",
+    "pendingBalance": "Pending Commission",
+    "tier": "Guide Status Tier",
+    "referralCode": "Exclusive Referral Code",
+    "sessionModalTitle": "Create New Tour Group Session",
+    "tourName": "Tour / Group Name",
+    "tourNamePlaceholder": "e.g., Japan Inbound Group - Bat Trang Pottery Exploration",
+    "visitorCount": "Estimated Number of Visitors",
+    "targetLanguage": "Primary Language",
+    "activeHours": "QR Validity Duration (hours)",
+    "notes": "Tour Notes",
+    "notesPlaceholder": "e.g., HanaTour VIP guests interested in celadon pottery",
+    "qrTitle": "Tour Group QR Pass",
+    "copyLink": "Copy Group Link",
+    "copied": "Link copied to clipboard",
+    "downloadQr": "Download QR Pass",
+    "completeSession": "End Session",
+    "welcomeGuest": "Welcome to Vietnam Cultural Heritage",
+    "guestSubtitle": "Accompanied by your Tour Guide in exploring craft village treasures",
+    "sessionActive": "Tour session is currently active",
+    "sessionExpired": "Tour session has ended",
+    "guideLabel": "Tour Guide in Charge",
+    "exploreCraft": "EXPLORE VILLAGE TREASURES"
   }
 }

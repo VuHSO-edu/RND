@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   X, ShoppingBag, Plus, Minus, Trash2, ShieldCheck, 
-  ArrowRight, Sparkles, History 
+  ArrowRight, History 
 } from 'lucide-react';
 import { useCartStore } from '../../stores/useCartStore';
 import { Button } from '../ui/Button';

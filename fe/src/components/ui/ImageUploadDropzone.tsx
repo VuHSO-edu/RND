@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useDropzone } from 'react-dropzone';
-import { UploadCloud, Image as ImageIcon, X, CheckCircle2, Loader2, Sparkles } from 'lucide-react';
+import { UploadCloud, Image as ImageIcon, X, CheckCircle2, Loader2 } from 'lucide-react';
 import { compressImageClientSide } from '../../utils/imageCompressor';
 import { useMediaLifecycle } from '../../hooks/useMediaLifecycle';
 
@@ -97,11 +97,11 @@ export const ImageUploadDropzone: React.FC<ImageUploadDropzoneProps> = ({
   return (
     <div className="w-full space-y-2">
       {label && (
-        <div className="flex items-center justify-between text-xs font-semibold text-heritage-indigo">
+        <div className="flex items-center justify-between text-xs font-semibold text-[#1A365D]">
           <span>{label}</span>
           {fileStats && (
-            <span className="text-[11px] text-heritage-success font-medium flex items-center gap-1">
-              <Sparkles className="w-3 h-3" />
+            <span className="text-[11px] text-[#2C7A7B] font-medium flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5" />
               Đã tối ưu: {fileStats.originalSize} ➔ {fileStats.compressedSize}
             </span>
           )}
@@ -109,7 +109,7 @@ export const ImageUploadDropzone: React.FC<ImageUploadDropzoneProps> = ({
       )}
 
       {currentPreview ? (
-        <div className="relative rounded-2xl overflow-hidden border border-heritage-border bg-heritage-surface/40 p-2 group shadow-inner">
+        <div className="relative rounded-2xl overflow-hidden border border-[#E5DCCB] bg-[#FBF9F5] p-2 group shadow-sm">
           <div className="relative w-full h-48 sm:h-56 rounded-xl overflow-hidden bg-stone-900 flex items-center justify-center">
             <img
               src={currentPreview}
@@ -119,15 +119,15 @@ export const ImageUploadDropzone: React.FC<ImageUploadDropzoneProps> = ({
 
             {/* Trạng thái Uploading / Tiến độ */}
             {isUploading && (
-              <div className="absolute inset-0 bg-heritage-indigo/80 backdrop-blur-sm flex flex-col items-center justify-center text-white gap-2 p-4">
-                <Loader2 className="w-8 h-8 animate-spin text-heritage-gold" />
+              <div className="absolute inset-0 bg-[#1A365D]/85 backdrop-blur-sm flex flex-col items-center justify-center text-white gap-2 p-4">
+                <Loader2 className="w-8 h-8 animate-spin text-[#B7791F]" />
                 <span className="text-xs font-bold tracking-wide">
                   ĐANG TẢI LÊN MINIO S3 {uploadPercent !== null ? `(${uploadPercent}%)` : ''}...
                 </span>
                 {uploadPercent !== null && (
                   <div className="w-48 bg-white/20 h-1.5 rounded-full overflow-hidden mt-1">
                     <div
-                      className="bg-heritage-gold h-full transition-all duration-200"
+                      className="bg-[#B7791F] h-full transition-all duration-200"
                       style={{ width: `${uploadPercent}%` }}
                     />
                   </div>
@@ -140,7 +140,7 @@ export const ImageUploadDropzone: React.FC<ImageUploadDropzoneProps> = ({
               <button
                 type="button"
                 onClick={handleRemove}
-                className="absolute top-3 right-3 p-1.5 rounded-full bg-black/60 text-white/90 hover:text-white hover:bg-heritage-red transition-all shadow-md active:scale-95"
+                className="absolute top-3 right-3 p-1.5 rounded-full bg-[#8B1E1E] text-white hover:bg-[#6D1717] transition-all shadow-md active:scale-95"
                 title="Xóa ảnh và chọn lại"
               >
                 <X className="w-4 h-4" />
@@ -153,35 +153,35 @@ export const ImageUploadDropzone: React.FC<ImageUploadDropzoneProps> = ({
           {...getRootProps()}
           className={`relative border-2 border-dashed rounded-2xl p-7 text-center cursor-pointer transition-all duration-200 ${
             isDragActive
-              ? 'border-heritage-gold bg-heritage-gold/5 scale-[0.99]'
-              : 'border-heritage-border hover:border-heritage-red/60 bg-heritage-surface/40 hover:bg-white'
+              ? 'border-[#B7791F] bg-[#B7791F]/5 scale-[0.99]'
+              : 'border-[#E5DCCB] hover:border-[#8B1E1E] bg-[#FBF9F5] hover:bg-white'
           }`}
         >
           <input {...getInputProps()} />
 
           <div className="flex flex-col items-center justify-center gap-2.5">
-            <div className="w-13 h-13 rounded-2xl bg-heritage-surface flex items-center justify-center text-heritage-red shadow-sm border border-heritage-border">
+            <div className="w-13 h-13 rounded-2xl bg-[#F0EBE1] flex items-center justify-center text-[#1A365D] shadow-sm border border-[#E5DCCB]">
               {compressing ? (
-                <Loader2 className="w-6 h-6 animate-spin text-heritage-red" />
+                <Loader2 className="w-6 h-6 animate-spin text-[#8B1E1E]" />
               ) : (
-                <UploadCloud className="w-6 h-6" />
+                <UploadCloud className="w-7 h-7 text-[#1A365D]" />
               )}
             </div>
 
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-heritage-indigo">
+              <p className="text-sm font-semibold text-[#1A365D]">
                 {compressing ? (
                   'Đang xử lý nén ảnh tối ưu...'
                 ) : (
                   <>
                     {helperText.split('bấm để chọn tệp')[0]}
-                    <span className="text-heritage-red underline underline-offset-2 hover:text-heritage-hoverRed">
+                    <span className="text-[#8B1E1E] underline underline-offset-2 hover:text-[#6D1717]">
                       bấm để chọn tệp
                     </span>
                   </>
                 )}
               </p>
-              <p className="text-xs text-heritage-subtext">
+              <p className="text-xs text-[#718096]">
                 Hỗ trợ định dạng JPG, PNG, WEBP tối đa 10MB • Tự động nén tối ưu băng thông
               </p>
             </div>

@@ -29,6 +29,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final CraftVillageRepository craftVillageRepository;
     private final ArtisanProfileRepository artisanProfileRepository;
+    private final com.heritage.platform.modules.tourguide.repository.TourGuideProfileRepository tourGuideProfileRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
 
@@ -140,7 +141,47 @@ public class AuthService {
             }
         }
 
-        String token = jwtTokenProvider.generateToken(savedUser.getId(), savedUser.getEmail(), savedUser.getRole(), villageId, artisanId);
+        Long tourGuideId = null;
+        String tourGuideTier = null;
+        String referralCode = null;
+
+        // Nếu là Hướng dẫn viên du lịch: Tự động khởi tạo hồ sơ HDV (kích hoạt ngay Hạng BRONZE)
+        if ("ROLE_TOUR_GUIDE".equalsIgnoreCase(targetRole)) {
+            String licenseNum = request.getLicenseNumber() != null && !request.getLicenseNumber().isBlank()
+                    ? request.getLicenseNumber().trim()
+                    : "HDV-" + System.currentTimeMillis();
+
+            if (tourGuideProfileRepository.existsByLicenseNumberAndIsDeletedFalse(licenseNum)) {
+                licenseNum = licenseNum + "-" + (System.currentTimeMillis() % 1000);
+            }
+
+            String ref = request.getReferralCode() != null && !request.getReferralCode().isBlank()
+                    ? request.getReferralCode().trim().toUpperCase(Locale.ROOT)
+                    : "HDV-" + toSlug(savedUser.getFullName()).replace("-", "").toUpperCase(Locale.ROOT);
+            if (ref.length() > 10) ref = ref.substring(0, 10);
+            if (tourGuideProfileRepository.existsByReferralCodeAndIsDeletedFalse(ref)) {
+                ref = ref + "-" + (System.currentTimeMillis() % 10000);
+            }
+
+            com.heritage.platform.modules.tourguide.entity.TourGuideProfile tgProfile = com.heritage.platform.modules.tourguide.entity.TourGuideProfile.builder()
+                    .user(savedUser)
+                    .licenseNumber(licenseNum)
+                    .licenseType(request.getLicenseType() != null ? request.getLicenseType().trim().toUpperCase(Locale.ROOT) : "DOMESTIC")
+                    .travelAgency(request.getTravelAgency() != null ? request.getTravelAgency().trim() : null)
+                    .spokenLanguages(request.getSpokenLanguages() != null ? request.getSpokenLanguages().trim() : "vi,en")
+                    .referralCode(ref)
+                    .tier("BRONZE")
+                    .status("ACTIVE")
+                    .build();
+
+            com.heritage.platform.modules.tourguide.entity.TourGuideProfile savedTg = tourGuideProfileRepository.save(tgProfile);
+            tourGuideId = savedTg.getId();
+            tourGuideTier = savedTg.getTier();
+            referralCode = savedTg.getReferralCode();
+            log.info("[AUTH] Đăng ký HDV thành công: id={}, ref={}", tourGuideId, referralCode);
+        }
+
+        String token = jwtTokenProvider.generateToken(savedUser.getId(), savedUser.getEmail(), savedUser.getRole(), villageId, artisanId, tourGuideId);
 
         return AuthResponse.builder()
                 .token(token)
@@ -157,6 +198,9 @@ public class AuthService {
                 .artisanId(artisanId)
                 .artisanTitle(artisanTitle)
                 .verificationStatus(verificationStatus)
+                .tourGuideId(tourGuideId)
+                .tourGuideTier(tourGuideTier)
+                .referralCode(referralCode)
                 .build();
     }
 
@@ -182,6 +226,10 @@ public class AuthService {
         String artisanTitle = null;
         String verificationStatus = null;
 
+        Long tourGuideId = null;
+        String tourGuideTier = null;
+        String referralCode = null;
+
         if ("ROLE_VILLAGE_ADMIN".equalsIgnoreCase(user.getRole())) {
             var villageOpt = craftVillageRepository.findByVillageAdminIdAndIsDeletedFalse(user.getId());
             if (villageOpt.isPresent()) {
@@ -202,9 +250,17 @@ public class AuthService {
                     villageName = ap.getCraftVillage().getName();
                 }
             }
+        } else if ("ROLE_TOUR_GUIDE".equalsIgnoreCase(user.getRole())) {
+            var guideOpt = tourGuideProfileRepository.findByUserIdAndIsDeletedFalse(user.getId());
+            if (guideOpt.isPresent()) {
+                var gp = guideOpt.get();
+                tourGuideId = gp.getId();
+                tourGuideTier = gp.getTier();
+                referralCode = gp.getReferralCode();
+            }
         }
 
-        String token = jwtTokenProvider.generateToken(user.getId(), user.getEmail(), user.getRole(), villageId, artisanId);
+        String token = jwtTokenProvider.generateToken(user.getId(), user.getEmail(), user.getRole(), villageId, artisanId, tourGuideId);
 
         return AuthResponse.builder()
                 .token(token)
@@ -221,6 +277,9 @@ public class AuthService {
                 .artisanId(artisanId)
                 .artisanTitle(artisanTitle)
                 .verificationStatus(verificationStatus)
+                .tourGuideId(tourGuideId)
+                .tourGuideTier(tourGuideTier)
+                .referralCode(referralCode)
                 .build();
     }
 
@@ -247,6 +306,10 @@ public class AuthService {
         String artisanTitle = null;
         String verificationStatus = null;
 
+        Long tourGuideId = null;
+        String tourGuideTier = null;
+        String referralCode = null;
+
         if ("ROLE_VILLAGE_ADMIN".equalsIgnoreCase(user.getRole())) {
             var villageOpt = craftVillageRepository.findByVillageAdminIdAndIsDeletedFalse(user.getId());
             if (villageOpt.isPresent()) {
@@ -267,9 +330,17 @@ public class AuthService {
                     villageName = ap.getCraftVillage().getName();
                 }
             }
+        } else if ("ROLE_TOUR_GUIDE".equalsIgnoreCase(user.getRole())) {
+            var guideOpt = tourGuideProfileRepository.findByUserIdAndIsDeletedFalse(user.getId());
+            if (guideOpt.isPresent()) {
+                var gp = guideOpt.get();
+                tourGuideId = gp.getId();
+                tourGuideTier = gp.getTier();
+                referralCode = gp.getReferralCode();
+            }
         }
 
-        String token = jwtTokenProvider.generateToken(user.getId(), user.getEmail(), user.getRole(), villageId, artisanId);
+        String token = jwtTokenProvider.generateToken(user.getId(), user.getEmail(), user.getRole(), villageId, artisanId, tourGuideId);
 
         return AuthResponse.builder()
                 .token(token)
@@ -286,6 +357,9 @@ public class AuthService {
                 .artisanId(artisanId)
                 .artisanTitle(artisanTitle)
                 .verificationStatus(verificationStatus)
+                .tourGuideId(tourGuideId)
+                .tourGuideTier(tourGuideTier)
+                .referralCode(referralCode)
                 .build();
     }
 

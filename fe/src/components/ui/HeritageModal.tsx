@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Sparkles, Save } from 'lucide-react';
+import { X, Landmark, Save } from 'lucide-react';
 
 export interface HeritageModalProps {
   isOpen: boolean;
@@ -14,7 +14,7 @@ export interface HeritageModalProps {
   saveLabel?: string;
   cancelLabel?: string;
   saveLoading?: boolean;
-  headerGradient?: string;
+  headerBackground?: string;
   children: React.ReactNode;
 }
 
@@ -30,7 +30,7 @@ export const HeritageModal: React.FC<HeritageModalProps> = ({
   saveLabel = 'LƯU DỮ LIỆU',
   cancelLabel = 'THOÁT',
   saveLoading = false,
-  headerGradient,
+  headerBackground,
   children
 }) => {
   // Lắng nghe phím Esc để đóng modal
@@ -65,13 +65,13 @@ export const HeritageModal: React.FC<HeritageModalProps> = ({
     '4xl': 'max-w-4xl'
   };
 
-  const defaultGradient = headerGradient || 'bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600';
+  const defaultBg = headerBackground || 'bg-[#1A365D]';
 
   return (
     <AnimatePresence>
       {isOpen && (
         <div 
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-md overflow-y-auto"
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
           role="dialog"
           aria-modal="true"
         >
@@ -84,26 +84,26 @@ export const HeritageModal: React.FC<HeritageModalProps> = ({
             className="fixed inset-0"
           />
 
-          {/* Modal Container Trẻ Trung, Hiện Đại, Bo Góc 3xl */}
+          {/* Modal Container Tân Di Sản Bo Góc 16px (rounded-2xl) */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 16 }}
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94, y: 16 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className={`relative w-full ${maxWidthClasses[maxWidth]} bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden z-10 my-6`}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className={`relative w-full ${maxWidthClasses[maxWidth]} bg-white rounded-2xl shadow-xl border border-[#E5DCCB] overflow-hidden z-10 my-6`}
           >
-            {/* Header 56px Chuẩn BHTT Hiện Đại Năng Động */}
-            <div className={`min-h-[56px] px-6 py-3.5 ${defaultGradient} text-white flex items-center justify-between shrink-0 shadow-sm border-b border-white/10`}>
+            {/* Header 56px Chuẩn BHTT - Men Lam & Viền Vàng Đồng Cổ */}
+            <div className={`h-14 min-h-[56px] px-6 ${defaultBg} text-white flex items-center justify-between shrink-0 border-b border-[#B7791F]/40`}>
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center shrink-0 shadow-inner">
-                  <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />
+                <div className="w-8 h-8 rounded-lg bg-white/10 border border-[#B7791F]/50 flex items-center justify-center shrink-0">
+                  <Landmark className="w-4 h-4 text-[#F3D279]" />
                 </div>
                 <div>
-                  <h3 className="font-heading text-sm sm:text-base font-bold tracking-wide text-white drop-shadow-xs flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/20 uppercase tracking-widest text-amber-300">
+                  <h3 className="font-heading text-sm sm:text-base font-bold tracking-wide text-white flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#B7791F]/20 border border-[#B7791F]/40 uppercase tracking-widest text-[#F3D279]">
                       BHTT
                     </span>
-                    <span className="text-white/40">•</span>
+                    <span className="text-white/40">|</span>
                     <span>{title}</span>
                   </h3>
                   {subtitle && (
@@ -117,25 +117,25 @@ export const HeritageModal: React.FC<HeritageModalProps> = ({
               <button
                 type="button"
                 onClick={handleRequestClose}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/90 hover:text-white transition-all active:scale-95"
+                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/90 hover:text-white transition-all active:scale-95 cursor-pointer"
                 title="Đóng hộp thoại (Esc)"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Nội dung Form cuộn mềm mại với nền tinh gọn */}
-            <div className="p-6 max-h-[75vh] overflow-y-auto text-slate-800 bg-white">
+            {/* Nội dung Form cuộn với nền Giấy Dó dịu mắt */}
+            <div className="p-6 max-h-[75vh] overflow-y-auto text-[#1F2937] bg-[#FBF9F5]/50">
               {children}
             </div>
 
-            {/* Footer nút hành động năng động */}
+            {/* Footer nút hành động chuẩn 2 nút: LƯU DỮ LIỆU & THOÁT */}
             {showFooter && (
-              <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-3">
+              <div className="px-6 py-3.5 bg-white border-t border-[#E5DCCB] flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={handleRequestClose}
-                  className="px-5 py-2.5 rounded-xl border border-slate-200 text-[13px] font-bold text-slate-600 bg-white hover:bg-slate-100 hover:text-slate-900 transition-all active:scale-95"
+                  className="px-5 py-2.5 rounded-lg border border-[#E5DCCB] text-[13px] font-bold text-[#1F2937] bg-white hover:bg-[#F5EFE6] transition-all cursor-pointer"
                 >
                   {cancelLabel}
                 </button>
@@ -143,9 +143,9 @@ export const HeritageModal: React.FC<HeritageModalProps> = ({
                   type="button"
                   onClick={onSave}
                   disabled={saveLoading}
-                  className="px-7 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-[13px] font-bold flex items-center gap-2 shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all disabled:opacity-50"
+                  className="px-7 py-2.5 rounded-lg bg-[#8B1E1E] hover:bg-[#A32424] text-white text-[13px] font-bold flex items-center gap-2 shadow-xs transition-all disabled:opacity-50 cursor-pointer"
                 >
-                  <Save className="w-4 h-4 text-amber-300" />
+                  <Save className="w-4 h-4 text-[#F3D279]" />
                   {saveLoading ? 'ĐANG LƯU...' : saveLabel}
                 </button>
               </div>

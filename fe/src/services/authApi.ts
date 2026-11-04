@@ -5,7 +5,7 @@ export interface RegisterPayload {
   phone?: string;
   password: string;
   fullName: string;
-  role: 'ROLE_CUSTOMER' | 'ROLE_ARTISAN' | 'ROLE_VILLAGE_ADMIN' | 'ROLE_SUPER_ADMIN';
+  role: 'ROLE_CUSTOMER' | 'ROLE_ARTISAN' | 'ROLE_VILLAGE_ADMIN' | 'ROLE_SUPER_ADMIN' | 'ROLE_TOUR_GUIDE';
   villageName?: string;
   craftType?: string;
   region?: string;
@@ -21,6 +21,13 @@ export interface RegisterPayload {
   experienceYears?: number;
   workshopAddress?: string;
   isIndependent?: boolean;
+
+  // Tour Guide fields
+  licenseNumber?: string;
+  licenseType?: string;
+  travelAgency?: string;
+  spokenLanguages?: string;
+  referralCode?: string;
 }
 
 export interface LoginPayload {
@@ -43,6 +50,11 @@ export interface AuthUserData {
   artisanId?: number;
   artisanTitle?: string;
   verificationStatus?: string;
+
+  // Tour Guide info
+  tourGuideId?: number;
+  tourGuideTier?: string;
+  referralCode?: string;
 }
 
 export const authApi = {

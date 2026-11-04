@@ -106,5 +106,36 @@
       "addedToCart": "Đã thêm tác phẩm vào giỏ hàng thành công!",
       "commissionSent": "Đã gửi yêu cầu chế tác riêng tới Nghệ nhân thành công!"
     }
+  },
+  "tourGuide": {
+    "dashboardTitle": "Trung Tâm Điều Hành Hướng Dẫn Viên",
+    "dashboardSubtitle": "Quản lý phiên dẫn đoàn, xuất thẻ QR động và gắn định danh hoa hồng",
+    "createSession": "TẠO MÃ ĐOÀN MỚI",
+    "activeSessions": "Đoàn đang hoạt động",
+    "totalSessions": "Tổng số đoàn",
+    "totalVisitors": "Du khách đã phục vụ",
+    "availableBalance": "Số dư khả dụng",
+    "pendingBalance": "Hoa hồng chờ giải ngân",
+    "tier": "Hạng Hướng dẫn viên",
+    "referralCode": "Mã giới thiệu độc quyền",
+    "sessionModalTitle": "Khởi Tạo Phiên Dẫn Đoàn Mới",
+    "tourName": "Tên đoàn / Chuyến tham quan",
+    "tourNamePlaceholder": "Ví dụ: Đoàn khách Hàn Quốc khám phá Làng gốm Bát Tràng",
+    "visitorCount": "Số lượng du khách ước tính",
+    "targetLanguage": "Ngôn ngữ thuyết minh chính",
+    "activeHours": "Thời gian hiệu lực của mã QR (giờ)",
+    "notes": "Ghi chú chuyến đi",
+    "notesPlaceholder": "Ví dụ: Đoàn HanaTour, khách VIP yêu thích gốm men lam",
+    "qrTitle": "Thẻ QR Phiên Đoàn",
+    "copyLink": "Sao chép liên kết đoàn",
+    "copied": "Đã sao chép liên kết vào bộ nhớ tạm",
+    "downloadQr": "Tải ảnh thẻ QR",
+    "completeSession": "Kết thúc đoàn",
+    "welcomeGuest": "Chào Mừng Quý Khách Đến Với Di Sản Việt Nam",
+    "guestSubtitle": "Đồng hành cùng Hướng dẫn viên trong hành trình khám phá tinh hoa làng nghề",
+    "sessionActive": "Phiên đoàn đang hoạt động",
+    "sessionExpired": "Phiên đoàn đã kết thúc",
+    "guideLabel": "Hướng dẫn viên phụ trách",
+    "exploreCraft": "KHÁM PHÁ BẢO VẬT LÀNG NGHỀ"
   }
 }

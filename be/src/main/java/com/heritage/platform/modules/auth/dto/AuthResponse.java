@@ -27,4 +27,9 @@ public class AuthResponse {
     private Long artisanId;
     private String artisanTitle;
     private String verificationStatus;
+
+    // Thông tin Hướng dẫn viên du lịch
+    private Long tourGuideId;
+    private String tourGuideTier;
+    private String referralCode;
 }

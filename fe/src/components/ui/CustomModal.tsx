@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { X, Sparkles } from 'lucide-react';
+import { X, Landmark } from 'lucide-react';
 
 interface CustomModalProps {
   isOpen: boolean;
@@ -41,32 +41,35 @@ export const CustomModal: React.FC<CustomModalProps> = ({
 
   return (
     // Z-Index nâng lên 9999 để không bao giờ bị Leaflet Map hoặc floating overlay đè lên
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#1C2D37]/65 backdrop-blur-sm p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
       <div 
-        className="w-full max-w-2xl bg-heritage-paper shadow-heritage-modal border border-heritage-border overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200"
-        style={{ borderRadius: '12px' }}
+        className="w-full max-w-2xl bg-white shadow-xl border border-[#E5DCCB] rounded-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150"
       >
-        {/* Header chiều cao cố định 56px với tông màu Đỏ son / Chu sa trầm sang trọng */}
+        {/* Header chiều cao cố định 56px với tông màu Xanh Men Lam & Viền Vàng Đồng Cổ */}
         <div 
-          className="h-[56px] px-6 bg-gradient-to-r from-heritage-red to-[#6E1414] text-white flex items-center justify-between shrink-0 shadow-sm"
+          className="h-14 min-h-[56px] px-6 bg-[#1A365D] text-white flex items-center justify-between shrink-0 border-b border-[#B7791F]/40"
         >
           <div className="flex items-center gap-2.5">
-            <Sparkles className="w-4 h-4 text-heritage-gold" />
-            <h3 className="text-sm font-heading font-bold text-white tracking-wide uppercase">
-              {title}
+            <div className="w-7 h-7 rounded-lg bg-white/10 border border-[#B7791F]/50 flex items-center justify-center">
+              <Landmark className="w-4 h-4 text-[#F3D279]" />
+            </div>
+            <h3 className="text-sm font-heading font-bold text-white tracking-wide uppercase flex items-center gap-2">
+              <span className="text-[#F3D279]">BHTT</span>
+              <span className="text-white/40">|</span>
+              <span>{title}</span>
             </h3>
           </div>
           <button
             onClick={handleRequestClose}
-            className="p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+            className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             title="Đóng hộp thoại (Esc)"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Modal Body */}
-        <div className="p-6 overflow-y-auto max-h-[75vh] bg-heritage-surface/40 text-heritage-indigo">
+        {/* Modal Body nền Giấy Dó nhẹ nhàng */}
+        <div className="p-6 overflow-y-auto max-h-[75vh] bg-[#FBF9F5]/40 text-[#1F2937]">
           {children}
         </div>
       </div>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { 
-  Building2, MapPin, Users, History, Award, Sparkles, 
+  Building2, MapPin, Users, History, Award, 
   ExternalLink, Compass, ShieldCheck, ChevronDown
 } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
@@ -47,9 +47,9 @@ export const DigitalStorefrontHeader: React.FC<DigitalStorefrontHeaderProps> = (
         {/* Top Village Selector Dropdown */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-            <span className="text-xs uppercase tracking-widest text-heritage-gold font-bold font-mono">
-              DIGITAL VILLAGE STOREFRONT • GIAN HÀNG DI SẢN LÀNG NGHỀ
+            <span className="w-2.5 h-2.5 rounded-full bg-[#2C7A7B]" />
+            <span className="text-xs uppercase tracking-widest text-[#B7791F] font-bold font-mono">
+              BHTT | DIGITAL VILLAGE STOREFRONT • GIAN HÀNG DI SẢN LÀNG NGHỀ
             </span>
           </div>
 

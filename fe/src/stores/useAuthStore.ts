@@ -180,7 +180,9 @@ export const useAuthStore = create<AuthState>()(
 
     switchDevRole: (role: string) => {
       set((state) => {
-        const roleProfiles: Record<string, { fullName: string; villageName: string; villageId: number; artisanId?: number }> = {
+        const roleProfiles: Record<string, { fullName: string; villageName: string; villageId: number; artisanId?: number; tourGuideId?: number; referralCode?: string }> = {
+          TOUR_GUIDE: { fullName: 'Trần Văn Hướng (HDV Quốc Tế)', villageName: 'Việt Nam', villageId: 1, tourGuideId: 1, referralCode: 'HDV-TRANHUONG' },
+          ROLE_TOUR_GUIDE: { fullName: 'Trần Văn Hướng (HDV Quốc Tế)', villageName: 'Việt Nam', villageId: 1, tourGuideId: 1, referralCode: 'HDV-TRANHUONG' },
           ARTISAN: { fullName: 'Nghệ Nhân Ưu Tú Trần Độ', villageName: 'Làng Gốm Bát Tràng', villageId: 1, artisanId: 1 },
           VILLAGE_ADMIN: { fullName: 'Nguyễn Văn Hùng (Trưởng Ban Quản Lý)', villageName: 'Làng Gốm Bát Tràng', villageId: 1 },
           SUPER_ADMIN: { fullName: 'Cục Di Sản Văn Hóa Quốc Gia', villageName: 'Toàn Quốc', villageId: 0 },
@@ -192,7 +194,7 @@ export const useAuthStore = create<AuthState>()(
         state.user = {
           token: 'dev-token',
           tokenType: 'Bearer',
-          userId: role === 'ARTISAN' ? 1 : role === 'VILLAGE_ADMIN' ? 2 : role === 'SUPER_ADMIN' ? 99 : 3,
+          userId: (role === 'TOUR_GUIDE' || role === 'ROLE_TOUR_GUIDE') ? 88 : role === 'ARTISAN' ? 1 : role === 'VILLAGE_ADMIN' ? 2 : role === 'SUPER_ADMIN' ? 99 : 3,
           email: `${role.toLowerCase()}@heritage.vn`,
           phone: '0912345678',
           fullName: profile.fullName,
@@ -200,7 +202,9 @@ export const useAuthStore = create<AuthState>()(
           status: 'ACTIVE',
           villageId: profile.villageId,
           villageName: profile.villageName,
-          artisanId: profile.artisanId
+          artisanId: profile.artisanId,
+          tourGuideId: profile.tourGuideId,
+          referralCode: profile.referralCode
         };
         state.token = 'dev-token';
         state.isAuthenticated = true;

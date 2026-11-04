@@ -55,6 +55,7 @@ public class SecurityConfig {
                                 "/api/v1/crowdfunding/**",
                                 "/api/v1/orders/**",
                                 "/api/v1/escrow/**",
+                                "/api/v1/public/group-sessions/**",
                                 "/h2-console/**",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**"
@@ -66,6 +67,7 @@ public class SecurityConfig {
                         ).hasAnyRole("ARTISAN", "VILLAGE_ADMIN", "SUPER_ADMIN", "ADMIN")
                         .requestMatchers("/api/v1/villages/**").hasAnyRole("VILLAGE_ADMIN", "SUPER_ADMIN", "ADMIN")
                         .requestMatchers("/api/v1/artisan/**", "/api/v1/artisans/**").hasAnyRole("ARTISAN", "VILLAGE_ADMIN", "SUPER_ADMIN", "ADMIN")
+                        .requestMatchers("/api/v1/guide/**").hasAnyRole("TOUR_GUIDE", "SUPER_ADMIN", "ADMIN")
                         .requestMatchers("/api/v1/tours/verify-ticket").hasAnyRole("VILLAGE_ADMIN", "ARTISAN", "SUPER_ADMIN", "ADMIN")
                         .anyRequest().permitAll()
                 )

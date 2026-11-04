@@ -1,9 +1,9 @@
 import React, { useState, useRef } from 'react';
 import { 
   ShieldCheck, AlertTriangle, QrCode, Award, Share2, 
-  ExternalLink, Sparkles, X, ChevronRight, ChevronLeft, 
+  ExternalLink, X, ChevronRight, ChevronLeft, 
   Volume2, VolumeX, CheckCircle2, Box, Calendar, MapPin,
-  Fingerprint, FileCheck, Eye, Layers, Clock, Lock
+  Fingerprint, FileCheck, Eye, Layers, Clock, Lock, Landmark
 } from 'lucide-react';
 import { HeritagePassport } from '../../services/heritageApi';
 import { Button } from '../ui/Button';
@@ -60,17 +60,17 @@ export const DigitalPassport3DModal: React.FC<DigitalPassport3DModalProps> = ({
         }}
       >
         {/* Header Bar with Official Gold Seal */}
-        <div className="bg-heritage-indigo text-white px-6 py-4 flex items-center justify-between border-b border-heritage-gold/40">
+        <div className="bg-[#1A365D] text-white px-6 h-14 flex items-center justify-between border-b border-[#B7791F]/40">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-heritage-red border border-heritage-gold flex items-center justify-center shadow-inner">
-              <ShieldCheck className="w-5 h-5 text-heritage-gold" />
+            <div className="w-9 h-9 rounded-xl bg-[#8B1E1E] border border-[#B7791F] flex items-center justify-center shadow-inner">
+              <ShieldCheck className="w-5 h-5 text-[#B7791F]" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-heading font-bold text-sm tracking-wide text-heritage-gold">
-                  HỘ CHIẾU DI SẢN SỐ • DIGITAL PASSPORT
+                <span className="font-heading font-bold text-sm tracking-wide text-[#B7791F]">
+                  BHTT | HỘ CHIẾU DI SẢN SỐ • DIGITAL PASSPORT
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-950 text-emerald-300 border border-emerald-500/50">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#153e35] text-emerald-300 border border-[#2C7A7B]/50">
                   VERIFIED ON-CHAIN
                 </span>
               </div>
@@ -165,13 +165,17 @@ export const DigitalPassport3DModal: React.FC<DigitalPassport3DModalProps> = ({
                     boxShadow: '0 20px 35px -10px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(197, 154, 63, 0.2)'
                   }}
                 >
-                  {/* Seal Quốc Gia */}
+                  {/* Dấu Triện Son Bảo Chứng Di Sản */}
                   <div className="text-center space-y-1">
-                    <div className="text-[9px] uppercase tracking-[0.25em] text-heritage-gold font-bold">
+                    <div className="text-[9px] uppercase tracking-[0.25em] text-[#B7791F] font-bold">
                       CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
                     </div>
-                    <div className="w-12 h-12 mx-auto my-2 rounded-full border-2 border-heritage-gold flex items-center justify-center bg-black/40">
-                      <Sparkles className="w-6 h-6 text-heritage-gold animate-pulse" />
+                    {/* Dấu Mộc Số Triện Đỏ Son */}
+                    <div className="w-14 h-14 mx-auto my-2 rounded-lg border-2 border-[#B7791F] flex flex-col items-center justify-center bg-[#8B1E1E] text-white shadow-md rotate-[-2deg]">
+                      <Landmark className="w-5 h-5 text-[#B7791F]" />
+                      <span className="text-[7px] font-bold tracking-tighter uppercase font-heading text-white mt-0.5">
+                        TRIỆN BẢO CHỨNG
+                      </span>
                     </div>
                     <h3 className="font-heading font-bold text-sm tracking-widest text-white uppercase">
                       HỘ CHIẾU DI SẢN SỐ
@@ -368,7 +372,7 @@ export const DigitalPassport3DModal: React.FC<DigitalPassport3DModalProps> = ({
                 ].map((node, i) => (
                   <div key={i} className="flex flex-col items-center text-center p-3 rounded-2xl bg-heritage-surface border border-heritage-border relative">
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center mb-2 shadow-sm ${
-                      node.status === 'DONE' ? 'bg-emerald-600 text-white' : node.status === 'ACTIVE' ? 'bg-heritage-red text-white animate-pulse' : 'bg-stone-300 text-stone-600'
+                      node.status === 'DONE' ? 'bg-[#2C7A7B] text-white' : node.status === 'ACTIVE' ? 'bg-[#8B1E1E] text-white' : 'bg-stone-300 text-stone-600'
                     }`}>
                       <node.icon className="w-5 h-5" />
                     </div>
@@ -403,8 +407,8 @@ export const DigitalPassport3DModal: React.FC<DigitalPassport3DModalProps> = ({
                     </h3>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-mono font-bold flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                    <span className="px-3 py-1 rounded-full bg-[#2C7A7B]/20 text-[#2C7A7B] border border-[#2C7A7B]/40 text-xs font-mono font-bold flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-[#2C7A7B]" />
                       IMMUTABLE RECORD
                     </span>
                   </div>
@@ -542,10 +546,10 @@ export const DigitalPassport3DModal: React.FC<DigitalPassport3DModalProps> = ({
         </div>
 
         {/* Footer Navigation Bar */}
-        <div className="bg-heritage-surface border-t border-heritage-border px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+        <div className="bg-[#F0EBE1] border-t border-[#E5DCCB] px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse" />
-            <span className="text-heritage-indigo font-bold">BẢO CHỨNG DI SẢN QUỐC GIA VIỆT NAM</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[#2C7A7B]" />
+            <span className="text-[#1A365D] font-bold">BẢO CHỨNG DI SẢN QUỐC GIA VIỆT NAM</span>
           </div>
 
           <div className="flex items-center gap-2">

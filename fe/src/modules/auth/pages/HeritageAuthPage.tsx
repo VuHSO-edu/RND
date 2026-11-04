@@ -4,12 +4,12 @@ import { Modal } from 'antd';
 import { 
   User, Lock, Phone, Mail, Eye, EyeOff, ShieldCheck, 
   Compass, Hammer, Building2, CheckCircle2, 
-  ArrowRight, LogOut, ArrowLeft, Shield
+  ArrowRight, LogOut, ArrowLeft, Shield, QrCode
 } from 'lucide-react';
 import { useAuthStore } from '../../../stores/useAuthStore';
 
 interface DemoAccount {
-  role: 'CUSTOMER' | 'ARTISAN' | 'VILLAGE_ADMIN' | 'SUPER_ADMIN';
+  role: 'CUSTOMER' | 'ARTISAN' | 'VILLAGE_ADMIN' | 'SUPER_ADMIN' | 'TOUR_GUIDE';
   label: string;
   subtitle: string;
   email: string;
@@ -18,6 +18,14 @@ interface DemoAccount {
 }
 
 const DEMO_ACCOUNTS: DemoAccount[] = [
+  {
+    role: 'TOUR_GUIDE',
+    label: 'Hướng Dẫn Viên Du Lịch',
+    subtitle: 'Mã đoàn QR động & Hoa hồng ký quỹ',
+    email: 'guide@heritage.vn',
+    password: 'Heritage@2026',
+    icon: QrCode,
+  },
   {
     role: 'CUSTOMER',
     label: 'Du Khách & Nhà Sưu Tầm',
@@ -57,11 +65,26 @@ export const HeritageAuthPage: React.FC = () => {
 
   const onSuccessRedirect = (role: string) => {
     switch (role) {
-      case 'ARTISAN': navigate('/artisan'); break;
-      case 'VILLAGE_ADMIN': navigate('/village'); break;
-      case 'SUPER_ADMIN': navigate('/admin'); break;
+      case 'TOUR_GUIDE':
+      case 'ROLE_TOUR_GUIDE':
+        navigate('/guide');
+        break;
+      case 'ARTISAN':
+      case 'ROLE_ARTISAN':
+        navigate('/artisan');
+        break;
+      case 'VILLAGE_ADMIN':
+      case 'ROLE_VILLAGE_ADMIN':
+        navigate('/village');
+        break;
+      case 'SUPER_ADMIN':
+      case 'ROLE_SUPER_ADMIN':
+        navigate('/admin');
+        break;
       case 'CUSTOMER':
-      default: navigate('/'); break;
+      default:
+        navigate('/');
+        break;
     }
   };
 
@@ -79,7 +102,7 @@ export const HeritageAuthPage: React.FC = () => {
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [showPassword, setShowPassword] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<'ROLE_CUSTOMER' | 'ROLE_ARTISAN' | 'ROLE_VILLAGE_ADMIN'>('ROLE_CUSTOMER');
+  const [selectedRole, setSelectedRole] = useState<'ROLE_CUSTOMER' | 'ROLE_ARTISAN' | 'ROLE_VILLAGE_ADMIN' | 'ROLE_TOUR_GUIDE'>('ROLE_CUSTOMER');
 
   // Form Fields
   const [identifier, setIdentifier] = useState('artisan.bui@heritage.vn');
@@ -93,6 +116,12 @@ export const HeritageAuthPage: React.FC = () => {
   const [craftType, setCraftType] = useState('Gốm sứ men lam cổ truyền');
   const [province, setProvince] = useState('Hà Nội');
   const [artisanTitle, setArtisanTitle] = useState('Nghệ Nhân Ưu Tú');
+
+  // Extra fields for Tour Guide
+  const [licenseNumber, setLicenseNumber] = useState('');
+  const [licenseType, setLicenseType] = useState<'INTERNATIONAL' | 'DOMESTIC'>('INTERNATIONAL');
+  const [travelAgency, setTravelAgency] = useState('');
+  const [spokenLanguages, setSpokenLanguages] = useState('vi,en');
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -176,8 +205,9 @@ export const HeritageAuthPage: React.FC = () => {
           }
 
           const lower = cleanIdentifier.toLowerCase();
-          let fallbackRole: 'CUSTOMER' | 'ARTISAN' | 'VILLAGE_ADMIN' | 'SUPER_ADMIN' = 'CUSTOMER';
-          if (lower.includes('artisan') || lower.includes('tho') || lower.includes('gom')) fallbackRole = 'ARTISAN';
+          let fallbackRole: 'CUSTOMER' | 'ARTISAN' | 'VILLAGE_ADMIN' | 'SUPER_ADMIN' | 'TOUR_GUIDE' = 'CUSTOMER';
+          if (lower.includes('guide') || lower.includes('hdv') || lower.includes('doan')) fallbackRole = 'TOUR_GUIDE';
+          else if (lower.includes('artisan') || lower.includes('tho') || lower.includes('gom')) fallbackRole = 'ARTISAN';
           else if (lower.includes('village') || lower.includes('quanly') || lower.includes('lang')) fallbackRole = 'VILLAGE_ADMIN';
           else if (lower.includes('admin') || lower.includes('cuc')) fallbackRole = 'SUPER_ADMIN';
 
@@ -202,7 +232,11 @@ export const HeritageAuthPage: React.FC = () => {
             villageName: selectedRole === 'ROLE_VILLAGE_ADMIN' ? villageName.trim() : undefined,
             craftType: (selectedRole === 'ROLE_VILLAGE_ADMIN' || selectedRole === 'ROLE_ARTISAN') ? craftType.trim() : undefined,
             province: selectedRole === 'ROLE_VILLAGE_ADMIN' ? province.trim() : undefined,
-            title: selectedRole === 'ROLE_ARTISAN' ? artisanTitle.trim() : undefined
+            title: selectedRole === 'ROLE_ARTISAN' ? artisanTitle.trim() : undefined,
+            licenseNumber: selectedRole === 'ROLE_TOUR_GUIDE' ? (licenseNumber.trim() || undefined) : undefined,
+            licenseType: selectedRole === 'ROLE_TOUR_GUIDE' ? licenseType : undefined,
+            travelAgency: selectedRole === 'ROLE_TOUR_GUIDE' ? (travelAgency.trim() || undefined) : undefined,
+            spokenLanguages: selectedRole === 'ROLE_TOUR_GUIDE' ? (spokenLanguages.trim() || undefined) : undefined
           });
 
           setRegisteredSuccess(true);
@@ -232,6 +266,16 @@ export const HeritageAuthPage: React.FC = () => {
   // NẾU NGƯỜI DÙNG ĐÃ ĐĂNG NHẬP: Hiển thị Thẻ Hồ Sơ Thành Viên Di Sản
   if (isAuthenticated && user) {
     const roleBadges: Record<string, { label: string; color: string; desc: string }> = {
+      TOUR_GUIDE: { 
+        label: 'Hướng Dẫn Viên Du Lịch', 
+        color: 'bg-[#1A365D] text-amber-200 border-amber-300/40',
+        desc: 'Được cấp quyền khởi tạo phiên đoàn du lịch động, xuất thẻ QR giới thiệu tác phẩm và nhận hoa hồng ký quỹ 30 ngày.' 
+      },
+      ROLE_TOUR_GUIDE: { 
+        label: 'Hướng Dẫn Viên Du Lịch', 
+        color: 'bg-[#1A365D] text-amber-200 border-amber-300/40',
+        desc: 'Được cấp quyền khởi tạo phiên đoàn du lịch động, xuất thẻ QR giới thiệu tác phẩm và nhận hoa hồng ký quỹ 30 ngày.' 
+      },
       ARTISAN: { 
         label: 'Nghệ Nhân Tạo Tác', 
         color: 'bg-[#8B1E1E] text-amber-200 border-amber-300/40',
@@ -497,9 +541,10 @@ export const HeritageAuthPage: React.FC = () => {
                   <label className="text-xs font-bold text-[#000000] block">
                     1. Vai trò tham gia hệ thống <span className="text-red-600">*</span>
                   </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {[
                       { role: 'ROLE_CUSTOMER', label: 'Du Khách', sub: 'Thưởng lãm & mua sắm', icon: Compass },
+                      { role: 'ROLE_TOUR_GUIDE', label: 'Hướng Dẫn Viên', sub: 'Mã đoàn QR & hoa hồng', icon: QrCode },
                       { role: 'ROLE_ARTISAN', label: 'Nghệ Nhân', sub: 'Chế tác & cấp Hộ chiếu', icon: Hammer },
                       { role: 'ROLE_VILLAGE_ADMIN', label: 'Quản Lý Làng', sub: 'Thẩm định & chứng thực', icon: Building2 }
                     ].map((item) => {
@@ -509,13 +554,13 @@ export const HeritageAuthPage: React.FC = () => {
                         <div
                           key={item.role}
                           onClick={() => setSelectedRole(item.role as any)}
-                          className={`p-3 rounded-xl border cursor-pointer transition-all ${
+                          className={`p-2.5 rounded-xl border cursor-pointer transition-all ${
                             isSel
                               ? 'border-[#8B1E1E] bg-[#8B1E1E]/5 shadow-2xs'
                               : 'border-[#E5DCCB] bg-white hover:bg-stone-50'
                           }`}
                         >
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-1.5">
                             <Icon className={`w-4 h-4 ${isSel ? 'text-[#8B1E1E]' : 'text-[#1A365D]'}`} />
                             <span className={`text-xs font-bold ${isSel ? 'text-[#8B1E1E]' : 'text-[#1A365D]'}`}>
                               {item.label}
@@ -585,6 +630,55 @@ export const HeritageAuthPage: React.FC = () => {
                       value={craftType}
                       onChange={(e) => setCraftType(e.target.value)}
                       placeholder="VD: Gốm sứ thủ công"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-[#E5DCCB] bg-white text-[#1A365D]"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {mode === 'register' && selectedRole === 'ROLE_TOUR_GUIDE' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-[#FBF9F5] rounded-xl border border-[#E5DCCB]">
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-[#000000] block">
+                      Số thẻ HDV Du lịch <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={licenseNumber}
+                      onChange={(e) => setLicenseNumber(e.target.value.toUpperCase())}
+                      placeholder="VD: VND-2026-8889"
+                      required
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-[#E5DCCB] bg-white text-[#1A365D] font-mono uppercase"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-[#000000] block">Loại thẻ HDV</label>
+                    <select
+                      value={licenseType}
+                      onChange={(e) => setLicenseType(e.target.value as any)}
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-[#E5DCCB] bg-white text-[#1A365D]"
+                    >
+                      <option value="INTERNATIONAL">HDV Quốc Tế (Inbound)</option>
+                      <option value="DOMESTIC">HDV Nội Địa (Domestic)</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-[#000000] block">Công ty lữ hành / CLB</label>
+                    <input
+                      type="text"
+                      value={travelAgency}
+                      onChange={(e) => setTravelAgency(e.target.value)}
+                      placeholder="VD: Saigontourist / Tự do"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-[#E5DCCB] bg-white text-[#1A365D]"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-[#000000] block">Ngôn ngữ thuyết minh</label>
+                    <input
+                      type="text"
+                      value={spokenLanguages}
+                      onChange={(e) => setSpokenLanguages(e.target.value)}
+                      placeholder="vi,en,fr,ko,ja"
                       className="w-full px-3 py-2 text-xs rounded-lg border border-[#E5DCCB] bg-white text-[#1A365D]"
                     />
                   </div>

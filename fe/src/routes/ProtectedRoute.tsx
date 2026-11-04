@@ -5,7 +5,7 @@ import { AppGlobalSkeleton } from '../components/ui/AppGlobalSkeleton';
 import { Forbidden403Page } from '../pages/Forbidden403Page';
 
 interface ProtectedRouteProps {
-  allowedRoles: Array<'SUPER_ADMIN' | 'VILLAGE_ADMIN' | 'ARTISAN' | 'CUSTOMER'>;
+  allowedRoles: Array<'SUPER_ADMIN' | 'VILLAGE_ADMIN' | 'ARTISAN' | 'CUSTOMER' | 'TOUR_GUIDE' | 'ROLE_SUPER_ADMIN' | 'ROLE_VILLAGE_ADMIN' | 'ROLE_ARTISAN' | 'ROLE_CUSTOMER' | 'ROLE_TOUR_GUIDE'>;
   children: React.ReactNode;
   fallbackToLogin?: () => void;
 }
@@ -34,7 +34,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }
 
   // 3. Sai Role -> Hiển thị màn hình 403 Forbidden trang trọng
-  if (!allowedRoles.includes(user.role as any)) {
+  const userRole = user.role || '';
+  const cleanRole = userRole.replace('ROLE_', '');
+  const hasAccess = allowedRoles.includes(userRole as any) || allowedRoles.includes(cleanRole as any);
+
+  if (!hasAccess) {
     return <Forbidden403Page />;
   }
 

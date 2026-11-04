@@ -193,15 +193,19 @@ export const HeritageMuseumLandingPage: React.FC = () => {
     : defaultMasterpieces;
 
   return (
-    <div className="space-y-20 pb-20 bg-[#FBF9F5]">
+    <div className="space-y-24 pb-24 bg-[#FDFBF7]">
       {/* SECTION 1: HERO ĐÔNG DƯƠNG NEO-HERITAGE */}
-      <section className="relative overflow-hidden pt-10 md:pt-16 pb-16 bg-[#FBF9F5] border-b border-[#E5DCCB]">
+      <section className="relative overflow-hidden pt-12 md:pt-20 pb-20 bg-gradient-to-b from-[#F5EFE6]/60 via-[#FDFBF7] to-[#FDFBF7] border-b border-[#E8DEC8]">
+        {/* Subtle decorative background watermark */}
+        <div className="absolute top-0 right-0 w-96 h-96 bg-[#B7791F]/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-80 h-80 bg-[#8B1E1E]/5 rounded-full blur-3xl pointer-events-none" />
+
         <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Cột Nội Dung Chính */}
             <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#FFFDF9] border border-[#B7791F]/50 shadow-2xs">
-                <Landmark className="w-3.5 h-3.5 text-[#8B1E1E]" />
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#B7791F]/50 shadow-2xs">
+                <span className="w-2 h-2 rounded-full bg-[#8B1E1E]" />
                 <span className="text-xs font-bold tracking-wider uppercase text-[#1A365D]">
                   Cổng Số Hóa Di Sản Văn Hóa &amp; Làng Nghề Việt Nam
                 </span>
@@ -209,8 +213,8 @@ export const HeritageMuseumLandingPage: React.FC = () => {
 
               <div className="space-y-4">
                 <h1 className="text-3xl sm:text-4xl lg:text-5xl font-heading font-bold text-[#1A365D] leading-[1.2] tracking-tight">
-                  Tinh Hoa Di Sản Làng Nghề Việt Nam —{' '}
-                  <span className="text-[#8B1E1E]">Hộ Chiếu Số Bảo Chứng Độc Bản</span>
+                  BẢO TỒN TINH HOA KINH KỲ —{' '}
+                  <span className="text-[#8B1E1E] block mt-1">KẾT NỐI BÁCH NGHỆ VIỆT NAM</span>
                 </h1>
                 <p className="text-sm sm:text-base text-[#5C5346] leading-relaxed max-w-xl mx-auto lg:mx-0 font-sans">
                   Khám phá di sản ngàn năm của dân tộc qua đôi bàn tay tài hoa của nghệ nhân Việt. Mỗi tác phẩm được định danh bằng{' '}
@@ -219,57 +223,57 @@ export const HeritageMuseumLandingPage: React.FC = () => {
               </div>
 
               {/* Nút Call To Action */}
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
+              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
                 <Button
-                  variant="heritage"
+                  variant="primary"
                   size="lg"
                   onClick={() => onNavigateTab('catalog')}
-                  className="w-full sm:w-auto px-7 py-3.5 text-sm font-bold shadow-sm group"
+                  className="w-full sm:w-auto px-8 py-4 text-sm font-bold shadow-md hover:shadow-lg group transition-all"
                 >
                   <ShoppingBag className="w-4 h-4 mr-2 text-[#F3D279]" />
                   <span>Khám Phá Chợ Di Sản</span>
-                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1.5 transition-transform" />
                 </Button>
 
                 <Button
                   variant="secondary"
                   size="lg"
                   onClick={() => onOpenPassport('VN-BT882194')}
-                  className="w-full sm:w-auto px-6 py-3.5 text-sm font-bold bg-white hover:bg-stone-50 border-[#E5DCCB] text-[#1A365D]"
+                  className="w-full sm:w-auto px-7 py-4 text-sm font-bold bg-white hover:bg-[#F5EFE6] border-[#E8DEC8] text-[#1A365D] shadow-2xs"
                 >
                   <QrCode className="w-4 h-4 mr-2 text-[#8B1E1E]" />
                   <span>Tra Cứu Hộ Chiếu Số</span>
                 </Button>
               </div>
 
-              {/* Chỉ số Bảo Chứng */}
-              <div className="pt-6 grid grid-cols-3 gap-4 border-t border-[#E5DCCB] text-left">
-                <div>
+              {/* Chỉ số Bảo Chứng Di Sản Thực Tế */}
+              <div className="pt-8 grid grid-cols-3 gap-4 border-t border-[#E8DEC8] text-left">
+                <div className="p-2 rounded-xl bg-white/70 border border-[#E8DEC8]/60">
                   <span className="text-2xl font-bold font-heading text-[#8B1E1E] block">
-                    {villages.length > 0 ? `${villages.length}+` : '20+'}
+                    {villages.length > 0 ? `${villages.length}+` : '24+'}
                   </span>
-                  <span className="text-xs text-[#5C5346]">Làng Nghề &amp; Di Tích Việt Nam</span>
+                  <span className="text-xs text-[#5C5346] font-medium leading-tight block mt-0.5">Làng Nghề Cổ Truyền</span>
                 </div>
-                <div>
+                <div className="p-2 rounded-xl bg-white/70 border border-[#E8DEC8]/60">
                   <span className="text-2xl font-bold font-heading text-[#1A365D] block">400%</span>
-                  <span className="text-xs text-[#5C5346]">Kính Lúp Soi Chi Tiết Men Rạn</span>
+                  <span className="text-xs text-[#5C5346] font-medium leading-tight block mt-0.5">Kính Lúp Soi Men Rạn</span>
                 </div>
-                <div>
+                <div className="p-2 rounded-xl bg-white/70 border border-[#E8DEC8]/60">
                   <span className="text-2xl font-bold font-heading text-[#B7791F] block">SHA-256</span>
-                  <span className="text-xs text-[#5C5346]">Bảo Chứng Sổ Cái Blockchain</span>
+                  <span className="text-xs text-[#5C5346] font-medium leading-tight block mt-0.5">Sổ Cái Chuỗi Khối</span>
                 </div>
               </div>
             </div>
 
-            {/* Cột Trình Chiếu Hiện Vật Độ Phân Giải Cao & Kính Lúp 400% */}
+            {/* Cột Trình Chiếu Hiện Vật Tiêu Biểu & Kính Lúp 400% */}
             <div className="lg:col-span-6 relative">
-              <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E5DCCB] shadow-md space-y-3">
-                <div className="flex items-center justify-between border-b border-[#E5DCCB] pb-3">
+              <div className="bg-white p-5 sm:p-6 rounded-3xl border border-[#E8DEC8] shadow-md space-y-4">
+                <div className="flex items-center justify-between border-b border-[#E8DEC8] pb-4">
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#8B1E1E] block">
                       Hiện Vật Tiêu Biểu Quốc Gia
                     </span>
-                    <h3 className="font-heading font-bold text-base text-[#1A365D]">
+                    <h3 className="font-heading font-bold text-base sm:text-lg text-[#1A365D]">
                       Lục Bình Men Rạn Bát Tràng • Tích Cá Chép Vượt Vũ Môn
                     </h3>
                   </div>
@@ -277,7 +281,7 @@ export const HeritageMuseumLandingPage: React.FC = () => {
                   {/* Con dấu triện đỏ Bảo Chứng Di Sản Việt */}
                   <div
                     onClick={() => onOpenPassport('VN-BT882194')}
-                    className="px-3 py-1.5 rounded-lg bg-[#8B1E1E] text-white border border-[#B7791F] flex items-center gap-1.5 cursor-pointer hover:brightness-110 transition-all shrink-0"
+                    className="px-3.5 py-1.5 rounded-xl bg-[#8B1E1E] text-white border border-[#B7791F] flex items-center gap-1.5 cursor-pointer hover:brightness-110 transition-all shrink-0 shadow-xs"
                     title="Nhấn để kiểm tra Hộ Chiếu Di Sản Số"
                   >
                     <ShieldCheck className="w-4 h-4 text-[#F3D279]" />
@@ -304,15 +308,18 @@ export const HeritageMuseumLandingPage: React.FC = () => {
 
       {/* SECTION 2: KHÁM PHÁ TINH HOA NGHỀ TRUYỀN THỐNG VIỆT NAM */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto space-y-2.5 mb-10">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#8B1E1E]">
-            Hành Trình Di Sản Qua Các Miền Đất Việt
-          </span>
+        <div className="text-center max-w-2xl mx-auto space-y-2.5 mb-12">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#8B1E1E]/10 border border-[#8B1E1E]/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#8B1E1E]" />
+            <span className="text-xs font-bold uppercase tracking-wider text-[#8B1E1E]">
+              Hành Trình Di Sản Qua Các Miền Đất Việt
+            </span>
+          </div>
           <h2 className="text-2xl sm:text-3xl font-heading font-bold text-[#1A365D]">
             Bốn Dòng Chảy Thủ Công Truyền Thống Tiêu Biểu
           </h2>
-          <p className="text-sm text-[#5C5346]">
-            Kết tinh từ nguyên liệu bản địa và kỹ nghệ truyền đời tại các làng nghề danh tiếng Việt Nam.
+          <p className="text-sm text-[#5C5346] leading-relaxed">
+            Kết tinh từ nguồn nguyên liệu bản địa và kỹ nghệ truyền đời qua nhiều thế kỷ tại các làng nghề danh tiếng Việt Nam.
           </p>
         </div>
 
@@ -321,20 +328,20 @@ export const HeritageMuseumLandingPage: React.FC = () => {
             <div
               key={idx}
               onClick={() => onNavigateTab('catalog')}
-              className="bg-white rounded-2xl border border-[#E5DCCB] overflow-hidden shadow-xs hover:shadow-md transition-all duration-300 cursor-pointer flex flex-col group"
+              className="heritage-card overflow-hidden cursor-pointer flex flex-col group select-none"
             >
-              <div className="relative h-52 overflow-hidden bg-stone-100">
+              <div className="relative h-56 overflow-hidden bg-stone-100">
                 <SmartImage
                   src={region.image}
                   alt={region.title}
                   category={region.category}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
-                <div className="absolute top-3 left-3 bg-[#1A365D]/90 text-white text-[11px] font-bold px-3 py-1 rounded-md border border-white/20 flex items-center gap-1.5">
+                <div className="absolute top-3 left-3 bg-[#1A365D]/90 backdrop-blur-xs text-white text-[11px] font-bold px-3 py-1 rounded-full border border-white/20 flex items-center gap-1.5 shadow-xs">
                   <Hammer className="w-3 h-3 text-[#F3D279]" />
                   <span>{region.tag}</span>
                 </div>
-                <div className="absolute bottom-3 right-3 bg-white/95 text-[#1A365D] text-[10px] font-mono font-bold px-2.5 py-1 rounded-md border border-[#E5DCCB]">
+                <div className="absolute bottom-3 right-3 bg-white/95 text-[#1A365D] text-[10px] font-mono font-bold px-2.5 py-1 rounded-md border border-[#E8DEC8] shadow-2xs">
                   {region.century}
                 </div>
               </div>
@@ -344,16 +351,16 @@ export const HeritageMuseumLandingPage: React.FC = () => {
                   <span className="text-[11px] uppercase tracking-wider text-[#8B1E1E] font-bold block">
                     {region.village}
                   </span>
-                  <h3 className="font-heading font-bold text-base text-[#1A365D] group-hover:text-[#8B1E1E] transition-colors mt-0.5">
+                  <h3 className="font-heading font-bold text-base text-[#1A365D] group-hover:text-[#8B1E1E] transition-colors mt-1">
                     {region.title}
                   </h3>
-                  <p className="text-xs text-[#5C5346] line-clamp-3 leading-relaxed mt-2">
+                  <p className="text-xs text-[#5C5346] line-clamp-3 leading-relaxed mt-2 font-sans">
                     {region.desc}
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-[#E5DCCB] flex items-center justify-between text-xs font-bold text-[#1A365D] group-hover:text-[#8B1E1E]">
-                  <span>Khám phá tác phẩm làng nghề</span>
+                <div className="pt-3 border-t border-[#E8DEC8] flex items-center justify-between text-xs font-bold text-[#1A365D] group-hover:text-[#8B1E1E] transition-colors">
+                  <span>Khám phá tác phẩm</span>
                   <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </div>
               </div>
@@ -363,17 +370,20 @@ export const HeritageMuseumLandingPage: React.FC = () => {
       </section>
 
       {/* SECTION 3: GẶP GỠ CÁC NGHỆ NHÂN TINH HOA VIỆT NAM */}
-      <section className="bg-[#F5EFE6]/70 py-14 border-y border-[#E5DCCB]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
+      <section className="bg-gradient-to-b from-[#F5EFE6]/50 via-[#F5EFE6]/80 to-[#F5EFE6]/50 py-16 border-y border-[#E8DEC8]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="space-y-2 max-w-xl">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#8B1E1E]">
-                Chân Dung Nghệ Nhân Làng Nghề Việt Nam
-              </span>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#B7791F]/15 border border-[#B7791F]/30">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#B7791F]" />
+                <span className="text-xs font-bold uppercase tracking-wider text-[#B7791F]">
+                  Chân Dung Nghệ Nhân Làng Nghề Việt Nam
+                </span>
+              </div>
               <h2 className="text-2xl sm:text-3xl font-heading font-bold text-[#1A365D]">
-                Những Người Gìn Giữ Lửa Nghề Truyền Thống
+                Những Người Gìn Giữ Hồn Đất &amp; Lửa Nghề
               </h2>
-              <p className="text-sm text-[#5C5346]">
+              <p className="text-sm text-[#5C5346] font-sans">
                 Lắng nghe câu chuyện và triết lý chế tác từ những nghệ nhân Việt Nam dành trọn đời bảo tồn di sản cha ông.
               </p>
             </div>
@@ -391,7 +401,7 @@ export const HeritageMuseumLandingPage: React.FC = () => {
             {featuredArtisans.map((artisan, index) => (
               <div
                 key={index}
-                className="bg-white rounded-2xl border border-[#E5DCCB] p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-5"
+                className="heritage-card p-6 flex flex-col justify-between space-y-5"
               >
                 <div className="space-y-4">
                   <div className="flex items-center gap-4">
@@ -399,52 +409,55 @@ export const HeritageMuseumLandingPage: React.FC = () => {
                       src={artisan.image}
                       alt={artisan.name}
                       category="ARTISAN"
-                      className="w-20 h-20 rounded-xl object-cover border-2 border-[#B7791F] shadow-xs shrink-0"
+                      className="w-20 h-20 rounded-2xl object-cover border-2 border-[#B7791F] shadow-xs shrink-0"
                     />
                     <div>
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#B7791F] flex items-center gap-1">
-                        <Award className="w-3 h-3" />
+                        <Award className="w-3.5 h-3.5" />
                         {artisan.title}
                       </span>
                       <h3 className="font-heading font-bold text-base text-[#1A365D]">
                         {artisan.name}
                       </h3>
-                      <p className="text-xs text-[#5C5346]">{artisan.village}</p>
+                      <p className="text-xs text-[#5C5346] font-sans">{artisan.village}</p>
                       <span className="inline-block mt-1 text-[11px] font-mono text-[#8B1E1E] font-bold">
                         {artisan.experience}
                       </span>
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-[#FBF9F5] border-l-4 border-[#8B1E1E] italic text-xs font-serif text-[#1A365D] leading-relaxed">
+                  <div className="p-4 rounded-xl bg-[#FDFBF7] border-l-4 border-[#8B1E1E] italic text-xs font-serif text-[#1A365D] leading-relaxed shadow-2xs">
                     "{artisan.quote}"
                   </div>
                 </div>
 
-                <div className="space-y-3 pt-3 border-t border-[#E5DCCB]">
-                  <div className="flex items-center justify-between text-xs">
+                <div className="space-y-3 pt-3 border-t border-[#E8DEC8]">
+                  <div className="flex items-center justify-between text-xs font-sans">
                     <span className="text-[#5C5346]">Chuyên môn:</span>
                     <strong className="text-[#1A365D]">{artisan.specialty}</strong>
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-[#FBF9F5] border border-[#E5DCCB] flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                  <div className="p-3 rounded-xl bg-[#FDFBF7] border border-[#E8DEC8] flex items-center justify-between shadow-2xs">
+                    <div className="flex items-center gap-2.5">
                       <button
                         type="button"
                         onClick={() => setIsPlayingAudio(!isPlayingAudio)}
-                        className="w-7 h-7 rounded-lg bg-[#8B1E1E] text-white flex items-center justify-center cursor-pointer"
+                        className="w-8 h-8 rounded-full bg-[#8B1E1E] text-white flex items-center justify-center cursor-pointer shadow-xs hover:scale-105 transition-transform"
                       >
                         {isPlayingAudio ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5 text-[#F3D279]" />}
                       </button>
-                      <span className="text-[11px] font-bold text-[#1A365D]">Thu âm lời kể nghệ nhân</span>
+                      <div className="leading-tight">
+                        <span className="text-[11px] font-bold text-[#1A365D] block">Thu âm nghệ nhân</span>
+                        <span className="text-[9px] text-[#5C5346]">Ký ức làng nghề 45 năm</span>
+                      </div>
                     </div>
 
-                    <div className="flex items-end gap-1 h-4">
-                      {[6, 12, 5, 14, 8, 12].map((h, i) => (
+                    <div className="flex items-end gap-1 h-5">
+                      {[6, 14, 8, 18, 10, 16, 7].map((h, i) => (
                         <div
                           key={i}
-                          className="w-1 rounded-full bg-[#B7791F]"
-                          style={{ height: `${h}px` }}
+                          className={`w-1 rounded-full ${isPlayingAudio ? 'bg-[#8B1E1E] animate-wave-bar' : 'bg-[#B7791F]'}`}
+                          style={{ height: `${h}px`, animationDelay: `${i * 0.15}s` }}
                         />
                       ))}
                     </div>
@@ -458,42 +471,48 @@ export const HeritageMuseumLandingPage: React.FC = () => {
 
       {/* SECTION 4: QUY TRÌNH TẠO TÁC THỦ CÔNG */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="bg-[#1A365D] rounded-2xl p-8 sm:p-10 text-white border border-[#B7791F]/50 shadow-md">
-          <div className="max-w-2xl space-y-3">
-            <span className="text-xs uppercase tracking-widest text-[#F3D279] font-bold">
-              Quy Trình Tạo Tác &amp; Kiểm Định Thực Tế
-            </span>
+        <div className="bg-[#1A365D] rounded-3xl p-8 sm:p-12 text-white border-2 border-[#B7791F]/50 shadow-xl relative overflow-hidden">
+          {/* Subtle gold emblem backdrop */}
+          <div className="absolute -right-20 -bottom-20 w-80 h-80 rounded-full border border-[#B7791F]/20 pointer-events-none" />
+
+          <div className="max-w-2xl space-y-3 relative z-10">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-[#F3D279]/30">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#F3D279]" />
+              <span className="text-xs uppercase tracking-wider text-[#F3D279] font-bold">
+                Quy Trình Tạo Tác &amp; Kiểm Định Thực Tế
+              </span>
+            </div>
             <h2 className="text-2xl sm:text-3xl font-heading font-bold text-white">
               6 Công Đoạn Chế Tác &amp; Cấp Hộ Chiếu Di Sản Số
             </h2>
-            <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
+            <p className="text-xs sm:text-sm text-white/80 leading-relaxed font-sans">
               Mỗi sản phẩm là kết tinh của quy trình chế tác thủ công nghiêm ngặt tại làng nghề trước khi được Ban quản lý thẩm định và đóng dấu Merkle Root lên Blockchain.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 mt-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 mt-10 relative z-10">
             {craftingSteps.map((step, idx) => (
               <div
                 key={idx}
-                className="p-4 rounded-xl bg-white/10 border border-white/15 space-y-2 hover:bg-white/15 transition-colors"
+                className="p-5 rounded-2xl bg-white/10 border border-white/15 space-y-2 hover:bg-white/15 hover:border-[#F3D279]/40 transition-all duration-200"
               >
                 <span className="font-heading font-bold text-2xl text-[#F3D279] block">
                   {step.step}
                 </span>
                 <h4 className="font-bold text-xs text-white">{step.title}</h4>
-                <p className="text-[11px] text-white/75 leading-relaxed">{step.desc}</p>
+                <p className="text-[11px] text-white/75 leading-relaxed font-sans">{step.desc}</p>
               </div>
             ))}
           </div>
 
-          <div className="mt-8 pt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <span className="text-xs text-white/80">
+          <div className="mt-10 pt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-4 relative z-10">
+            <span className="text-xs text-white/80 font-sans">
               Xem trực tiếp phim tư liệu chế tác tại xưởng và kiểm tra chữ ký số SHA-256 trên trang Hộ Chiếu Di Sản.
             </span>
             <Button
               variant="heritage"
               onClick={() => onOpenPassport('VN-BT882194')}
-              className="text-xs"
+              className="text-xs px-5 py-2.5 bg-[#8B1E1E] hover:bg-[#A92525] border border-[#F3D279]/50 shadow-md"
             >
               <Play className="w-4 h-4 mr-2 text-[#F3D279]" />
               Xem Tư Liệu Chế Tác &amp; Hộ Chiếu Số
@@ -503,16 +522,19 @@ export const HeritageMuseumLandingPage: React.FC = () => {
       </section>
 
       {/* SECTION 5: TÁC PHẨM ĐỘC BẢN & TIÊU BIỂU */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-2 max-w-xl">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#8B1E1E]">
-              Bộ Sưu Tập Tác Phẩm Đã Cấp Chứng Thư Số
-            </span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#8B1E1E]/10 border border-[#8B1E1E]/20">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#8B1E1E]" />
+              <span className="text-xs font-bold uppercase tracking-wider text-[#8B1E1E]">
+                Bộ Sưu Tập Tác Phẩm Đã Cấp Chứng Thư Số
+              </span>
+            </div>
             <h2 className="text-2xl sm:text-3xl font-heading font-bold text-[#1A365D]">
               Sở Hữu Tác Phẩm Di Sản Có Bảo Chứng
             </h2>
-            <p className="text-sm text-[#5C5346]">
+            <p className="text-sm text-[#5C5346] font-sans">
               Mỗi tác phẩm đi kèm Hộ chiếu số Blockchain và được bảo vệ 100% qua hợp đồng Ký quỹ (Escrow).
             </p>
           </div>
@@ -520,21 +542,21 @@ export const HeritageMuseumLandingPage: React.FC = () => {
           <Button
             variant="secondary"
             onClick={() => onNavigateTab('catalog')}
-            className="self-start md:self-auto text-xs"
+            className="self-start md:self-auto text-xs px-5 py-2.5 bg-white border-[#E8DEC8] text-[#1A365D] hover:bg-[#F5EFE6] shadow-2xs font-bold"
           >
             Xem Tất Cả Trong Chợ Di Sản
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {displayMasterpieces.map((item) => (
             <div
               key={item.id}
-              className="bg-white rounded-2xl border border-[#E5DCCB] overflow-hidden shadow-xs hover:shadow-md transition-all duration-300 flex flex-col group"
+              className="heritage-card overflow-hidden flex flex-col group"
             >
               <div
                 onClick={() => navigate(`/products/${item.slug}`)}
-                className="relative h-60 overflow-hidden bg-stone-100 cursor-pointer"
+                className="relative h-64 overflow-hidden bg-stone-100 cursor-pointer"
               >
                 <SmartImage
                   src={item.image}
@@ -543,7 +565,7 @@ export const HeritageMuseumLandingPage: React.FC = () => {
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 {item.isUnique && (
-                  <span className="absolute top-3 left-3 bg-[#8B1E1E] text-white text-[11px] font-bold px-3 py-1 rounded-md shadow-xs">
+                  <span className="absolute top-3 left-3 bg-[#8B1E1E] text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-xs">
                     Độc Bản (1/1)
                   </span>
                 )}
@@ -552,33 +574,33 @@ export const HeritageMuseumLandingPage: React.FC = () => {
                     e.stopPropagation();
                     onOpenPassport(item.passportCode);
                   }}
-                  className="absolute top-3 right-3 bg-white/95 px-2.5 py-1 rounded-md text-[11px] font-semibold text-[#2C7A7B] border border-[#2C7A7B]/30 flex items-center gap-1 shadow-xs cursor-pointer hover:bg-white"
+                  className="absolute top-3 right-3 bg-white/95 backdrop-blur-xs px-3 py-1 rounded-full text-[11px] font-bold text-[#2C7A7B] border border-[#2C7A7B]/40 flex items-center gap-1.5 shadow-xs cursor-pointer hover:bg-white"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-[#2C7A7B]" />
                   <span>#{item.passportCode}</span>
                 </div>
               </div>
 
-              <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+              <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                 <div>
-                  <span className="text-xs text-[#5C5346] uppercase tracking-wider block font-semibold">
+                  <span className="text-xs text-[#B7791F] uppercase tracking-wider block font-bold">
                     {item.village}
                   </span>
                   <h3
                     onClick={() => navigate(`/products/${item.slug}`)}
-                    className="font-heading font-bold text-base text-[#1A365D] group-hover:text-[#8B1E1E] transition-colors mt-1 cursor-pointer line-clamp-2"
+                    className="font-heading font-bold text-base sm:text-lg text-[#1A365D] group-hover:text-[#8B1E1E] transition-colors mt-1 cursor-pointer line-clamp-2"
                   >
                     {item.name}
                   </h3>
-                  <p className="text-xs text-[#5C5346] mt-1">
+                  <p className="text-xs text-[#5C5346] mt-1.5 font-sans">
                     Nghệ nhân chế tác: <strong className="text-[#1A365D]">{item.artisan}</strong>
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-[#E5DCCB] flex items-center justify-between">
+                <div className="pt-4 border-t border-[#E8DEC8] flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] text-[#5C5346] block">Giá bảo chứng:</span>
-                    <span className="text-base font-bold font-sans text-[#8B1E1E]">
+                    <span className="text-[10px] text-[#5C5346] block uppercase tracking-wider font-semibold">Giá bảo chứng:</span>
+                    <span className="text-base sm:text-lg font-bold font-sans text-[#8B1E1E]">
                       {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(item.price)}
                     </span>
                   </div>
@@ -588,16 +610,16 @@ export const HeritageMuseumLandingPage: React.FC = () => {
                       variant="secondary"
                       size="sm"
                       onClick={() => onOpenPassport(item.passportCode)}
-                      className="text-xs"
+                      className="text-xs px-3 py-1.5 bg-white border-[#E8DEC8] text-[#1A365D]"
                     >
                       <Eye className="w-3.5 h-3.5 mr-1" />
                       Hộ Chiếu
                     </Button>
                     <Button
-                      variant="heritage"
+                      variant="primary"
                       size="sm"
                       onClick={() => navigate(`/products/${item.slug}`)}
-                      className="text-xs"
+                      className="text-xs px-3.5 py-1.5 font-bold"
                     >
                       Chi Tiết
                     </Button>
@@ -611,27 +633,32 @@ export const HeritageMuseumLandingPage: React.FC = () => {
 
       {/* SECTION 6: BẢN ĐỒ SỐ & DU LỊCH TRẢI NGHIỆM LÀNG NGHỀ */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="bg-[#FFFDF9] rounded-2xl p-8 sm:p-10 border border-[#E5DCCB] grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div className="bg-white rounded-3xl p-8 sm:p-12 border border-[#E8DEC8] shadow-md grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#8B1E1E]">
-              Bản Đồ Số Hóa Không Gian Di Sản Việt Nam
-            </span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#8B1E1E]/10 border border-[#8B1E1E]/20">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#8B1E1E]" />
+              <span className="text-xs font-bold uppercase tracking-wider text-[#8B1E1E]">
+                Bản Đồ Số Hóa Không Gian Di Sản Việt Nam
+              </span>
+            </div>
             <h2 className="text-2xl sm:text-3xl font-heading font-bold text-[#1A365D]">
               Tra Cứu Tọa Độ 20 Di Sản Văn Hóa &amp; Đặt Lịch Thăm Làng Nghề
             </h2>
-            <p className="text-sm text-[#5C5346] leading-relaxed">
+            <p className="text-sm text-[#5C5346] leading-relaxed font-sans">
               Khám phá tọa độ địa lý thực tế của Hoàng thành Thăng Long, Văn Miếu - Quốc Tử Giám, Làng gốm Bát Tràng, Làng lụa Vạn Phúc, Làng tranh Đông Hồ và đăng ký trải nghiệm thực tế cùng nghệ nhân.
             </p>
             {tours.length > 0 && (
-              <div className="text-xs text-[#2C7A7B] font-semibold">
-                Hiện có {tours.length} hành trình trải nghiệm thực tế đang mở đăng ký trực tuyến.
+              <div className="text-xs text-[#2C7A7B] font-bold flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#2C7A7B]" />
+                <span>Hiện có {tours.length} hành trình trải nghiệm thực tế đang mở đăng ký trực tuyến.</span>
               </div>
             )}
-            <div className="pt-2 flex flex-wrap gap-3">
+            <div className="pt-2 flex flex-wrap gap-3.5">
               <Button
-                variant="heritage"
+                variant="primary"
                 size="lg"
                 onClick={() => onNavigateTab('map')}
+                className="px-6 py-3.5 text-xs font-bold shadow-xs"
               >
                 <Compass className="w-4 h-4 mr-2 text-[#F3D279]" />
                 Mở Bản Đồ Di Sản Việt Nam
@@ -640,6 +667,7 @@ export const HeritageMuseumLandingPage: React.FC = () => {
                 variant="secondary"
                 size="lg"
                 onClick={() => onNavigateTab('community')}
+                className="px-6 py-3.5 text-xs font-bold bg-white border-[#E8DEC8] text-[#1A365D] hover:bg-[#F5EFE6]"
               >
                 <HeartHandshake className="w-4 h-4 mr-2 text-[#8B1E1E]" />
                 Đặt Tour &amp; Gây Quỹ Bảo Tồn
@@ -650,7 +678,7 @@ export const HeritageMuseumLandingPage: React.FC = () => {
           <div className="lg:col-span-5">
             <div 
               onClick={() => onNavigateTab('map')}
-              className="relative aspect-video rounded-xl overflow-hidden border border-[#B7791F]/50 shadow-md cursor-pointer group"
+              className="relative aspect-video rounded-2xl overflow-hidden border-2 border-[#B7791F]/40 shadow-md cursor-pointer group"
             >
               <SmartImage
                 src={VIETNAM_VILLAGE_IMAGES.HOANG_THANH_THANG_LONG}
@@ -659,9 +687,9 @@ export const HeritageMuseumLandingPage: React.FC = () => {
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
               <div className="absolute inset-0 bg-black/45 group-hover:bg-black/35 transition-colors flex items-center justify-center text-white">
-                <div className="text-center space-y-1">
-                  <MapPin className="w-8 h-8 text-[#F3D279] mx-auto" />
-                  <span className="font-bold text-sm block">Khám Phá Bản Đồ Di Sản Việt Nam</span>
+                <div className="text-center space-y-1.5">
+                  <MapPin className="w-9 h-9 text-[#F3D279] mx-auto drop-shadow-md" />
+                  <span className="font-bold text-sm block tracking-wide">Khám Phá Bản Đồ Di Sản Việt Nam</span>
                   <span className="text-[11px] text-white/85">Tọa độ thực tế 20 điểm di tích &amp; làng nghề</span>
                 </div>
               </div>
