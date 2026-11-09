@@ -124,7 +124,7 @@ export const DataEntryModal: React.FC<DataEntryModalProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Mã thiết bị */}
             <div>
               <label className="block text-black font-semibold mb-1">
@@ -133,8 +133,8 @@ export const DataEntryModal: React.FC<DataEntryModalProps> = ({
               <input
                 type="text"
                 value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="VD: TEST2, DZ-110-01"
+                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))}
+                placeholder="VD: TEST2, DZ_110_01"
                 autoFocus
                 className="w-full px-3 py-2 border rounded bg-white text-[#1677ff] focus:outline-none focus:ring-1 focus:ring-[#1677ff] font-semibold"
               />
@@ -155,7 +155,7 @@ export const DataEntryModal: React.FC<DataEntryModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* Nhóm tài sản */}
             <div>
               <label className="block text-black font-semibold mb-1">

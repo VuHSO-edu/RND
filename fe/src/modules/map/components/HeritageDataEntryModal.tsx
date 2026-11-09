@@ -159,14 +159,14 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Thanh chọn Tab kiểu Tân Di Sản Đông Dương */}
-        <div className="flex items-center gap-2 p-1.5 bg-[#F0EBE1] rounded-2xl border border-[#E5DCCB] shadow-inner">
+        <div className="flex items-center gap-2 p-1.5 bg-[#F0EBE1] rounded-lg border border-[#E5DCCB] shadow-inner">
           <button
             type="button"
             onClick={() => {
               setMode('PRODUCT');
               setErrorMsg('');
             }}
-            className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 ${
+            className={`flex-1 py-2 px-4 rounded-md text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 ${
               mode === 'PRODUCT'
                 ? 'bg-[#1A365D] text-white shadow-sm'
                 : 'text-[#1A365D] hover:bg-white/60'
@@ -182,7 +182,7 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
               setMode('VILLAGE');
               setErrorMsg('');
             }}
-            className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 ${
+            className={`flex-1 py-2 px-4 rounded-md text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 ${
               mode === 'VILLAGE'
                 ? 'bg-[#1A365D] text-white shadow-sm'
                 : 'text-[#1A365D] hover:bg-white/60'
@@ -239,7 +239,7 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
                     setVillageId(parseInt(e.target.value));
                     setIsDirty(true);
                   }}
-                  className="w-full px-3.5 py-2.5 text-[13px] font-sans rounded-xl border border-heritage-border bg-white text-heritage-indigo focus:border-heritage-red focus:ring-2 focus:ring-heritage-red/15 transition-all shadow-sm"
+                  className="w-full px-3.5 py-2.5 text-[13px] font-sans rounded-lg border border-heritage-border bg-white text-heritage-indigo focus:border-heritage-red focus:ring-2 focus:ring-heritage-red/15 transition-all shadow-sm"
                 >
                   {villages.map((v) => (
                     <option key={v.id} value={v.id}>
@@ -309,7 +309,7 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
                   setIsDirty(true);
                 }}
                 placeholder="Nét bút men chàm cổ truyền, ý niệm nghệ thuật của nghệ nhân..."
-                className="w-full px-3.5 py-2.5 text-[13px] font-sans rounded-xl border border-heritage-border bg-white text-heritage-indigo focus:border-heritage-red focus:ring-2 focus:ring-heritage-red/15 transition-all shadow-sm"
+                className="w-full px-3.5 py-2.5 text-[13px] font-sans rounded-lg border border-heritage-border bg-white text-heritage-indigo focus:border-heritage-red focus:ring-2 focus:ring-heritage-red/15 transition-all shadow-sm"
               />
             </div>
           </div>
@@ -351,7 +351,7 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
                     setRegion(e.target.value);
                     setIsDirty(true);
                   }}
-                  className="w-full px-3.5 py-2.5 text-[13px] font-sans rounded-xl border border-heritage-border bg-white text-heritage-indigo focus:border-heritage-red focus:ring-2 focus:ring-heritage-red/15 transition-all shadow-sm"
+                  className="w-full px-3.5 py-2.5 text-[13px] font-sans rounded-lg border border-heritage-border bg-white text-heritage-indigo focus:border-heritage-red focus:ring-2 focus:ring-heritage-red/15 transition-all shadow-sm"
                 >
                   <option value="Bac_Bo">Đồng Bằng Bắc Bộ</option>
                   <option value="Trung_Bo">Duyên Hải Miền Trung</option>
@@ -407,7 +407,7 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
                   setIsDirty(true);
                 }}
                 placeholder="Lịch sử lập làng, truyền tích các bậc tiền hiền khai sáng..."
-                className="w-full px-3.5 py-2.5 text-[13px] font-sans rounded-xl border border-heritage-border bg-white text-heritage-indigo focus:border-heritage-red focus:ring-2 focus:ring-heritage-red/15 transition-all shadow-sm"
+                className="w-full px-3.5 py-2.5 text-[13px] font-sans rounded-lg border border-heritage-border bg-white text-heritage-indigo focus:border-heritage-red focus:ring-2 focus:ring-heritage-red/15 transition-all shadow-sm"
               />
             </div>
           </div>
@@ -418,7 +418,7 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-6 py-2.5 rounded-xl text-[13px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-all active:scale-95 uppercase"
+            className="px-5 py-2.5 rounded-lg border border-[#E5DCCB] text-[13px] font-bold text-[#1F2937] bg-white hover:bg-[#F5EFE6] transition-all active:scale-95 cursor-pointer uppercase"
           >
             THOÁT
           </button>
@@ -426,9 +426,9 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
           <button
             type="submit"
             disabled={loading || uploadingImage}
-            className="px-7 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-[13px] font-bold flex items-center gap-2 shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all disabled:opacity-50 uppercase"
+            className="px-6 py-2.5 rounded-lg bg-[#1677ff] hover:bg-blue-600 active:scale-95 text-white text-[13px] font-bold flex items-center gap-2 shadow-sm transition-all disabled:opacity-50 uppercase cursor-pointer"
           >
-            <Save className="w-4 h-4 text-amber-300" />
+            <Save className="w-4 h-4 text-white" />
             <span>{loading ? 'ĐANG LƯU...' : 'LƯU DỮ LIỆU'}</span>
           </button>
         </div>

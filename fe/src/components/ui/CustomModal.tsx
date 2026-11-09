@@ -43,7 +43,7 @@ export const CustomModal: React.FC<CustomModalProps> = ({
     // Z-Index nâng lên 9999 để không bao giờ bị Leaflet Map hoặc floating overlay đè lên
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
       <div 
-        className="w-full max-w-2xl bg-white shadow-xl border border-[#E5DCCB] rounded-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-2xl bg-white shadow-xl border border-[#E5DCCB] rounded-lg overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150"
       >
         {/* Header chiều cao cố định 56px với tông màu Xanh Men Lam & Viền Vàng Đồng Cổ */}
         <div 

@@ -108,7 +108,7 @@ export const CustomOrderWorkflowModal: React.FC<CustomOrderWorkflowModalProps> =
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/70 backdrop-blur-xs p-4">
-      <div className="relative w-full max-w-2xl bg-[#FBF9F5] rounded-xl border border-[#E5DCCB] shadow-2xl overflow-hidden flex flex-col my-auto">
+      <div className="relative w-full max-w-2xl bg-[#FBF9F5] rounded-lg border border-[#E5DCCB] shadow-2xl overflow-hidden flex flex-col my-auto">
         {/* Modal Header chuẩn 56px */}
         <div className="bg-[#1A365D] text-white px-6 h-[56px] flex items-center justify-between border-b border-[#B7791F]/40">
           <div className="flex items-center gap-3">

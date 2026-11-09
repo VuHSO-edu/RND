@@ -76,20 +76,20 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
   }, []);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 font-tahoma text-[13px]">
       {/* 1. Header Tra Cứu Hộ Chiếu Phong Cách Bảo Tàng Số */}
-      <div className="bg-white p-6 md:p-8 rounded-3xl border border-heritage-border shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="bg-[#FDFBF7] p-6 md:p-8 rounded-[12px] border border-[#E5DCCB] shadow-2xs flex flex-col md:flex-row items-center justify-between gap-6">
         <div>
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-heritage-red animate-pulse" />
-            <span className="text-xs uppercase tracking-widest text-heritage-red font-bold font-sans">
+            <span className="w-2 h-2 rounded-full bg-[#8B1E1E]" />
+            <span className="text-[11px] uppercase tracking-wider text-[#8B1E1E] font-bold">
               Hệ Thống Số Hóa Di Sản Văn Hóa &amp; Bảo Chứng Làng Nghề
             </span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-heading font-bold text-heritage-indigo mt-1">
+          <h1 className="text-[22px] md:text-[24px] font-bold text-[#1A365D] mt-1 leading-tight">
             Hộ Chiếu Di Sản Số (Digital Heritage Passport)
           </h1>
-          <p className="text-xs text-heritage-subtext mt-1 font-sans">
+          <p className="text-[12px] text-[#5C5346] mt-1">
             Định danh độc bản vật lý sang số • Chứng nhận nguồn gốc bất biến trên chuỗi khối Blockchain
           </p>
         </div>
@@ -494,13 +494,13 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
                         In Chứng Thư
                       </Button>
                       <a
-                        href={`https://etherscan.io/tx/${passport.blockchainTxHash}`}
+                        href={passport.blockchainTxHash?.startsWith('0x') ? `https://amoy.polygonscan.com/tx/${passport.blockchainTxHash}` : 'https://amoy.polygonscan.com'}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs text-white/80 hover:text-white flex items-center gap-1 font-bold"
+                        className="text-xs text-white/80 hover:text-[#F3D279] flex items-center gap-1 font-bold transition-colors"
                       >
-                        <span>Khối Ledger</span>
-                        <ExternalLink className="w-3 h-3" />
+                        <span>PolygonScan</span>
+                        <ExternalLink className="w-3 h-3 text-[#F3D279]" />
                       </a>
                     </div>
                   </div>

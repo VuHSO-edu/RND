@@ -39,10 +39,10 @@ export const SessionCard: React.FC<SessionCardProps> = ({ session, onViewQr }) =
   };
 
   return (
-    <div className="bg-[#FBF9F5] rounded-[8px] border border-[#e2e8f0] p-4 shadow-sm hover:shadow-md transition-shadow font-tahoma text-[13px]">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-1">
+    <div className="bg-[#FBF9F5] rounded-[8px] border border-[#E5DCCB] p-4 shadow-2xs hover:shadow-xs transition-shadow font-tahoma text-[13px] flex flex-col justify-between h-full">
+      <div>
+        <div className="flex items-start justify-between gap-3 mb-1.5">
+          <div className="flex items-center gap-2 flex-wrap">
             <span
               className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
                 isActive
@@ -52,44 +52,45 @@ export const SessionCard: React.FC<SessionCardProps> = ({ session, onViewQr }) =
             >
               {isActive ? t('tourGuide.sessionActive') : t('tourGuide.sessionExpired')}
             </span>
-            <span className="text-[12px] font-mono text-gray-500 font-bold">
+            <span className="text-[12px] font-mono text-[#1A365D] font-bold bg-[#F0EAE1] px-1.5 py-0.5 rounded">
               {session.groupCode}
             </span>
           </div>
+        </div>
 
-          <h3 className="text-[15px] font-bold text-[#1A365D] line-clamp-1 mb-2">
-            {session.tourName}
-          </h3>
+        <h3 className="text-[15px] font-bold text-[#1A365D] line-clamp-2 mb-2 min-h-[40px] leading-snug">
+          {session.tourName}
+        </h3>
 
-          <div className="grid grid-cols-2 gap-2 text-[12px] text-gray-600 mb-3">
-            <div>
-              <span className="text-gray-400">Khách:</span>{' '}
-              <strong className="text-gray-800">{session.visitorCount} người</strong>
-            </div>
-            <div>
-              <span className="text-gray-400">Ngôn ngữ:</span>{' '}
-              <span className="uppercase font-semibold text-gray-700">{session.targetLanguage}</span>
-            </div>
-            <div className="col-span-2">
-              <span className="text-gray-400">Hiệu lực đến:</span>{' '}
-              <span className="text-gray-700">{formatExpiry(session.activeTo)}</span>
-            </div>
+        <div className="grid grid-cols-2 gap-2 text-[12px] text-gray-600 mb-3 bg-white/70 p-2.5 rounded-[6px] border border-[#EAE3D2]">
+          <div>
+            <span className="text-gray-400">Khách:</span>{' '}
+            <strong className="text-gray-800">{session.visitorCount} người</strong>
+          </div>
+          <div>
+            <span className="text-gray-400">Ngôn ngữ:</span>{' '}
+            <span className="uppercase font-semibold text-[#1A365D]">{session.targetLanguage}</span>
+          </div>
+          <div className="col-span-2 text-[11px] pt-1 border-t border-gray-100">
+            <span className="text-gray-400">Hiệu lực đến:</span>{' '}
+            <span className="text-gray-700 font-medium">{formatExpiry(session.activeTo)}</span>
           </div>
         </div>
+
+        {session.notes && (
+          <div className="bg-white/90 p-2.5 rounded-[6px] border border-[#EAE3D2] text-[12px] text-gray-600 mb-3 italic">
+            "{session.notes}"
+          </div>
+        )}
       </div>
 
-      {session.notes && (
-        <div className="bg-white/80 p-2 rounded border border-gray-100 text-[12px] text-gray-600 mb-3 italic">
-          "{session.notes}"
-        </div>
-      )}
-
-      <div className="flex items-center justify-between gap-2 border-t border-gray-200/80 pt-3">
+      {/* Footer chứa nút bấm cố định dưới đáy */}
+      <div className="flex items-center justify-between gap-2 border-t border-[#E8DEC8] pt-3 mt-2">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleCopy}
-            className="px-2.5 py-1 text-[12px] font-medium rounded border border-[#1677ff] text-[#1677ff] hover:bg-blue-50 transition-colors"
+            className="px-2.5 py-1 text-[12px] font-medium rounded-[6px] border border-[#1677ff] text-[#1677ff] hover:bg-blue-50 transition-colors cursor-pointer"
           >
             {copied ? 'Đã sao chép' : 'Sao chép link'}
           </button>
@@ -97,7 +98,7 @@ export const SessionCard: React.FC<SessionCardProps> = ({ session, onViewQr }) =
             <button
               type="button"
               onClick={() => onViewQr(session)}
-              className="px-2.5 py-1 text-[12px] font-medium rounded bg-[#1A365D] text-white hover:bg-[#152c4d] transition-colors"
+              className="px-2.5 py-1 text-[12px] font-medium rounded-[6px] bg-[#1A365D] text-white hover:bg-[#152c4d] transition-colors cursor-pointer"
             >
               Thẻ QR
             </button>
@@ -109,7 +110,7 @@ export const SessionCard: React.FC<SessionCardProps> = ({ session, onViewQr }) =
             type="button"
             onClick={handleComplete}
             disabled={completeMutation.isPending}
-            className="text-[12px] text-red-600 hover:text-red-800 font-medium disabled:opacity-50"
+            className="text-[12px] text-[#C53030] hover:text-red-800 font-medium disabled:opacity-50 transition-colors cursor-pointer"
           >
             {completeMutation.isPending ? 'Đang đóng...' : t('tourGuide.completeSession')}
           </button>

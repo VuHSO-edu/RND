@@ -163,7 +163,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({
         {/* Form thêm mới (Hiện khi bấm + Thêm người dùng) */}
         {showAddForm && (
           <form onSubmit={handleCreateUser} className="p-5 bg-blue-50/50 border-b border-blue-100 text-[13px] space-y-3 shrink-0">
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <div>
                 <label className="block text-black font-semibold mb-1">Tên đăng nhập <span className="text-red-500">*</span></label>
                 <input
@@ -198,7 +198,7 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label className="block text-black font-semibold mb-1">Số điện thoại</label>
                 <input
@@ -254,14 +254,14 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAddForm(false)}
-                className="px-4 py-1.5 rounded bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold text-xs"
+                className="px-4 py-1.5 rounded bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold text-xs uppercase"
               >
-                HỦY
+                THOÁT
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="px-5 py-1.5 rounded bg-[#1677ff] hover:bg-blue-600 text-white font-bold text-xs flex items-center gap-1.5 shadow"
+                className="px-5 py-1.5 rounded bg-[#1677ff] hover:bg-blue-600 text-white font-bold text-xs flex items-center gap-1.5 shadow uppercase"
               >
                 <Save className="w-3.5 h-3.5" />
                 LƯU DỮ LIỆU
@@ -275,20 +275,20 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({
           <table className="w-full border-collapse border border-gray-200">
             <thead>
               <tr className="bg-gray-100 text-black text-left text-xs uppercase">
-                <th className="border p-2.5 w-12 text-center">STT</th>
+                <th className="border p-2.5 w-[60px] min-w-[60px] text-center">STT</th>
                 <th className="border p-2.5">Tên đăng nhập</th>
                 <th className="border p-2.5">Họ và tên</th>
                 <th className="border p-2.5">Email</th>
                 <th className="border p-2.5">Đơn vị</th>
                 <th className="border p-2.5">Vai trò</th>
                 <th className="border p-2.5">Trạng thái</th>
-                <th className="border p-2.5 w-16 text-center">Xóa</th>
+                <th className="border p-2.5 w-[130px] min-w-[130px] text-center">Hành động</th>
               </tr>
             </thead>
             <tbody>
               {users.map((u, idx) => (
                 <tr key={u.id} className="hover:bg-blue-50/50 transition-colors border-b">
-                  <td className="border p-2 text-center font-bold text-gray-500">{idx + 1}</td>
+                  <td className="border p-2 text-center font-bold text-gray-500 w-[60px]">{idx + 1}</td>
                   <td className="border p-2 font-bold text-[#1677ff]">{u.username || 'admin_gis'}</td>
                   <td className="border p-2 font-semibold text-black">{u.fullName}</td>
                   <td className="border p-2 text-gray-600">{u.email}</td>
@@ -303,14 +303,16 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({
                       {u.status}
                     </span>
                   </td>
-                  <td className="border p-2 text-center">
-                    <button
-                      onClick={() => handleDelete(u.id, u.fullName)}
-                      className="p-1 text-gray-400 hover:text-red-500 rounded transition-colors"
-                      title="Xóa người dùng"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                  <td className="border p-2 text-center w-[130px]">
+                    <div className="flex items-center justify-center gap-2">
+                      <button
+                        onClick={() => handleDelete(u.id, u.fullName)}
+                        className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors cursor-pointer"
+                        title="Xóa người dùng"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

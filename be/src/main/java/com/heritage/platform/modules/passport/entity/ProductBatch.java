@@ -53,7 +53,14 @@ public class ProductBatch extends BaseEntity {
 
     @Column(name = "onchain_status", nullable = false, length = 30)
     @Builder.Default
-    private String onchainStatus = "NOT_COMMITTED"; // NOT_COMMITTED, PENDING_BLOCKCHAIN, CONFIRMED, FAILED
+    private String onchainStatus = "NOT_COMMITTED"; // NOT_COMMITTED, PENDING_BLOCKCHAIN, CONFIRMED, RETRY_PENDING, FAILED
+
+    @Column(name = "retry_count")
+    @Builder.Default
+    private Integer retryCount = 0;
+
+    @Column(name = "last_retry_at")
+    private Instant lastRetryAt;
 
     @Column(name = "merkle_root_hash", length = 128)
     private String merkleRootHash; // SHA-256 Merkle root của toàn bộ hộ chiếu trong lô

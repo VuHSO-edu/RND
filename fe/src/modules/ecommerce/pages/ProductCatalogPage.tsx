@@ -9,6 +9,7 @@ import { fetchProducts, Product } from '../../../services/heritageApi';
 import { useCartStore } from '../../../stores/useCartStore';
 import { Button } from '../../../components/ui/Button';
 import { SmartImage } from '../../../components/common/SmartImage';
+import { ProductCard } from '../components/ProductCard';
 import { DigitalStorefrontHeader, VillageStorefrontInfo } from '../components/DigitalStorefrontHeader';
 import { CustomOrderWorkflowModal } from '../components/CustomOrderWorkflowModal';
 import { VIETNAM_VILLAGE_IMAGES, VIETNAM_PRODUCT_IMAGES } from '../../../constants/vietnamHeritageMedia';
@@ -273,114 +274,14 @@ export const ProductCatalogPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredProducts.map((product) => {
             const isLiked = likedProductIds.includes(product.id);
-            const fallbackCat =
-              product.categoryId === 2
-                ? 'SILK'
-                : product.categoryId === 3
-                ? 'BAMBOO'
-                : product.categoryId === 4
-                ? 'LACQUER'
-                : 'CERAMIC';
-
             return (
-              <div
+              <ProductCard
                 key={product.id}
-                className="heritage-card overflow-hidden flex flex-col group relative"
-              >
-                {/* Ảnh Hiện Vật */}
-                <div 
-                  onClick={() => navigate(`/products/${product.slug || product.id}`)}
-                  className="relative h-64 w-full bg-stone-100 overflow-hidden cursor-pointer"
-                >
-                  <SmartImage
-                    src={product.imageUrl || VIETNAM_PRODUCT_IMAGES.TC001}
-                    alt={product.name}
-                    category={fallbackCat}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-
-                  {product.isUniqueArtwork && (
-                    <span className="absolute top-3 left-3 bg-[#8B1E1E] text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-xs">
-                      Độc Bản (1/1)
-                    </span>
-                  )}
-
-                  <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleWishlist(product.id);
-                      }}
-                      className={`p-2 rounded-full backdrop-blur-xs transition-all shadow-xs cursor-pointer ${
-                        isLiked 
-                          ? 'bg-[#8B1E1E] text-white' 
-                          : 'bg-white/90 text-[#1A365D] hover:bg-white'
-                      }`}
-                      title={isLiked ? 'Bỏ yêu thích' : 'Lưu vào danh sách yêu thích'}
-                    >
-                      <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-white' : ''}`} />
-                    </button>
-
-                    <div className="bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-full text-[10px] font-bold text-[#2C7A7B] border border-[#2C7A7B]/40 flex items-center gap-1 shadow-xs" title="Hộ Chiếu Di Sản Số On-chain">
-                      <ShieldCheck className="w-3.5 h-3.5 text-[#2C7A7B]" />
-                      <span>#{product.passportCode || product.skuCode || 'VN-BT882194'}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Thông Tin Tác Phẩm */}
-                <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
-                  <div>
-                    <span className="text-[11px] text-[#B7791F] uppercase tracking-wider block font-bold">
-                      {product.artisan?.craftVillage?.name || 'Làng Nghề Truyền Thống'}
-                    </span>
-                    <h3 
-                      onClick={() => navigate(`/products/${product.slug || product.id}`)}
-                      className="font-heading font-bold text-base text-[#1A365D] group-hover:text-[#8B1E1E] transition-colors mt-1 cursor-pointer line-clamp-2"
-                    >
-                      {product.name}
-                    </h3>
-                    <p className="text-xs text-[#5C5346] mt-1 font-sans">
-                      Nghệ nhân: <strong className="text-[#1A365D]">{product.artisan?.user?.fullName || 'Nghệ Nhân Làng Nghề'}</strong>
-                    </p>
-                    <p className="text-xs text-[#5C5346] line-clamp-2 mt-2 leading-relaxed font-sans">
-                      {product.description}
-                    </p>
-                  </div>
-
-                  <div className="pt-4 border-t border-[#E8DEC8] flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] text-[#5C5346] block uppercase tracking-wider font-semibold">Giá bảo chứng:</span>
-                      <span className="text-base sm:text-lg font-bold font-sans text-[#8B1E1E]">
-                        {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(product.price)}
-                      </span>
-                    </div>
-
-                    <div className="flex gap-2">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => navigate(`/products/${product.slug || product.id}`)}
-                        title="Soi chi tiết tác phẩm 400%"
-                        className="text-xs px-3 py-1.5 bg-white border-[#E8DEC8] text-[#1A365D]"
-                      >
-                        <Eye className="w-3.5 h-3.5 mr-1" />
-                        Chi Tiết
-                      </Button>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={() => addToCart(product)}
-                        className="gap-1.5 text-xs px-3.5 py-1.5 font-bold"
-                      >
-                        <ShoppingBag className="w-3.5 h-3.5" />
-                        Đặt Mua
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                product={product}
+                isLiked={isLiked}
+                onToggleLike={toggleWishlist}
+                onAddToCart={addToCart}
+              />
             );
           })}
         </div>

@@ -73,7 +73,7 @@ export const CreatePassportWizardModal: React.FC<CreatePassportWizardModalProps>
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-3xl bg-heritage-paper rounded-3xl border border-heritage-gold/50 shadow-2xl overflow-hidden flex flex-col my-auto">
+      <div className="relative w-full max-w-3xl bg-heritage-paper rounded-lg border border-heritage-gold/50 shadow-2xl overflow-hidden flex flex-col my-auto">
         {/* Header Title BHTT */}
         <div className="bg-heritage-indigo text-white px-6 py-4 flex items-center justify-between border-b border-heritage-gold/30">
           <div className="flex items-center gap-3">

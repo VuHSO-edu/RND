@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { 
   Shield, CheckCircle2, XCircle, MapPin, RefreshCw, 
   AlertTriangle, BarChart3, TrendingUp, Users, QrCode,
-  Search, Plus, Edit3, Trash2, ShieldAlert
+  Search, Plus, Edit3, Trash2, ShieldAlert,
+  Landmark, Award, Home, PackageCheck, Layers, Clock, LogOut, ArrowUpRight
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Modal } from 'antd';
 import { villageAdminApi } from '../../../services/villageAdminApi';
 import { apiClient } from '../../../services/apiClient';
@@ -381,141 +383,270 @@ export const SuperAdminVillagesPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FBF9F5] p-4 sm:p-8 space-y-6" style={{ fontFamily: 'Tahoma, sans-serif' }}>
-      <div className="max-w-7xl mx-auto space-y-6">
-        <HeritagePageHeader
-          breadcrumbs={[
-            { label: 'Trang chủ', path: '/' },
-            { label: 'Quản Trị Quốc Gia (Super Admin)' },
-          ]}
-          title="Trung Tâm Chỉ Huy & Quản Trị Di Sản Quốc Gia"
-          subtitle="Thẩm định pháp lý hồ sơ làng nghề, phân quyền RBAC người dùng toàn hệ thống và giám sát chống nhân bản tem Hộ chiếu QR (Anti-Counterfeit)."
-          actions={
+    <div className="flex min-h-screen bg-[#FDFBF7]" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+      {/* ======================================================== */}
+      {/* 1. DARK SIDEBAR CỐ ĐỊNH 260px (CHÀM SẪM #1A365D & GOLD)  */}
+      {/* ======================================================== */}
+      <aside className="w-[260px] bg-[#1A365D] text-white flex flex-col justify-between shrink-0 border-r border-[#B7791F]/30 sticky top-0 h-screen z-20 overflow-y-auto">
+        <div>
+          {/* Header Sidebar 56px Chuẩn BHTT */}
+          <div className="h-14 px-5 flex items-center gap-3 border-b border-white/10 bg-[#142A4A] shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#8B1E1E] border border-[#C59A3F]/50 flex items-center justify-center font-serif font-bold text-white shadow-inner">
+              BHTT
+            </div>
+            <div>
+              <h1 className="font-serif font-bold text-sm tracking-wide text-white">DI SẢN QUỐC GIA</h1>
+              <p className="text-[10px] text-[#C59A3F] font-semibold uppercase tracking-wider">Cục Quản Lý Di Sản</p>
+            </div>
+          </div>
+
+          {/* Nav List Phân Nhóm Chức Năng Rõ Ràng */}
+          <nav className="p-3.5 space-y-6 text-xs">
+            {/* Nhóm 1: THỐNG KÊ & GIÁM SÁT */}
+            <div>
+              <span className="px-3 text-[10px] uppercase font-bold text-white/40 tracking-wider">Thống Kê &amp; Giám Sát</span>
+              <div className="mt-2 space-y-1">
+                <button
+                  onClick={() => setActiveTab('OVERVIEW')}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === 'OVERVIEW'
+                      ? 'bg-[#8B1E1E] text-white shadow-sm'
+                      : 'text-white/70 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <BarChart3 className="w-4 h-4 text-[#C59A3F]" />
+                    <span>Tổng Quan BI (GMV)</span>
+                  </div>
+                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-white/20 text-white font-mono">LIVE</span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('ANOMALY_MONITOR')}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === 'ANOMALY_MONITOR'
+                      ? 'bg-[#8B1E1E] text-white shadow-sm'
+                      : 'text-white/70 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <ShieldAlert className="w-4 h-4 text-amber-300" />
+                    <span>An Ninh Tem QR</span>
+                  </div>
+                  {anomalies.length > 0 && (
+                    <span className="px-1.5 py-0.5 rounded text-[10px] bg-red-600 text-white font-mono font-bold animate-pulse">
+                      {anomalies.length} VỤ
+                    </span>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Nhóm 2: HỒ SƠ & THẨM ĐỊNH */}
+            <div>
+              <span className="px-3 text-[10px] uppercase font-bold text-white/40 tracking-wider">Hồ Sơ &amp; Thẩm Định</span>
+              <div className="mt-2 space-y-1">
+                <button
+                  onClick={() => setActiveTab('APPROVAL_QUEUE')}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === 'APPROVAL_QUEUE'
+                      ? 'bg-[#8B1E1E] text-white shadow-sm'
+                      : 'text-white/70 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Shield className="w-4 h-4 text-stone-300" />
+                    <span>Duyệt Làng Nghề Mới</span>
+                  </div>
+                  {villages.length > 0 && (
+                    <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-500/20 text-amber-300 font-mono font-bold">
+                      {villages.length} Chờ
+                    </span>
+                  )}
+                </button>
+
+                <Link
+                  to="/heritage-map"
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition-all text-xs font-semibold"
+                >
+                  <MapPin className="w-4 h-4 text-stone-300" />
+                  <span>Bản Đồ Số GIS Toàn Quốc</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Nhóm 3: PHÂN QUYỀN & HỆ THỐNG */}
+            <div>
+              <span className="px-3 text-[10px] uppercase font-bold text-white/40 tracking-wider">Phân Quyền &amp; RBAC</span>
+              <div className="mt-2 space-y-1">
+                <button
+                  onClick={() => setActiveTab('RBAC_USERS')}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === 'RBAC_USERS'
+                      ? 'bg-[#8B1E1E] text-white shadow-sm'
+                      : 'text-white/70 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Users className="w-4 h-4 text-stone-300" />
+                    <span>Quản Lý Người Dùng</span>
+                  </div>
+                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-white/15 text-white font-mono">
+                    {totalUsers}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Nhóm 4: ĐIỀU HƯỚNG NHANH CÁC PHÂN HỆ */}
+            <div>
+              <span className="px-3 text-[10px] uppercase font-bold text-white/40 tracking-wider">Cổng Phân Hệ Khác</span>
+              <div className="mt-2 space-y-1 text-white/60">
+                <Link
+                  to="/village"
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-white/10 hover:text-white transition-all text-xs"
+                >
+                  <Landmark className="w-4 h-4 text-[#C59A3F]" />
+                  <span>Cổng Quản Trị Làng Nghề</span>
+                </Link>
+                <Link
+                  to="/artisan"
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-white/10 hover:text-white transition-all text-xs"
+                >
+                  <Award className="w-4 h-4 text-[#C59A3F]" />
+                  <span>Studio Nghệ Nhân</span>
+                </Link>
+                <Link
+                  to="/"
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-white/10 hover:text-white transition-all text-xs"
+                >
+                  <Home className="w-4 h-4 text-stone-300" />
+                  <span>Về Bảo Tàng Khám Phá</span>
+                </Link>
+              </div>
+            </div>
+          </nav>
+        </div>
+
+        {/* Profile Card Chân Sidebar */}
+        <div className="p-3.5 border-t border-white/10 bg-[#142A4A] flex items-center justify-between text-xs shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-[#C59A3F] text-[#1A365D] font-bold flex items-center justify-center font-mono text-xs">
+              SA
+            </div>
+            <div>
+              <p className="font-bold text-white leading-tight">Super Admin BHTT</p>
+              <span className="text-[10px] text-white/50">superadmin@heritage.vn</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* ======================================================== */}
+      {/* 2. VÙNG NỘI DUNG CHÍNH (MAIN WORKSPACE)                   */}
+      {/* ======================================================== */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+        {/* Top Header 56px với Breadcrumbs và Nút Đồng Bộ */}
+        <div className="h-14 px-8 border-b border-[#E5DCCB] bg-white flex items-center justify-between shrink-0 sticky top-0 z-10 shadow-2xs">
+          <div className="flex items-center gap-2.5 text-xs text-stone-500">
+            <Link to="/" className="text-stone-400 hover:text-stone-700 flex items-center gap-1">
+              <Home className="w-3.5 h-3.5" />
+              <span>Trang chủ</span>
+            </Link>
+            <span className="text-stone-300">/</span>
+            <span className="text-stone-700 font-semibold">Quản Trị Quốc Gia (Super Admin)</span>
+            <span className="text-stone-300">/</span>
+            <span className="text-[#8B1E1E] font-bold">
+              {activeTab === 'OVERVIEW' && 'Tổng Quan BI (GMV)'}
+              {activeTab === 'APPROVAL_QUEUE' && `Thẩm Định Làng Nghề (${villages.length})`}
+              {activeTab === 'RBAC_USERS' && `Quản Lý Người Dùng & RBAC (${totalUsers})`}
+              {activeTab === 'ANOMALY_MONITOR' && `An Ninh Tem QR (${anomalies.length})`}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
             <button
               onClick={() => {
                 loadPendingVillages();
                 loadUsers();
                 loadAnomalies();
               }}
-              className="px-4 py-2.5 bg-[#1A365D] hover:bg-[#122644] text-white rounded-[8px] text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors"
+              className="px-3.5 py-1.5 bg-[#1A365D] hover:bg-[#122644] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               <span>Đồng Bộ Toàn Quốc</span>
             </button>
-          }
-        />
-
-        <HeritageStepGuide
-          storageKey="super_admin_guide"
-          title="Ba nhiệm vụ trọng tâm của Quản Trị Viên Cấp Cao (Super Admin)"
-          steps={[
-            {
-              stepNumber: 1,
-              title: 'Thẩm định & Công nhận Làng Nghề',
-              description: 'Xét duyệt hồ sơ pháp lý của các làng nghề truyền thống để cấp thẩm quyền định danh trên bản đồ số quốc gia.',
-            },
-            {
-              stepNumber: 2,
-              title: 'Quản lý Người dùng & Phân quyền RBAC',
-              description: 'Cấp phát và thu hồi quyền hạn cho Ban Quản lý Làng nghề (VILLAGE_ADMIN) và Nghệ nhân (ARTISAN).',
-            },
-            {
-              stepNumber: 3,
-              title: 'Giám sát An ninh Chống giả mạo QR',
-              description: 'Theo dõi các cảnh báo FLAGGED_ANOMALY khi phát hiện 2 lượt quét cách nhau > 100km trong < 5 phút (V > 900km/h).',
-            },
-          ]}
-        />
-
-        {/* 6 TOP EXECUTIVE METRICS */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
-          <div className="p-4 rounded-[8px] bg-white border border-[#E5DCCB] border-t-4 border-t-[#8B1E1E] shadow-sm space-y-1">
-            <span className="text-[11px] uppercase font-bold text-stone-500 block">Tổng GMV Di Sản</span>
-            <div className="text-xl font-serif font-bold text-[#8B1E1E]">1.48 tỷ ₫</div>
-            <span className="text-[11px] text-emerald-700 font-bold block">Tăng 24% tháng này</span>
-          </div>
-
-          <div className="p-4 rounded-[8px] bg-white border border-[#E5DCCB] border-t-4 border-t-[#1A365D] shadow-sm space-y-1">
-            <span className="text-[11px] uppercase font-bold text-stone-500 block">Tổng Đơn Hàng</span>
-            <div className="text-xl font-serif font-bold text-[#1A365D]">342 đơn</div>
-            <span className="text-[11px] text-[#1A365D] font-bold block">100% Escrow bảo chứng</span>
-          </div>
-
-          <div className="p-4 rounded-[8px] bg-white border border-[#E5DCCB] border-t-4 border-t-[#B7791F] shadow-sm space-y-1">
-            <span className="text-[11px] uppercase font-bold text-stone-500 block">Nghệ Nhân Active</span>
-            <div className="text-xl font-serif font-bold text-[#B7791F]">1.280</div>
-            <span className="text-[11px] text-stone-500 font-semibold block">54 làng nghề số</span>
-          </div>
-
-          <div className="p-4 rounded-[8px] bg-white border border-[#E5DCCB] border-t-4 border-t-[#2C7A7B] shadow-sm space-y-1">
-            <span className="text-[11px] uppercase font-bold text-stone-500 block">Sản Phẩm Di Sản</span>
-            <div className="text-xl font-serif font-bold text-[#2C7A7B]">4.590</div>
-            <span className="text-[11px] text-stone-500 font-semibold block">Đã được cấp SKU</span>
-          </div>
-
-          <div className="p-4 rounded-[8px] bg-white border border-[#E5DCCB] border-t-4 border-t-emerald-700 shadow-sm space-y-1">
-            <span className="text-[11px] uppercase font-bold text-stone-500 block">Lượt Quét QR</span>
-            <div className="text-xl font-serif font-bold text-emerald-700 font-mono">28.450</div>
-            <span className="text-[11px] text-emerald-700 font-bold block">Tỷ lệ an toàn 99.8%</span>
-          </div>
-
-          <div className="p-4 rounded-[8px] bg-white border border-[#E5DCCB] border-t-4 border-t-[#C53030] shadow-sm space-y-1">
-            <span className="text-[11px] uppercase font-bold text-stone-500 block">Cảnh Báo QR Giả</span>
-            <div className="text-xl font-serif font-bold text-[#C53030] font-mono">{anomalies.length}</div>
-            <span className="text-[11px] text-[#C53030] font-bold block">Thuật toán V &gt; 900km/h</span>
           </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-2 p-1.5 bg-[#F4EFE6] rounded-[8px] border border-[#E5DCCB]">
-          <button
-            onClick={() => setActiveTab('OVERVIEW')}
-            className={`px-5 py-2.5 rounded-[8px] text-xs font-bold transition-all flex items-center gap-2 ${
-              activeTab === 'OVERVIEW'
-                ? 'bg-[#8B1E1E] text-white shadow-sm'
-                : 'text-[#1A365D] hover:bg-white/70'
-            }`}
-          >
-            <BarChart3 className="w-4 h-4" />
-            <span>Tổng Quan &amp; Phân Tích BI</span>
-          </button>
+        {/* Workspace Body */}
+        <div className="p-6 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
+          {/* Banner Cảnh Báo An Ninh Khẩn Cấp (Hiện khi có anomaly) */}
+          {anomalies.length > 0 && (
+            <div className="p-4 rounded-lg bg-red-50 border border-red-200 flex items-center justify-between shadow-2xs">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-[#8B1E1E] text-white flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-4 h-4 text-amber-300" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-xs text-red-900 uppercase">CẢNH BÁO ANOMALY TOÀN QUỐC:</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-red-200 text-red-900">
+                      {anomalies.length} VỤ QUÉT DỊ THƯỜNG
+                    </span>
+                  </div>
+                  <p className="text-xs text-red-800 mt-0.5">
+                    Hệ thống Radar phát hiện lượt quét tem QR vi phạm tốc độ di chuyển bất khả thi (V &gt; 900 km/h hoặc D &gt; 100 km trong 5 phút).
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setActiveTab('ANOMALY_MONITOR')}
+                className="px-4 py-1.5 bg-[#8B1E1E] hover:bg-red-800 text-white font-bold text-xs rounded-lg shadow-sm transition-colors cursor-pointer uppercase"
+              >
+                XỬ LÝ KHẨN CẤP
+              </button>
+            </div>
+          )}
 
-          <button
-            onClick={() => setActiveTab('APPROVAL_QUEUE')}
-            className={`px-5 py-2.5 rounded-[8px] text-xs font-bold transition-all flex items-center gap-2 ${
-              activeTab === 'APPROVAL_QUEUE'
-                ? 'bg-[#8B1E1E] text-white shadow-sm'
-                : 'text-[#1A365D] hover:bg-white/70'
-            }`}
-          >
-            <Shield className="w-4 h-4" />
-            <span>Thẩm Định Làng Nghề ({villages.length})</span>
-          </button>
+          {/* 6 TOP EXECUTIVE METRICS */}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+            <div className="p-4 rounded-lg bg-white border border-[#E5DCCB] border-t-4 border-t-[#8B1E1E] shadow-sm space-y-1">
+              <span className="text-[11px] uppercase font-bold text-stone-500 block">Tổng GMV Di Sản</span>
+              <div className="text-xl font-serif font-bold text-[#8B1E1E]">1.48 tỷ ₫</div>
+              <span className="text-[11px] text-emerald-700 font-bold block">Tăng 24% tháng này</span>
+            </div>
 
-          <button
-            onClick={() => setActiveTab('RBAC_USERS')}
-            className={`px-5 py-2.5 rounded-[8px] text-xs font-bold transition-all flex items-center gap-2 ${
-              activeTab === 'RBAC_USERS'
-                ? 'bg-[#8B1E1E] text-white shadow-sm'
-                : 'text-[#1A365D] hover:bg-white/70'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            <span>Quản Lý Người Dùng &amp; RBAC ({totalUsers})</span>
-          </button>
+            <div className="p-4 rounded-lg bg-white border border-[#E5DCCB] border-t-4 border-t-[#1A365D] shadow-sm space-y-1">
+              <span className="text-[11px] uppercase font-bold text-stone-500 block">Tổng Đơn Hàng</span>
+              <div className="text-xl font-serif font-bold text-[#1A365D]">342 đơn</div>
+              <span className="text-[11px] text-[#1A365D] font-bold block">100% Escrow bảo chứng</span>
+            </div>
 
-          <button
-            onClick={() => setActiveTab('ANOMALY_MONITOR')}
-            className={`px-5 py-2.5 rounded-[8px] text-xs font-bold transition-all flex items-center gap-2 ${
-              activeTab === 'ANOMALY_MONITOR'
-                ? 'bg-[#8B1E1E] text-white shadow-sm'
-                : 'text-[#1A365D] hover:bg-white/70'
-            }`}
-          >
-            <ShieldAlert className="w-4 h-4" />
-            <span>An Ninh Tem QR Toàn Quốc ({anomalies.length})</span>
-          </button>
-        </div>
+            <div className="p-4 rounded-lg bg-white border border-[#E5DCCB] border-t-4 border-t-[#B7791F] shadow-sm space-y-1">
+              <span className="text-[11px] uppercase font-bold text-stone-500 block">Nghệ Nhân Active</span>
+              <div className="text-xl font-serif font-bold text-[#B7791F]">1.280</div>
+              <span className="text-[11px] text-stone-500 font-semibold block">54 làng nghề số</span>
+            </div>
+
+            <div className="p-4 rounded-lg bg-white border border-[#E5DCCB] border-t-4 border-t-[#2C7A7B] shadow-sm space-y-1">
+              <span className="text-[11px] uppercase font-bold text-stone-500 block">Sản Phẩm Di Sản</span>
+              <div className="text-xl font-serif font-bold text-[#2C7A7B]">4.590</div>
+              <span className="text-[11px] text-stone-500 font-semibold block">Đã được cấp SKU</span>
+            </div>
+
+            <div className="p-4 rounded-lg bg-white border border-[#E5DCCB] border-t-4 border-t-emerald-700 shadow-sm space-y-1">
+              <span className="text-[11px] uppercase font-bold text-stone-500 block">Lượt Quét QR</span>
+              <div className="text-xl font-serif font-bold text-emerald-700 font-mono">28.450</div>
+              <span className="text-[11px] text-emerald-700 font-bold block">Tỷ lệ an toàn 99.8%</span>
+            </div>
+
+            <div className="p-4 rounded-lg bg-white border border-[#E5DCCB] border-t-4 border-t-[#C53030] shadow-sm space-y-1">
+              <span className="text-[11px] uppercase font-bold text-stone-500 block">Cảnh Báo QR Giả</span>
+              <div className="text-xl font-serif font-bold text-[#C53030] font-mono">{anomalies.length}</div>
+              <span className="text-[11px] text-[#C53030] font-bold block">Thuật toán V &gt; 900km/h</span>
+            </div>
+          </div>
 
         {/* TAB 1: OVERVIEW & BI */}
         {activeTab === 'OVERVIEW' && (
@@ -1056,6 +1187,7 @@ export const SuperAdminVillagesPage: React.FC = () => {
             </div>
           </div>
         </HeritageModal>
+        </div>
       </div>
     </div>
   );

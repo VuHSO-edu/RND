@@ -84,13 +84,13 @@ export const HeritageModal: React.FC<HeritageModalProps> = ({
             className="fixed inset-0"
           />
 
-          {/* Modal Container Tân Di Sản Bo Góc 16px (rounded-2xl) */}
+          {/* Modal Container Tân Di Sản Bo Góc 8px (rounded-lg) */}
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className={`relative w-full ${maxWidthClasses[maxWidth]} bg-white rounded-2xl shadow-xl border border-[#E5DCCB] overflow-hidden z-10 my-6`}
+            className={`relative w-full ${maxWidthClasses[maxWidth]} bg-white rounded-lg shadow-xl border border-[#E5DCCB] overflow-hidden z-10 my-6`}
           >
             {/* Header 56px Chuẩn BHTT - Men Lam & Viền Vàng Đồng Cổ */}
             <div className={`h-14 min-h-[56px] px-6 ${defaultBg} text-white flex items-center justify-between shrink-0 border-b border-[#B7791F]/40`}>

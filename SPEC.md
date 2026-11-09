@@ -1,313 +1,129 @@
-# SPEC: CHUẨN HÓA DỮ LIỆU & TƯ LIỆU HÌNH ẢNH DI SẢN VĂN HÓA VIỆT NAM (100% AUTHENTIC VIETNAMESE HERITAGE MEDIA & DATA ALIGNMENT)
+# TÀI LIỆU YÊU CẦU KỸ THUẬT TOÀN DIỆN (SPECIFICATION)
+# SPEC-APP-FULL-REDESIGN: TÁI THIẾT KẾ TOÀN BỘ GIAO DIỆN HỆ THỐNG DI SẢN LÀNG NGHỀ VIỆT NAM
+## ĐỒNG HÓA CHUẨN THẨM MỸ TÂN DI SẢN ĐÔNG DƯƠNG, NÂNG TẦM TRẢI NGHIỆM GIÁM TUYỂN & TỐI ƯU CÔNG NĂNG CHUYÊN MÔN
 
-> **Mã Module**: `heritage-media-data-alignment`  
-> **Phiên bản**: 2.0 (Phase 2 Specification - Aligned & Consolidated)  
-> **Ngày lập**: 23/10/2026  
-> **Tuân thủ quy chuẩn**: `AGENTS.md` (Mục 7 & 8), `CONSTRAINTS.md`, `RULE[user_global]`, Bảng màu Neo-Heritage  
-
----
-
-## 1. MỤC TIÊU & BỐI CẢNH (OBJECTIVE)
-
-### 1.1. Hiện trạng & Vấn đề tồn đọng:
-Sau quá trình rà soát toàn diện hệ thống từ kết quả phỏng vấn Lead Architect, nền tảng số hóa di sản đang gặp phải sự bất nhất nghiêm trọng giữa dữ liệu ngữ nghĩa và hình ảnh/video thực tế:
-1. **Lệch thực thể Nghệ nhân - Làng nghề (Artisan Misassignment)**: 
-   Hệ thống dùng 1 nghệ nhân duy nhất ("Bùi Gia Gốm" - Nghệ nhân gốm Bát Tràng) làm chủ thể chế tác cho tất cả sản phẩm khác nhau, dẫn tới việc một nghệ nhân làm gốm ở Hà Nội lại đứng tên dệt lụa Vạn Phúc, đúc đồng Đại Bái Bắc Ninh và làm gốm Chu Đậu Hải Dương.
-2. **Sai lệch Tư liệu Lịch sử & Danh lam trên Bản đồ GIS (GIS Landmarks Mismatch)**:
-   Nhiều địa danh di tích trọng điểm dùng chung ảnh trùng lặp: Hồ Hoàn Kiếm hiển thị ảnh Khuê Văn Các; Di tích Nhà tù Hỏa Lò hiển thị ảnh Đoan Môn Hoàng Thành Thăng Long; Nhà Hát Lớn Hà Nội hiển thị ảnh Văn Miếu; Chợ Đồng Xuân hiển thị ảnh Cầu Long Biên; Nhà cổ Mã Mây hiển thị ảnh Chùa Một Cột.
-3. **Ảnh sản phẩm không đúng chất liệu & Lạm dụng Unsplash đại trà**:
-   Một số sản phẩm dùng chung một ảnh Unsplash (ảnh chế tác gỗ dùng chung cho cả Mộc Kim Bồng và Mộc Đồng Kỵ; ảnh đồ đồng dùng chung cho cả Chuông Thanh Oai, Đỉnh đồng Ngũ Xã và Trống đồng Đại Bái; Ấm trà tử sa dùng ảnh đồ đồng; Chân dung cụ già nghệ nhân gốm sứ lại trỏ vào file ảnh chiếc lọ lục bình).
-4. **Video tư liệu sai quy trình nghề truyền thống**:
-   Toàn bộ sản phẩm lụa tơ tằm, đồ đồng và gốm Chu Đậu đều gán cứng đường dẫn `/videos/quy-trinh-vuot-gom-bat-trang.mp4`.
-5. **Nguy cơ phụ thuộc link ngoài (External Media Brittleness)**:
-   Khi không có kết nối internet hoặc link Wikimedia/Unsplash bị đổi token/chặn CORS, ảnh trên giao diện bị vỡ (broken image) do thiếu bộ ảnh tĩnh cục bộ và cơ chế fallback phân cấp.
-
-### 1.2. Mục tiêu giải pháp:
-1. **100% Authentic Vietnamese Heritage Media**: Tái cấu trúc toàn diện kho media, đảm bảo tính bản địa xác thực tuyệt đối của văn hóa làng nghề truyền thống Việt Nam.
-2. **Thực thi Nguyên tắc Khớp nghiêm ngặt (`Media-Subject Strict Matching`)**: 
-   - Chủ đề - Địa danh - Danh mục phải đồng nhất 100%.
-   - Mỗi làng nghề tiêu biểu sở hữu Nghệ nhân đại diện chân thực, đúng độ tuổi, đúng xưởng nghề.
-   - Sản phẩm mang đúng chất liệu khai báo, gắn đúng nghệ nhân của làng nghề đó, kèm đúng video tư liệu thực tế (vuốt gốm, ươm tơ dệt lụa, gò đúc đồng, in tranh mộc bản, chằm nón lá...).
-3. **Chiến lược Media Hybrid Độc lập (Local + Online Fallback)**:
-   - Lưu trữ bộ ảnh tĩnh đại diện chất lượng cao tại thư mục `fe/public/images/heritage/{villages,artisans,products,monuments}/`.
-   - Nâng cấp `<SmartImage />` tích hợp cơ chế `Category-aware Smart Fallback` tự động hiển thị ảnh chuẩn theo danh mục khi ảnh chính bị lỗi hoặc offline.
-4. **Cơ chế Smart Upsert Migration trong Backend**:
-   - `DataInitializer.java` tự động nhận diện và cập nhật đồng bộ các bản ghi theo `slug`, `skuCode` và `email` mà không tạo bản ghi rác và không yêu cầu lập trình viên phải drop database thủ công.
+> **Mã đặc tả:** SPEC-FULL-APP-REDESIGN-2026  
+> **Trạng thái:** Đã thống nhất qua Phỏng vấn (Interview Aligned & Approved)  
+> **Phương pháp luận:** Spec-Driven Development kết hợp UI/UX Pro Max Intelligence  
+> **Tuân thủ quy chuẩn:** [CONSTRAINTS.md](file:///D:/RND/CONSTRAINTS.md) & [AGENTS.md](file:///D:/RND/AGENTS.md)
 
 ---
 
-## 2. USER STORIES & TIÊU CHÍ CHẤP NHẬN (ACCEPTANCE CRITERIA)
+## 1. MỤC TIÊU & TẦM NHÌN HỆ THỐNG (VISION & OBJECTIVES)
 
-### US-01: Khách khám phá Bản đồ Di sản GIS thấy đúng hình ảnh thực tế của từng địa danh
-* **Là**: Người dùng / Du khách / Nhà nghiên cứu văn hóa.
-* **Tôi muốn**: Khi bấm vào từng điểm di tích hoặc làng nghề trên bản đồ Leaflet GIS, popup và sidebar hiển thị đúng hình ảnh kiến trúc thực tế của chính địa danh đó.
-* **Tiêu chí chấp nhận (AC)**:
-  * Hồ Hoàn Kiếm: Hiển thị đúng ảnh Tháp Rùa / Đền Ngọc Sơn ven hồ.
-  * Di tích Nhà tù Hỏa Lò: Hiển thị đúng ảnh cổng di tích Hỏa Lò thực tế (không phải Đoan Môn).
-  * Nhà Hát Lớn Hà Nội: Hiển thị đúng ảnh kiến trúc Nhà Hát Lớn quảng trường Cách Mạng Tháng Tám.
-  * Cột Cờ Hà Nội: Hiển thị đúng Kỳ Đài Hoàng Thành Thăng Long.
-  * Chợ Đồng Xuân: Hiển thị đúng mặt tiền kiến trúc 5 vòm chợ Đồng Xuân.
-  * Nhà Cổ Mã Mây: Hiển thị đúng không gian nhà ống truyền thống phố cổ Mã Mây.
-  * Mỗi làng nghề (Bát Tràng, Vạn Phúc, Đại Bái, Đông Hồ, Chu Đậu, Chuông, Phú Vinh, Hạ Thái): Hiển thị đúng cảnh quan cổng làng hoặc xưởng chế tác đặc trưng của địa phương đó.
+### 1.1. Bối cảnh & Kết quả Phỏng Vấn Kiến Trúc (Interview Summary)
+Qua quá trình phỏng vấn chuyên sâu theo quy chuẩn `/interview-me` kết hợp với hệ tri thức `/ui-ux-pro-max`, hệ thống đã thống nhất **3 trụ cột thiết kế cốt lõi**:
 
-### US-02: Khách mua hàng E-commerce & Hộ chiếu số chiêm ngưỡng tác phẩm đúng chất liệu và nghệ nhân chính danh
-* **Là**: Nhà sưu tầm tác phẩm thủ công.
-* **Tôi muốn**: Xem trang danh mục và chi tiết tác phẩm với hình ảnh chuẩn xác theo chất liệu, đúng nghệ nhân đại diện của làng nghề tạo tác và xem video thực tế quy trình nghề đó.
-* **Tiêu chí chấp nhận (AC)**:
-  * Khăn Lụa Vân Tơ Tằm: Thuộc Làng Lụa Vạn Phúc, nghệ nhân là Nghệ nhân Lụa Vạn Phúc (nữ, xưởng dệt lụa bên bờ sông Nhuệ), video tư liệu là video ươm tơ dệt lụa Vạn Phúc.
-  * Đỉnh Đồng Khảm Ngũ Sắc: Thuộc Làng Đúc Đồng Đại Bái, nghệ nhân là Nghệ nhân Đúc Đồng Đại Bái (nam, xưởng gò đúc khuôn đất), video tư liệu là video nấu đồng rót khuôn Đại Bái.
-  * Tranh Dân Gian Đám Cưới Chuột: Thuộc Làng Tranh Đông Hồ, nghệ nhân là Nghệ nhân Tranh Đông Hồ, in mộc bản trên giấy điệp, video tư liệu là video quét điệp in tranh Đông Hồ.
-  * Lục Bình Men Rạn & Bình Chu Đậu: Thuộc làng gốm tương ứng, ảnh phân giải cao thể hiện rõ vân men rạn hoặc men tro trấu độc bản.
+1. **Chiến lược phân tách 2 cấp độ trải nghiệm (Dual-Tier Experience Architecture):**
+   - **Tầng Khám Phá Công Cộng (Public Heritage Experience):** Bao gồm Trang Chủ Bảo Tàng Triển Lãm (`HeritageMuseumLandingPage`), Chợ Di Sản Giám Tuyển (`ProductCatalogPage`), Bản Đồ Làng Nghề (`HeritageMapPage`), và Tra Cứu Hộ Chiếu (`PassportDetailPage`). Áp dụng ngôn ngữ thẩm mỹ **Tân Di Sản Đông Dương (Neo-Heritage)** với chất liệu Giấy Dó mộc (`#FDFBF7`), đường viền kỷ hà vàng đồng (`#B7791F`), triện son mộc bảo chứng (`#8B1E1E`), và Men Lam quý phái (`#1A365D`).
+   - **Tầng Bàn Làm Việc Chuyên Môn (Professional Workspaces):** Bao gồm Xưởng Nghệ Nhân (`ArtisanStudioPage`), Bàn Làm Việc Hướng Dẫn Viên (`TourGuideDashboard`), Quản Lý Làng (`VillageDashboardPage`), và Quản Trị Quốc Gia (`SuperAdminVillagesPage`). Áp dụng giao diện công năng cao chuẩn AntD Pro, nền sáng `#F0F2F5`, thẻ chỉ số sắc nét, tương phản chuẩn WCAG AAA, tối ưu cho việc nhập liệu, theo dõi đơn hàng và hoa hồng ký quỹ.
 
-### US-03: Trải nghiệm không gián đoạn (Zero Broken Images with Category Fallback)
-* **Là**: Người dùng truy cập trong điều kiện mạng yếu hoặc offline.
-* **Tôi muốn**: Khi một đường link ảnh Wikimedia/CDN gặp sự cố hoặc tải chậm, giao diện tự động hiển thị ảnh dự phòng chuẩn bản địa theo đúng ngành nghề mà không bị biểu tượng vỡ ảnh.
-* **Tiêu chí chấp nhận (AC)**:
-  * Component `<SmartImage />` nhận diện danh mục (`GOM_SU`, `LUA_TO_TAM`, `DO_DONG`, `MOC_DIEU_KHAC`, `SON_MAI`, `MAY_TRE_DAN`, `NON_LA`, `TRANH_DAN_GIAN`, `MONUMENT_GIS`, `ARTISAN`).
-  * Khi kích hoạt sự kiện `onError`, tự động chuyển sang asset fallback nội bộ tương ứng trong `fe/public/images/heritage/...`.
-  * Tuyệt đối không giật layout (layout shift) nhờ tỷ lệ khung hình cố định (aspect-ratio container).
+2. **Chợ Di Sản & Trang Chủ theo mô hình Story-First & Art Gallery:**
+   - Chuyển đổi tư duy từ sàn TMĐT công nghiệp (ảnh vuông đại trà, chỉ có giá tiền) sang **Không Gian Triển Lãm Giám Tuyển**.
+   - Mỗi sản phẩm là một tác phẩm nghệ thuật độc bản: hiển thị rõ chân dung Nghệ Nhân, lịch sử lò gốm/xưởng tơ, video tư liệu quy trình chế tác, kính lúp soi chi tiết vân rạn/thớ vải (`ArtworkMagnifier` 400%), và huy hiệu Hộ Chiếu Số Blockchain SHA-256.
 
-### US-04: Khởi động hệ thống Backend tự động đồng bộ sạch (Smart Upsert)
-* **Là**: Lập trình viên / DevOps triển khai hệ thống.
-* **Tôi muốn**: Chạy ứng dụng Spring Boot mà không cần drop database cũ, toàn bộ dữ liệu làng nghề, nghệ nhân và tác phẩm tự động được cập nhật sang dữ liệu chuẩn.
-* **Tiêu chí chấp nhận (AC)**:
-  * `DataInitializer.java` sử dụng phương thức upsert dựa trên `slug` làng nghề, `email` tài khoản nghệ nhân và `skuCode` sản phẩm.
-  * Không tạo ra bản ghi nhân bản (duplicate rows) nếu chạy nhiều lần liên tiếp.
-  * Bảo toàn tính toàn vẹn khóa ngoại giữa `artisan_profiles`, `craft_villages`, `products` và `heritage_passports`.
+3. **Gói Trợ Năng Thực Địa Toàn Diện (Field-Ready & Artisan-Accessibility):**
+   - **Studio Nghệ Nhân:** Hỗ trợ nghệ nhân cao tuổi với font chữ $\ge 16\text{px}$, nút bấm to bản $\ge 48\text{px}$, tích hợp bộ nhập liệu bằng giọng nói (Voice-to-Text).
+   - **Mobile HDV & Khách Đoàn:** Tối ưu tương phản mã QR ngoài trời nắng gắt, điều khiển bản đồ 2 ngón tay (`gestureHandling: true`) để loại trừ kẹt trang web, và nén ảnh client-side siêu nhẹ $\le 1.5\text{MB}$ tiết kiệm mạng di động 4G.
 
 ---
 
-## 3. MA TRẬN ĐỐI KHỚP NGHIÊM NGẶT (MEDIA-SUBJECT STRICT MATCHING MATRIX)
+## 2. BẢN ĐỒ KHẢ NĂNG & PHÂN RÃ HỆ THỐNG (CAPABILITY MAP)
 
-Hệ thống thiết lập ma trận liên kết thực thể chuẩn hóa như sau:
+```
+[SPEC-FULL-APP-REDESIGN-2026]
+   │
+   ├── Phase 1: Mặt Tiền Di Sản (Story-First & Art Gallery)
+   │     ├── Module public-landing: Trang Chủ Bảo Tàng Triển Lãm
+   │     └── Module public-catalog: Chợ Di Sản & Card Tác Phẩm Giám Tuyển
+   │
+   ├── Phase 2: Bản Đồ & Trải Nghiệm Khám Phá Di Sản
+   │     ├── Module public-map: Bản Đồ Làng Nghề (Leaflet 2-finger gesture)
+   │     └── Module public-passport: Chứng Thư Triện Son Hộ Chiếu Số On-Chain
+   │
+   └── Phase 3: Không Gian Chuyên Môn & Trợ Năng Thực Địa
+         ├── Module artisan-studio: Trợ năng Nghệ nhân, Nút to $\ge 48$px, Voice-to-Text
+         ├── Module guide-workspace: Bàn làm việc HDV thực địa, QR ngoài trời, Nén ảnh
+         └── Module admin-village: Quản lý làng nghề và Quản trị quốc gia đồng trục
+```
 
-| Mã Danh mục | Làng nghề & Tỉnh thành | Nghệ nhân Tiêu biểu | Sản phẩm Đại diện | Video Quy trình Chế tác | Nguồn Ảnh Thực tế |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **GOM_SU** | Làng Gốm Bát Tràng (Hà Nội) | Nghệ nhân Ưu tú Bùi Gia Gốm (45 năm nghề) | Lục Bình Men Rạn Cổ - Cá Chép Vượt Vũ Môn (`BT-LBR-001`) | Vuốt gốm bàn xoay lò củi Bát Tràng | Cổng làng / Xưởng gốm Bát Tràng |
-| **GOM_SU** | Làng Gốm Chu Đậu (Hải Dương) | Nghệ nhân Nguyễn Minh Chu (38 năm nghề) | Bình Tỳ Bà Men Tro Trấu Hoa Sen (`CD-BHL-002`) | Chế tác men tro trấu nếp cái hoa vàng Chu Đậu | Bảo tàng & Xưởng Gốm Chu Đậu |
-| **LUA_TO_TAM** | Làng Lụa Vạn Phúc (Hà Nội) | Nghệ nhân Triệu Thị Lụa (40 năm nghề) | Khăn Lụa Vân Tơ Tằm Cổ Truyền (`VP-LTT-003`) | Khung cửi dệt lụa Vân tơ tằm Vạn Phúc | Phố lụa & Xưởng dệt Vạn Phúc ven sông Nhuệ |
-| **DO_DONG** | Làng Đúc Đồng Đại Bái (Bắc Ninh) | Nghệ nhân Nguyễn Bá Đồng (42 năm nghề) | Đỉnh Đồng Đỏ Khảm Ngũ Sắc (`DB-DDK-004`) | Gò đúc đồng khảm tam khí ngũ sắc Đại Bái | Lò đúc đồng Đại Bái |
-| **TRANH_DAN_GIAN**| Làng Tranh Đông Hồ (Bắc Ninh) | Nghệ nhân Nguyễn Đăng Chế (50 năm nghề) | Tranh Mộc Bản Đám Cưới Chuột (`DH-TDB-005`) | Quét điệp vỏ sò & in mộc bản tranh Đông Hồ | Nhà truyền thống tranh dân gian Đông Hồ |
-| **NON_LA** | Làng Nón Lá Chuông (Hà Nội) | Nghệ nhân Tạ Thu Hương (35 năm nghề) | Nón Quai Thao 16 Vành Cung Đình (`NC-NQT-006`) | Chuốt vành chằm nón lá làng Chuông | Phiên chợ nón ven đê sông Đáy |
-| **MAY_TRE_DAN** | Làng Mây Tre Đan Phú Vinh (Hà Nội) | Nghệ nhân Nguyễn Văn Trung (44 năm nghề) | Khay Trà Mây Nước Đan Hoa Cúc (`PV-MTD-007`) | Chẻ sợi mây như tơ & đan họa tiết Phú Vinh | Không gian xưởng mây tre Phú Vinh |
-| **SON_MAI** | Làng Sơn Mài Hạ Thái (Hà Nội) | Nghệ nhân Đỗ Văn Thái (36 năm nghề) | Hộp Trà Sơn Mài Cẩn Trứng Dát Vàng (`HT-SMT-008`) | Mài sơn ta tự nhiên cẩn trứng Hạ Thái | Xưởng sơn son thếp vàng Hạ Thái |
-| **MOC_DIEU_KHAC**| Làng Mộc Kim Bồng (Quảng Nam) | Nghệ nhân Huỳnh Kim Bồng (48 năm nghề) | Tượng Gỗ Bách Xanh Chạm Khắc Nổi (`KB-MGN-009`) | Chạm lộng đục mộng gỗ thủ công Kim Bồng | Bến thuyền làng mộc Kim Bồng Hội An |
-
----
-
-## 4. MA TRẬN DANH LAM THẮNG CẢNH & DI TÍCH LỊCH SỬ GIS
-
-| Mã Địa danh | Tên Di tích | Tọa độ WGS84 (Lat, Lng) | Mô tả Nhận diện Kiến trúc | Tư liệu Ảnh Bản quyền Tự do |
-| :--- | :--- | :--- | :--- | :--- |
-| `HOANG_THANH` | Hoàng Thành Thăng Long | 21.0366, 105.8402 | Cổng Đoan Môn cổ kính & thềm rồng Điện Kính Thiên | Wikimedia Commons: `Doan_Mon_-_Hoang_thanh_Thang_Long.jpg` |
-| `VAN_MIEU` | Văn Miếu - Quốc Tử Giám | 21.0284, 105.8355 | Khuê Văn Các bằng gỗ lim & giếng Thiên Quang | Wikimedia Commons: `Khue_Van_Cac_Temple_of_Literature.jpg` |
-| `CHUA_MOT_COT`| Chùa Một Cột (Diên Hựu) | 21.0358, 105.8335 | Đài sen nghìn năm dựng trên trụ đá đơn | Wikimedia Commons: `One_Pillar_Pagoda_Hanoi.jpg` |
-| `CAU_LONG_BIEN`| Cầu Long Biên | 21.0435, 105.8562 | Khung dầm thép Eiffel bắc qua sông Hồng lịch sử | Wikimedia Commons: `Long_Bien_Bridge_Hanoi.jpg` |
-| `HO_HOAN_KIEM` | Hồ Hoàn Kiếm & Đền Ngọc Sơn | 21.0287, 105.8523 | Cầu Thê Húc son đỏ, Tháp Rùa giữa hồ Gươm | Wikimedia Commons: `Turtle_Tower_Hoan_Kiem_Lake.jpg` |
-| `COT_CO_HA_NOI`| Cột Cờ Hà Nội (Kỳ Đài) | 21.0325, 105.8398 | Kỳ đài bát giác 3 tầng cờ đỏ sao vàng tung bay | Wikimedia Commons: `Hanoi_Flag_Tower.jpg` |
-| `NHA_HAT_LON` | Nhà Hát Lớn Hà Nội | 21.0245, 105.8575 | Kiến trúc Tân cổ điển Pháp tại Quảng trường 19/8 | Wikimedia Commons: `Hanoi_Opera_House.jpg` |
-| `HOA_LO` | Di tích Lịch sử Nhà tù Hỏa Lò | 21.0253, 105.8465 | Cổng chính đá xám "Maison Centrale" phố Hỏa Lò | Wikimedia Commons: `Hoa_Lo_Prison_Gate.jpg` |
-| `CHO_DONG_XUAN`| Chợ Đồng Xuân | 21.0382, 105.8497 | Mặt tiền 5 vòm tam giác đặc trưng phố cổ | Wikimedia Commons: `Dong_Xuan_Market_Hanoi.jpg` |
-| `NHA_CO_MA_MAY`| Nhà Cổ 87 Mã Mây | 21.0361, 105.8528 | Không gian kiến trúc nhà phố cổ Hà Nội thế kỷ XIX | Wikimedia Commons: `87_Ma_May_Ancient_House.jpg` |
+| Module ID | Trách nhiệm chính | Tập tin trọng tâm | Cấp độ giao diện |
+| :--- | :--- | :--- | :--- |
+| **public-landing** | Hero Banner uy nghi bảo tàng, khu vực tác phẩm tiêu biểu giám tuyển, nhãn di sản Đông Dương | `fe/src/modules/home/pages/HeritageMuseumLandingPage.tsx` | Công cộng (Giấy Dó) |
+| **public-catalog** | Chợ di sản phong cách phòng tranh (Gallery), bộ lọc 8 nhóm nghề, Card tác phẩm có tên nghệ nhân & tem SHA-256 | `fe/src/modules/ecommerce/pages/ProductCatalogPage.tsx`<br/>`fe/src/modules/ecommerce/components/ProductCard.tsx` | Công cộng (Giấy Dó) |
+| **public-map** | Bản đồ tương tác di sản, gesture handling 2 ngón tay chống kẹt touch mobile, popup làng nghề đa phương tiện | `fe/src/modules/map/pages/HeritageMapPage.tsx`<br/>`fe/src/modules/map/components/LeafletMap.tsx` | Công cộng (Giấy Dó) |
+| **public-passport** | Trang chi tiết Hộ Chiếu số, Dấu mộc số triện son đỏ `#8B1E1E`, đối soát mã băm on-chain | `fe/src/modules/passport/pages/PassportDetailPage.tsx`<br/>`fe/src/components/passport/DigitalPassport3DModal.tsx` | Công cộng (Giấy Dó) |
+| **artisan-studio** | Trợ năng Nghệ nhân cao tuổi: nút $\ge 48$px, font $\ge 16$px, Voice-to-Text nhập liệu lịch sử chế tác | `fe/src/modules/artisan/pages/ArtisanStudioPage.tsx` | Chuyên môn (AntD Pro) |
+| **guide-workspace** | Bàn làm việc HDV đồng trục 100%, thẻ QR độ tương phản cao, bộ đếm khách đoàn và hoa hồng ký quỹ | `fe/src/modules/tour-guide/pages/TourGuideDashboard.tsx`<br/>`fe/src/modules/tour-guide/components/session-card.tsx` | Chuyên môn (AntD Pro) |
+| **village-portal** | Cổng quản lý làng nghề: thẩm định lô sản phẩm, gom hash Merkle Root và phê duyệt thợ giỏi | `fe/src/modules/village/pages/VillageDashboardPage.tsx` | Chuyên môn (AntD Pro) |
 
 ---
 
-## 5. THIẾT KẾ CƠ SỞ DỮ LIỆU & QUAN HỆ THỰC THỂ (DATABASE SCHEMA)
+## 3. ĐẶC TẢ CHI TIẾT TỪNG GIAI ĐOẠN (DETAILED SPECIFICATIONS)
 
-```mermaid
-erDiagram
-    craft_villages ||--o{ artisan_profiles : "nurtures"
-    craft_villages ||--o{ products : "origin_of"
-    artisan_profiles ||--o{ products : "creates"
-    products ||--o| heritage_passports : "certified_by"
-    craft_villages ||--o{ map_locations : "represents_on_gis"
+### 3.1. Giai Đoạn 1: Mặt Tiền Di Sản (Trang Chủ & Chợ Di Sản Story-First)
+* **Trang Chủ (`HeritageMuseumLandingPage.tsx`):**
+  * **Hero Section:** Thiết kế mô phỏng sảnh triển lãm của Bảo tàng Nghệ thuật Quốc gia. Nền chất liệu Giấy Dó ép mộc `#FDFBF7`, điểm xuyết viền kỷ hà Vàng Đồng `#B7791F`.
+  * **Bộ sưu tập giám tuyển (Curated Collection):** Các tác phẩm được phân thành các cụm chủ đề văn hóa (ví dụ: *Hồn Gốm Ngàn Năm Bát Tràng*, *Áo Lụa Hà Đông*, *Ngọn Lửa Lò Rèn Đại Bái*).
+  * **Loại bỏ 100%** các icon `<Sparkles />`, gradient SaaS màu tím/xanh đại trà; thay bằng icon di sản chuẩn: `<Landmark />`, `<ShieldCheck />`, `<Award />`, `<Hammer />`.
+* **Chợ Di Sản (`ProductCatalogPage.tsx` & `ProductCard.tsx`):**
+  * **Artisan Masterpiece Card:** Thẻ tác phẩm có tỷ lệ khung tranh trang trọng, viền mộc kép `border border-[#E5DCCB]`, góc thẻ có tem triện son đỏ `Bảo chứng Hộ Chiếu Blockchain`.
+  * **Story-First Elements:** Hiển thị nổi bật tên Nghệ nhân chế tác, ảnh chân dung nghệ nhân thu nhỏ, số giờ kỳ công chế tác thủ công và làng nghề xuất xứ.
+  * **Bộ lọc Chạm Thông Minh (Touch Filter Bar):** 8 nhóm nghề truyền thống Việt Nam (Gốm sứ, Lụa tơ tằm, Đúc đồng, Mộc điêu khắc, Sơn mài, Mây tre đan, Nón lá, Tranh dân gian) với icon vector tinh xảo, hỗ trợ lọc mượt mà với debounce 500ms.
 
-    craft_villages {
-        uuid id PK
-        varchar name
-        varchar slug UK
-        varchar craft_type
-        varchar region
-        varchar province
-        text historical_summary
-        int founding_year_estimate
-        float latitude
-        float longitude
-        geometry coordinates "Point, 4326 PostGIS"
-        varchar cover_image_url
-        varchar documentary_video_url
-        boolean is_deleted
-    }
+### 3.2. Giai Đoạn 2: Bản Đồ & Trải Nghiệm Khám Phá Di Sản
+* **Bản Đồ Di Sản (`HeritageMapPage.tsx`):**
+  * **Leaflet 2-finger gesture handling:** Khi người dùng chạm một ngón tay trên điện thoại, trang web vẫn cuộn mượt mà; bản đồ chỉ di chuyển khi dùng 2 ngón tay đồng thời kèm tooltip chỉ dẫn: *"Dùng 2 ngón tay để di chuyển bản đồ"*.
+  * **Marker Làng Nghề:** Biểu tượng marker mộc bản màu Men Lam `#1A365D` viền Vàng Đồng `#B7791F`. Khi bấm xem mở ra Modal thông tin làng nghề phong phú kèm video tài liệu chế tác thực tế tại xưởng.
+* **Hộ Chiếu Di Sản Số (`PassportDetailPage.tsx` & `DigitalPassport3DModal.tsx`):**
+  * Khắc họa trang chứng thư Hộ Chiếu thành **Văn Thư Lưu Trữ Quốc Gia**.
+  * Dấu mộc triện son đỏ `#8B1E1E` với hoa văn kỷ hà tối giản, hiển thị mã băm SHA-256 rút gọn, đối chiếu tức thì với ledger on-chain.
+  * Tích hợp tính năng kính lúp soi chi tiết 400% (`ArtworkMagnifier`) để du khách chiêm ngưỡng hoa văn hiện vật.
 
-    artisan_profiles {
-        uuid id PK
-        uuid user_id FK
-        uuid craft_village_id FK
-        varchar title "Nghệ nhân Nhân dân / Nghệ nhân Ưu tú"
-        text bio
-        text philosophy
-        int experience_years
-        varchar avatar_image_url
-        varchar workshop_address
-        geometry workshop_location "Point, 4326 PostGIS"
-        varchar verification_status
-        boolean is_deleted
-    }
+### 3.3. Giai Đoạn 3: Không Gian Quản Trị & Trợ Năng Chuyên Môn
+* **Xưởng Nghệ Nhân (`ArtisanStudioPage.tsx`):**
+  * Tối ưu khả năng tiếp cận (Accessibility) chuẩn WCAG AAA: Font chữ hiển thị $\ge 16\text{px}$, các nút điều khiển chính như *"Thêm Tác Phẩm"*, *"Đăng Ký Lô"* có chiều cao $\ge 48\text{px}$.
+  * Tích hợp Web Speech API (Voice-to-Text) hỗ trợ nghệ nhân lớn tuổi đọc mô tả chất liệu, niên đại, câu chuyện lò nung thay cho việc gõ phím.
+* **Bàn Làm Việc Hướng Dẫn Viên (`TourGuideDashboard.tsx`):**
+  * Giữ vững trục chuẩn `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8` thẳng hàng với Header.
+  * Thẻ QR hiển thị trên nền trắng tinh khiết viền tương phản Men Lam đậm, đảm bảo camera các dòng điện thoại quét siêu nhạy kể cả dưới nắng gắt ngoài trời.
+  * Bộ đếm du khách, số dư ví và ký quỹ hoa hồng minh bạch, có cảnh báo trạng thái tự động.
 
-    products {
-        uuid id PK
-        uuid artisan_id FK
-        uuid craft_village_id FK
-        varchar sku_code UK
-        varchar name
-        varchar slug UK
-        int category_id
-        varchar material_type
-        text description
-        text material_info
-        decimal price "BigDecimal"
-        varchar image_url
-        varchar creation_process_video_url
-        geometry workshop_location "Point, 4326 PostGIS"
-        varchar status
-        boolean is_deleted
-    }
+---
 
-    heritage_passports {
-        uuid id PK
-        uuid product_id FK
-        varchar passport_code UK
-        varchar serial_number UK
-        varchar crafting_video_url
-        text artisan_story_quote
-        varchar verification_hash
-        varchar blockchain_tx_hash
-        varchar status
-        boolean is_deleted
-    }
+## 4. QUY CHUẨN THẨM MỸ & DESIGN TOKENS (NEO-HERITAGE SYSTEM)
 
-    map_locations {
-        uuid id PK
-        varchar code UK
-        varchar name
-        varchar category "CRAFT_VILLAGE, HISTORICAL_MONUMENT"
-        geometry coordinates "Point, 4326 PostGIS"
-        varchar image_url
-        varchar thumbnail_url
-        text description
-    }
+```css
+/* Bảng màu chuẩn Tân Di Sản Đông Dương */
+--color-bg-paper: #FDFBF7;        /* Giấy Dó mộc */
+--color-bg-subtle: #FBF9F5;       /* Giấy Dó nhạt */
+--color-bg-workspace: #F0F2F5;    /* Nền xám công năng Bàn làm việc */
+--color-primary-blue: #1A365D;    /* Xanh Men Lam */
+--color-seal-red: #8B1E1E;        /* Đỏ Son Mài / Mộc Triện */
+--color-bronze-gold: #B7791F;     /* Vàng Đồng Cổ */
+--color-celadon: #2C7A7B;         /* Men Ngọc Celadon */
+--color-text-title: #1A365D;      /* Tiêu đề trang */
+--color-text-body: #2D3748;       /* Chữ nội dung */
+--color-border-craft: #E5DCCB;     /* Viền gốm mộc */
+--color-border-subtle: #E8DEC8;    /* Viền ngăn cách nhẹ */
 ```
 
 ---
 
-## 6. DANH MỤC API ENDPOINTS CHUẨN `ApiResponse<T>`
+## 5. KẾ HOẠCH BẢO ĐẢM CHẤT LƯỢNG (TESTING & QUALITY GATE)
 
-Tất cả endpoint trả về đúng cấu trúc tiêu chuẩn:
-```json
-{
-  "code": 200,
-  "message": "BHTT",
-  "data": { ... },
-  "timestamp": "2026-10-23T10:00:00Z"
-}
-```
-
-### 6.1. `GET /api/v1/public/craft-villages`
-* **Mô tả**: Lấy danh sách các làng nghề di sản truyền thống kèm ảnh cổng làng/phong cảnh, tọa độ WGS84, nghệ nhân tiêu biểu và video tư liệu.
-* **Query Params**: `region`, `craftType`, `page`, `size`.
-* **Response**: `ApiResponse<Page<CraftVillageResponse>>`.
-
-### 6.2. `GET /api/v1/public/craft-villages/{slug}`
-* **Mô tả**: Chi tiết làng nghề gồm lịch sử hình thành, tọa độ GIS, danh sách nghệ nhân thành viên và danh mục sản phẩm của làng.
-
-### 6.3. `GET /api/v1/public/artisans/{id}`
-* **Mô tả**: Chi tiết hồ sơ nghệ nhân, chân dung đời thực trong xưởng nghề, địa chỉ xưởng và toàn bộ tác phẩm do nghệ nhân tạo tác.
-
-### 6.4. `GET /api/v1/public/products/{id}`
-* **Mô tả**: Chi tiết tác phẩm thủ công gồm ảnh phân giải cao, video quy trình chế tác, thông số chất liệu và liên kết Hộ chiếu di sản số.
-
-### 6.5. `GET /api/v1/public/map/locations`
-* **Mô tả**: Toàn bộ điểm di tích lịch sử và làng nghề phục vụ bản đồ Leaflet GIS, kèm GeoJSON coordinates, thumbnail và phân loại nhóm.
-
-### 6.6. `POST /api/v1/admin/data/sync-media`
-* **Mô tả**: Dành riêng cho Quản trị viên (`ROLE_SUPER_ADMIN`, `ROLE_ADMIN`) kích hoạt kiểm tra tính toàn vẹn media, quét dead-links và đồng bộ assets.
+1. **Kiểm Tra Kiểu Tĩnh (Type Safety):**
+   - Chạy `npm run check:types --prefix fe` sau mỗi lát cắt thực hiện, bắt buộc đạt **0 errors, 0 warnings**.
+2. **Kiểm Tra Tính Xác Thực Văn Hóa (Authenticity Audit):**
+   - Quét toàn bộ mã nguồn: Tuyệt đối không còn icon `<Sparkles />`, không có dải gradient SaaS lòe loẹt.
+   - 100% hình ảnh và tư liệu thuộc về làng nghề truyền thống Việt Nam.
+3. **Kiểm Tra Trợ Năng & Responsive:**
+   - Hoạt động mượt mà trên Desktop (1920x1080), Tablet (iPad 768px), và Mobile (iPhone 375px - 430px).
+   - Nút bấm và phím tắt `Tab` / `Esc` tuân thủ đúng quy tắc toàn cục `RULE[user_global]`.
 
 ---
 
-## 7. CẤU TRÚC THƯ MỤC ASSETS CỤC BỘ (LOCAL HYBRID MEDIA)
-
-```
-fe/public/images/heritage/
-├── fallback/
-│   ├── fallback-gom-su.svg
-│   ├── fallback-lua-to-tam.svg
-│   ├── fallback-do-dong.svg
-│   ├── fallback-moc-dieu-khac.svg
-│   ├── fallback-son-mai.svg
-│   ├── fallback-may-tre-dan.svg
-│   ├── fallback-non-la.svg
-│   ├── fallback-tranh-dan-gian.svg
-│   └── fallback-monument.svg
-├── villages/
-│   ├── bat-trang-village.webp
-│   ├── van-phuc-village.webp
-│   ├── dai-bai-village.webp
-│   ├── dong-ho-village.webp
-│   └── chu-dau-village.webp
-├── artisans/
-│   ├── artisan-bui-gia-gom.webp
-│   ├── artisan-trieu-thi-lua.webp
-│   ├── artisan-nguyen-ba-dong.webp
-│   └── artisan-nguyen-dang-che.webp
-└── monuments/
-    ├── ho-hoan-kiem.webp
-    ├── hoa-lo-prison.webp
-    ├── cot-co-ha-noi.webp
-    └── nha-hat-lon.webp
-```
-
----
-
-## 8. XỬ LÝ CÁC TÌNH HUỐNG BIÊN (EDGE CASES)
-
-1. **Mất kết nối mạng / Link CDN Wikimedia bị chặn hoặc chậm:**
-   - Component `<SmartImage />` bắt lỗi qua event `onError` của thẻ `<img>`.
-   - Lập tức chuyển sang đường dẫn fallback nội bộ SVG chuẩn theo danh mục `getHeritageFallbackByCategory(category)`.
-   - Ghi nhận trạng thái `hasError = true` trong state cục bộ để tránh render loop.
-2. **Cơ sở dữ liệu đã tồn tại bản ghi cũ (Database Drift):**
-   - Trong `DataInitializer.java`, sử dụng cơ chế `Smart Upsert`:
-     - Với `CraftVillage`: tra cứu `findBySlug(slug)`. Nếu có, cập nhật `coverImageUrl`, `documentaryVideoUrl`, `latitude`, `longitude`. Nếu chưa có, tạo mới.
-     - Với `User` & `ArtisanProfile`: tra cứu `findByEmail(email)`. Nếu có, cập nhật `title`, `bio`, `craftVillage`. Nếu chưa có, tạo mới tài khoản và hồ sơ nghệ nhân riêng của làng đó.
-     - Với `Product`: tra cứu `findBySkuCode(skuCode)`. Nếu có, cập nhật `imageUrl`, `creationProcessVideoUrl`, `artisan`, `craftVillage`. Nếu chưa có, tạo mới.
-   - Nhờ đó, ứng dụng tự động lành dữ liệu (self-healing data) ngay khi khởi động mà không cần xóa database.
-3. **Sản phẩm hoặc di tích bị null ảnh / chuỗi rỗng:**
-   - Hệ thống tự động kiểm tra `StringUtils.hasText(imageUrl)`. Nếu rỗng, tự động điền URL fallback chuẩn của ngành nghề đó ngay tại tầng DTO response.
-4. **Tọa độ ngoài biên giới Việt Nam:**
-   - Kiểm tra ràng buộc tọa độ: Vĩ độ $\in [8.5 .. 23.5]$, Kinh độ $\in [102.0 .. 110.0]$. Báo lỗi hoặc tự động hiệu chỉnh nếu nằm ngoài lãnh thổ Việt Nam.
-
----
-
-## 9. RÀNG BUỘC KỸ THUẬT & HIỆU NĂNG
-
-| Tiêu chuẩn kỹ thuật | Ngưỡng định lượng | Biện pháp bảo đảm |
-| :--- | :--- | :--- |
-| **Dung lượng ảnh hiển thị** | $\le 1.5\text{MB}$ / ảnh | Định dạng WebP nén tối ưu, nạp ảnh qua CDN hoặc asset local. |
-| **Thời gian phản hồi API GIS** | $< 100\text{ms}$ cho 100 điểm | Chỉ mục không gian PostGIS GiST trên cột `coordinates` và `workshop_location`. |
-| **Thời gian nạp giao diện LCP** | $< 1.8\text{s}$ trên kết nối 4G | Sử dụng thuộc tính `loading="lazy"` cho ảnh ngoài khung nhìn (off-screen) và `decoding="async"`. |
-| **Tránh N+1 Query JPA** | Duy nhất 1 câu SQL JOIN | Sử dụng `@EntityGraph(attributePaths = {"artisan", "craftVillage"})` trên `ProductRepository`. |
-| **Tiêu chuẩn Giao diện & BHTT** | Title thông báo `"BHTT"` | Typography Tahoma 13px, Nền Giấy Dó `#FBF9F5`, Nút "LƯU DỮ LIỆU" và "THOÁT". |
-
----
-
-## 10. TIÊU CHÍ HOÀN THÀNH & VERIFICATION (SUCCESS CRITERIA)
-
-1. **Khớp nối 100% Thực thể**:
-   - Mỗi sản phẩm hiển thị trên Catalog và Hộ chiếu số đều thuộc về đúng Nghệ nhân của đúng Làng nghề đó.
-   - Không còn tình trạng một nghệ nhân gốm sứ Bát Tràng làm ra lụa Vạn Phúc hoặc đúc đồng Đại Bái.
-2. **Khớp nối 100% Ảnh Di tích GIS**:
-   - Tất cả 10 địa danh lịch sử trên bản đồ Hà Nội hiển thị đúng ảnh nhận diện kiến trúc đặc trưng của chính di tích đó.
-3. **Độ ổn định hình ảnh (Zero Broken Images)**:
-   - Ngắt kết nối mạng hoặc cố tình đưa link ảnh hỏng, toàn bộ danh mục hiển thị đồng nhất các thẻ hình ảnh di sản Việt Nam với màu sắc hài hòa Neo-Heritage.
-4. **Kiểm thử Tự động (Automated Verification)**:
-   - Backend: Toàn bộ Unit Test và Integration Test kiểm tra `DataInitializer` và các Repository, Service chạy đạt **100% GREEN** (`mvn test`).
-   - Frontend: Kiểm tra kiểu TypeScript không có bất kỳ lỗi nào (`npm run check:types --prefix fe`).
+## 6. RANH GIỚI THI CÔNG (BOUNDARIES)
+- **Luôn thực hiện:** Giữ nguyên vẹn tầng logic API (TanStack Query) và State Store (Zustand + Immer); chỉ nâng cấp giao diện, CSS và tương tác người dùng.
+- **Hỏi trước:** Nếu có nhu cầu thay đổi cấu trúc bảng cơ sở dữ liệu PostgreSQL hoặc payload API Spring Boot.
+- **Tuyệt đối cấm:** Bỏ qua các ràng buộc bảo chứng blockchain, phá vỡ định dạng tiền tệ `BigDecimal`, hoặc dùng ảnh stock phương Tây.

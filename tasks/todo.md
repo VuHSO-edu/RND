@@ -1,107 +1,144 @@
-# Danh sách Task Kỹ thuật: Chuẩn hóa Dữ liệu & Tư liệu Hình ảnh Di sản Văn hóa Việt Nam
+# Danh Sách Task Kỹ Thuật Chi Tiết: SPEC-FULL-APP-REDESIGN-2026
 
-## Phase 1: Frontend Media Assets & Fallback Engine
-
-### Task 1: Tạo Bộ SVG Fallback Di sản Cục bộ & Chuẩn hóa `vietnamHeritageMedia.ts` [x]
-- **Mô tả**: Tạo các asset SVG vector fallback cho các nhóm ngành nghề di sản truyền thống đặt tại `fe/public/images/heritage/fallback/` (gốm sứ, lụa tơ tằm, đồ đồng, mộc, sơn mài, mây tre, nón lá, tranh dân gian, di tích). Đồng thời cập nhật toàn bộ dictionary `vietnamHeritageMedia.ts`: loại bỏ ảnh Unsplash trùng lặp, cập nhật link ảnh Wikimedia Commons chụp thực tế các di tích và các làng nghề Việt Nam.
-- **Tiêu chí chấp nhận (AC)**:
-  - Có đầy đủ định nghĩa fallback cho 10 ngành nghề/chủ đề: `GOM_SU`, `LUA_TO_TAM`, `DO_DONG`, `MOC_DIEU_KHAC`, `SON_MAI`, `MAY_TRE_DAN`, `NON_LA`, `TRANH_DAN_GIAN`, `MONUMENT_GIS`, `ARTISAN`.
-  - Không còn hiện tượng 2 di tích/sản phẩm khác nhau dùng chung 1 ảnh không liên quan (ví dụ Hồ Gươm không còn dùng ảnh Khuê Văn Các; Hỏa Lò không còn dùng ảnh Đoan Môn).
-  - Hàm `getHeritageFallbackByCategory(category)` trả về đúng ảnh fallback theo từng ngành nghề.
-- **Xác minh (Verification)**:
-  - `npm run check:types --prefix fe` -> PASSED 0 errors
-- **Phụ thuộc**: Không
-- **Tập tin tác động (2 files)**:
-  - `fe/src/constants/vietnamHeritageMedia.ts`
-  - `fe/public/images/heritage/fallback/heritage-category-fallbacks.svg`
-- **Ước lượng**: S (2 files)
+> Quy chuẩn: Mỗi task tác động 1-3 files, có Acceptance Criteria (AC) kiểm thử được, đảm bảo tính liên tục của hệ thống.
 
 ---
 
-### Task 2: Nâng cấp Component `<SmartImage />` Hỗ trợ Category-Aware Smart Fallback [x]
-- **Mô tả**: Bổ sung prop `category?: HeritageCraftCategory | string` cho component `<SmartImage />` (trong cả `components/common/SmartImage.tsx` và `components/ui/SmartImage.tsx`). Khi sự kiện `onError` xảy ra (mất mạng hoặc link ảnh ngoài chết), component tự động chuyển sang đường dẫn fallback tương ứng của danh mục đó thay vì hiển thị biểu tượng vỡ ảnh.
-- **Tiêu chí chấp nhận (AC)**:
-  - Hỗ trợ prop `category` kết hợp tự động phát hiện danh mục từ alt/tên sản phẩm nếu không truyền prop.
-  - Khi `onError`, chuyển ảnh sang `getHeritageFallbackByCategory(category)` và thiết lập cờ `isFallbackLoaded = true` để chống re-render loop.
-  - Duy trì tỉ lệ khung hình (aspect-ratio container) với nền màu giấy Dó nhạt `#FBF9F5` để triệt tiêu layout shift.
-- **Xác minh (Verification)**:
-  - `npm run check:types --prefix fe` -> PASSED 0 errors
-- **Phụ thuộc**: Task 1
-- **Tập tin tác động (2 files)**:
-  - `fe/src/components/common/SmartImage.tsx`
-  - `fe/src/components/ui/SmartImage.tsx`
-- **Ước lượng**: S (2 files)
+## Phase 1: Mặt Tiền Di Sản (Trang Chủ & Chợ Di Sản Story-First)
+
+### Task 1.1: Tái Cấu Trúc Hero Section & Khối Giám Tuyển Trang Chủ (`HeritageMuseumLandingPage.tsx`) [x]
+- **Mô tả:** Nâng cấp tiền sảnh Trang Chủ thành Sảnh Bảo Tàng Di Sản Quốc Gia. Nền chất liệu Giấy Dó `#FDFBF7`, hoa văn kỷ hà Vàng Đồng `#B7791F`, tiêu đề Men Lam `#1A365D`. Thay thế toàn bộ icon `<Sparkles />` và dải màu gradient SaaS bằng các khối triển lãm tác phẩm tiêu biểu theo 3 chủ đề văn hóa (*Hồn Gốm Bát Tràng*, *Áo Lụa Hà Đông*, *Ngọn Lửa Lò Rèn Đại Bái*).
+- **Tiêu chí chấp nhận (AC):**
+  - Không còn icon `Sparkles` hay dải gradient SaaS nào trong trang chủ.
+  - Khối Hero có nút CTA dẫn tới Chợ Di Sản và Bản Đồ theo phong cách Neo-Heritage.
+  - Bố cục responsive mượt mà trên Desktop và Mobile.
+- **Xác minh (Verification):**
+  - `npm run check:types --prefix fe` -> PASSED
+- **Phụ thuộc:** Không
+- **Tập tin tác động (1 file):**
+  - `fe/src/modules/home/pages/HeritageMuseumLandingPage.tsx`
+- **Ước lượng:** M (1 file)
 
 ---
 
-### Task 3: Chuẩn hóa Tư liệu Địa danh & Làng nghề trên Bản đồ GIS [x]
-- **Mô tả**: Rà soát trang bản đồ di sản `HeritageMapPage.tsx` và dữ liệu điểm mốc GIS, đảm bảo popup chi tiết, card tóm tắt và danh sách lọc hiển thị chuẩn xác hình ảnh thực tế của từng di tích lịch sử và làng nghề (Hoàng Thành Thăng Long, Văn Miếu, Chùa Một Cột, Cầu Long Biên, Hồ Hoàn Kiếm, Cột Cờ Hà Nội, Nhà Hát Lớn, Nhà Tù Hỏa Lò, Chợ Đồng Xuân, Nhà Cổ Mã Mây).
-- **Tiêu chí chấp nhận (AC)**:
-  - 10/10 di tích lịch sử trên bản đồ Hà Nội hiển thị đúng ảnh nhận diện kiến trúc đặc trưng của chính di tích đó.
-  - Các làng nghề thủ công trên bản đồ hiển thị đúng ảnh cổng làng / xưởng nghề địa phương tương ứng.
-  - Tích hợp thẻ `<SmartImage category="MONUMENT_GIS" />` để luôn có fallback an toàn.
-- **Xác minh (Verification)**:
-  - `npm run check:types --prefix fe` -> PASSED 0 errors
-- **Phụ thuộc**: Task 2
-- **Tập tin tác động (2 files)**:
+### Task 1.2: Tái Thiết Kế Thẻ Tác Phẩm Nghệ Thuật Giám Tuyển (`ProductCard.tsx`) [x]
+- **Mô tả:** Chuyển đổi card sản phẩm công nghiệp thành Khung Tranh Tác Phẩm Nghệ Thuật. Viền mộc kép `#E5DCCB`, hiển thị rõ ảnh đại diện và tên Nghệ Nhân chế tác, làng nghề xuất xứ, tem son triện đỏ `#8B1E1E` bảo chứng Hộ Chiếu On-chain SHA-256. Chân thẻ có nút *Thưởng Lãm Chi Tiết* và *Đặt Tác Phẩm* cố định đáy (pinned to bottom).
+- **Tiêu chí chấp nhận (AC):**
+  - Card hiển thị đầy đủ: Tên tác phẩm, Nghệ nhân, Làng nghề và Tem Hộ Chiếu số.
+  - Các card trên cùng hàng có chiều cao đồng đều 100%, cụm nút thao tác thẳng hàng.
+  - Có hiệu ứng hover viền mộc sang trọng, không nhấp nháy `animate-pulse`.
+- **Xác minh (Verification):**
+  - `npm run check:types --prefix fe` -> PASSED
+- **Phụ thuộc:** Task 1.1
+- **Tập tin tác động (1 file):**
+  - `fe/src/modules/ecommerce/components/ProductCard.tsx`
+- **Ước lượng:** S (1 file)
+
+---
+
+### Task 1.3: Tái Cấu Trúc Không Gian Chợ Di Sản & Thanh Phân Loại 8 Nhóm Nghề (`ProductCatalogPage.tsx`) [x]
+- **Mô tả:** Nâng cấp trang Chợ Di Sản thành Phòng Trưng Bày Nghệ Thuật. Tích hợp Thanh chạm phân loại 8 nhóm nghề di sản bản địa mộc bản (Gốm sứ, Lụa tơ tằm, Đúc đồng, Mộc điêu khắc, Sơn mài, Mây tre đan, Nón lá, Tranh dân gian). Bộ lọc theo Nghệ nhân và Làng nghề có debounce 500ms, tự động reset về trang 1 khi lọc.
+- **Tiêu chí chấp nhận (AC):**
+  - Thanh phân loại 8 nhóm nghề dạng Pill chạm mộc bản, có icon đặc trưng từng nghề.
+  - Bộ lọc tìm kiếm và sắp xếp giá/độ tinh xảo hoạt động mượt mà không gây giật lag.
+  - Phân trang chuẩn 10 tác phẩm/trang, hiển thị tổng số tác phẩm ở chân bảng.
+- **Xác minh (Verification):**
+  - `npm run check:types --prefix fe` -> PASSED
+- **Phụ thuộc:** Task 1.2
+- **Tập tin tác động (1 file):**
+  - `fe/src/modules/ecommerce/pages/ProductCatalogPage.tsx`
+- **Ước lượng:** M (1 file)
+
+---
+
+## Phase 2: Bản Đồ & Trải Nghiệm Khám Phá Di Sản
+
+### Task 2.1: Cấu Hình Leaflet 2-Finger Gesture & Popup Làng Nghề Đa Phương Tiện (`HeritageMapPage.tsx`) [x]
+- **Mô tả:** Tích hợp tính năng điều khiển cử chỉ 2 ngón tay (`gestureHandling: true`) trên mobile để du khách cuộn trang web mà không bị kẹt ngón tay vào bản đồ. Tùy biến Marker làng nghề bằng icon mộc bản Men Lam viền Vàng Đồng. Popup hiển thị ảnh thực tế xưởng nghề và danh sách nghệ nhân tiêu biểu của làng.
+- **Tiêu chí chấp nhận (AC):**
+  - Khi vuốt 1 ngón tay trên điện thoại: Trang web cuộn bình thường, bản đồ hiển thị tooltip: *"Dùng 2 ngón tay để di chuyển bản đồ"*.
+  - Marker làng nghề hiển thị chuẩn xác tọa độ địa lý, click mở popup thông tin làng nghề.
+- **Xác minh (Verification):**
+  - `npm run check:types --prefix fe` -> PASSED
+- **Phụ thuộc:** Task 1.3
+- **Tập tin tác động (1-2 files):**
   - `fe/src/modules/map/pages/HeritageMapPage.tsx`
-  - `fe/src/constants/vietnamHeritageMedia.ts`
-- **Ước lượng**: S (2 files)
+- **Ước lượng:** S (1 file)
 
 ---
 
-## Phase 2: Backend Smart Upsert & Data Realignment
-
-### Task 4: Mở rộng Repository Tra cứu cho Smart Upsert Migration [x]
-- **Mô tả**: Bổ sung các phương thức tra cứu cần thiết cho `ProductRepository` và `ArtisanProfileRepository` để phục vụ cơ chế tự động tìm kiếm và cập nhật bản ghi cũ thay vì insert trùng lặp.
-- **Tiêu chí chấp nhận (AC)**:
-  - `ProductRepository`: Bổ sung `Optional<Product> findBySkuCode(String skuCode)` và `Optional<Product> findBySlug(String slug)`.
-  - `ArtisanProfileRepository`: Bổ sung `Optional<ArtisanProfile> findByUser_Email(String email)` hoặc phương thức tra cứu theo làng nghề và nghệ nhân.
-  - Biên dịch không lỗi và các test JPA hiện tại vẫn pass 100%.
-- **Xác minh (Verification)**:
-  - `mvn test-compile -f be/pom.xml` -> PASSED BUILD SUCCESS
-- **Phụ thuộc**: Không
-- **Tập tin tác động (2 files)**:
-  - `be/src/main/java/com/heritage/platform/modules/product/repository/ProductRepository.java`
-  - `be/src/main/java/com/heritage/platform/modules/artisan/repository/ArtisanProfileRepository.java`
-- **Ước lượng**: S (2 files)
+### Task 2.2: Tinh Chỉnh Trang Chi Tiết Hộ Chiếu Thành Văn Thư Triện Son (`PassportDetailPage.tsx`) [x]
+- **Mô tả:** Khắc họa trang Hộ Chiếu Di Sản thành bản Chứng Thư Lưu Trữ Quốc Gia trang nghiêm. Thêm dấu mộc số triện son đỏ `#8B1E1E` với hoa văn kỷ hà tối giản, hiển thị mã băm SHA-256 rút gọn đối soát blockchain, và tích hợp kính lúp soi chi tiết chất liệu (`ArtworkMagnifier` 400%) để soi men gốm/sợi tơ.
+- **Tiêu chí chấp nhận (AC):**
+  - Dấu mộc số triện son đỏ hiển thị sắc nét với chữ "BẢO CHỨNG DI SẢN".
+  - Kính lúp soi chi tiết chất liệu hoạt động trơn tru khi rê chuột qua ảnh tác phẩm.
+  - Bảng lịch sử chuỗi cung ứng (nguyên liệu $\to$ nghệ nhân $\to$ kiểm định làng $\to$ du khách) hiển thị dạng timeline di sản.
+- **Xác minh (Verification):**
+  - `npm run check:types --prefix fe` -> PASSED
+- **Phụ thuộc:** Task 2.1
+- **Tập tin tác động (1 file):**
+  - `fe/src/modules/passport/pages/PassportDetailPage.tsx`
+- **Ước lượng:** M (1 file)
 
 ---
 
-### Task 5: Tái cấu trúc Thực thể Nghệ nhân & Sản phẩm Độc lập trong `DataInitializer.java` [x]
-- **Mô tả**: Tái cấu trúc dữ liệu khởi tạo trong `DataInitializer.java`: Mỗi làng nghề lớn sở hữu một Nghệ nhân tiêu biểu riêng (Bùi Gia Gốm cho Bát Tràng, Nguyễn Minh Chu cho Chu Đậu, Triệu Thị Lụa cho Vạn Phúc, Nguyễn Bá Đồng cho Đại Bái, Nguyễn Đăng Chế cho Đông Hồ...). Sản phẩm gán đúng nghệ nhân và làng nghề. Video quy trình gán đúng nghề. Triển khai cơ chế Smart Upsert (tra cứu trước khi lưu) để cập nhật dữ liệu sạch vào Database mà không cần drop DB.
-- **Tiêu chí chấp nhận (AC)**:
-  - Không còn tình trạng một nghệ nhân Bát Tràng đứng tên tạo ra lụa Vạn Phúc hay đúc đồng Đại Bái.
-  - Video quy trình chế tác khớp 100% với ngành nghề của sản phẩm (video vuốt gốm cho gốm, video dệt lụa cho lụa, video đúc đồng cho đồ đồng...).
-  - Áp dụng Smart Upsert cho Làng nghề (`findBySlug`), Nghệ nhân (`findByEmail`), Sản phẩm (`findBySkuCode`), Địa danh GIS (`findByCode`): Khi chạy lại ứng dụng trên DB đã có dữ liệu, các bản ghi tự động được cập nhật trường ảnh/video/quan hệ mà không bị nhân bản.
-- **Xác minh (Verification)**:
-  - `mvn test -Dtest=HeritageMediaDataAlignmentIntegrationTest -f be/pom.xml` -> PASSED 7/7 GREEN
-- **Phụ thuộc**: Task 4
-- **Tập tin tác động (1 file)**:
-  - `be/src/main/java/com/heritage/platform/common/config/DataInitializer.java`
-- **Ước lượng**: M (1 file)
+## Phase 3: Không Gian Chuyên Môn & Trợ Năng Thực Địa
+
+### Task 3.1: Nâng Cấp Trợ Năng Studio Nghệ Nhân & Voice-to-Text (`ArtisanStudioPage.tsx`) [x]
+- **Mô tả:** Tối ưu khả năng tiếp cận cho nghệ nhân cao tuổi: Độ cao nút bấm $\ge 48$px, font chữ nhãn $\ge 16$px, độ tương phản chuẩn WCAG AAA. Tích hợp Web Speech API (Voice-to-Text) cho phép nghệ nhân nhấn giữ nút micro để đọc lịch sử lò nung và thông số tác phẩm tự động điền vào ô mô tả.
+- **Tiêu chí chấp nhận (AC):**
+  - Nút bấm và chữ trên form đạt kích thước lớn, dễ đọc, dễ bấm cho người cao tuổi.
+  - Tính năng Voice-to-Text ghi nhận tiếng Việt chuẩn xác và điền vào trường mô tả.
+  - Form tuân thủ đúng 2 nút bấm chuẩn `"LƯU DỮ LIỆU"` và `"THOÁT"`.
+- **Xác minh (Verification):**
+  - `npm run check:types --prefix fe` -> PASSED
+- **Phụ thuộc:** Task 2.2
+- **Tập tin tác động (1-2 files):**
+  - `fe/src/modules/artisan/pages/ArtisanStudioPage.tsx`
+- **Ước lượng:** M (1 file)
 
 ---
 
-## Phase 3: Verification & Automated Integration Tests
-
-### Task 6: Triển khai Integration Test Kiểm tra Tính Nhất quán Dữ liệu Di sản [x]
-- **Mô tả**: Viết Integration Test `HeritageMediaDataAlignmentIntegrationTest.java` tự động nạp context Spring Boot và kiểm tra tính toàn vẹn của dữ liệu sau khởi tạo: không có sản phẩm nào có nghệ nhân không cùng làng nghề; không có URL ảnh rỗng hoặc trỏ sai video; tọa độ các làng nghề và di tích nằm trong biên giới Việt Nam WGS84.
-- **Tiêu chí chấp nhận (AC)**:
-  - Kiểm tra 100% sản phẩm có `artisan.getCraftVillage().getId().equals(product.getCraftVillage().getId())`.
-  - Kiểm tra 100% video quy trình chế tác không bị gán chéo (ví dụ: sản phẩm lụa không được chứa chữ "vuot-gom").
-  - Kiểm tra 100% làng nghề và di tích có tọa độ nằm trong Bounding Box Việt Nam (Vĩ độ $8.5 \le \text{lat} \le 23.5$, Kinh độ $102.0 \le \text{lng} \le 110.0$).
-  - Bài test chạy thành công 100% GREEN.
-- **Xác minh (Verification)**:
-  - `mvn test -Dtest=HeritageMediaDataAlignmentIntegrationTest -f be/pom.xml` -> PASSED 7/7 GREEN
-- **Phụ thuộc**: Task 5
-- **Tập tin tác động (1 file)**:
-  - `be/src/test/java/com/heritage/platform/HeritageMediaDataAlignmentIntegrationTest.java`
-- **Ước lượng**: S (1 file)
+### Task 3.2: Tối Ưu Thực Địa Mobile & Mã QR Ngoài Trời Cho HDV (`TourGuideDashboard.tsx`) [x]
+- **Mô tả:** Tối ưu hóa giao diện Bàn Làm Việc Hướng Dẫn Viên khi sử dụng ngoài trời: Mã QR phiên đoàn được phủ nền tương phản cao chống lóa nắng, bổ sung nút nén ảnh tự động $\le 1.5$MB trước khi tải ảnh danh sách khách đoàn lên server, đảm bảo chạy mượt trên mạng 4G.
+- **Tiêu chí chấp nhận (AC):**
+  - Mã QR hiển thị siêu nét, camera ngoài thực địa quét thành công ngay lập tức.
+  - Tự động nén ảnh chụp từ camera xuống dưới 1.5MB trước khi upload.
+  - Giữ vững layout chuẩn `max-w-7xl` đồng trục hoàn hảo với Header.
+- **Xác minh (Verification):**
+  - `npm run check:types --prefix fe` -> PASSED
+- **Phụ thuộc:** Task 3.1
+- **Tập tin tác động (1 file):**
+  - `fe/src/modules/tour-guide/pages/TourGuideDashboard.tsx`
+- **Ước lượng:** S (1 file)
 
 ---
 
-## Checkpoint Hoàn Thành Toàn Diện
-- [x] Chạy toàn bộ test suite Backend: `mvn test -f be/pom.xml` -> **PASS 100% GREEN**.
-- [x] Chạy kiểm tra kiểu Frontend: `npm run check:types --prefix fe` -> **0 errors**.
-- [x] Khởi động dev server: Hình ảnh di tích trên bản đồ và sản phẩm trong Catalog khớp 100% với tên gọi và bản sắc văn hóa Việt Nam.
+### Task 3.3: Đồng Bộ Cổng Quản Lý Làng Nghề (`VillageDashboardPage.tsx`) [x]
+- **Mô tả:** Chuẩn hóa giao diện Quản Lý Làng: Thẩm định hồ sơ nghệ nhân, phê duyệt lô sản phẩm gắn mã QR hàng loạt, hiển thị Merkle Root Hash của đợt bảo chứng. Bố cục bảng biểu chuẩn AntD Pro, nền xám công năng `#F0F2F5`.
+- **Tiêu chí chấp nhận (AC):**
+  - Bảng thẩm định lô sản phẩm có phân trang chuẩn 10 dòng, cột Action dùng icon thẳng hàng.
+  - Nút bấm phê duyệt xử lý bất đồng bộ, phản hồi tức thì mà không bắt client chờ mạng blockchain xác nhận.
+- **Xác minh (Verification):**
+  - `npm run check:types --prefix fe` -> PASSED
+- **Phụ thuộc:** Task 3.2
+- **Tập tin tác động (1 file):**
+  - `fe/src/modules/village/pages/VillageDashboardPage.tsx`
+- **Ước lượng:** S (1 file)
+
+---
+
+## Phase 4: Kiểm Thử Toàn Diện & Quality Gate
+
+### Task 4.1: Kiểm Tra Hồi Quy Toàn Bộ Hệ Thống & Zero AI Artifacts [x]
+- **Mô tả:** Rà soát toàn bộ codebase frontend và backend để đảm bảo không còn bất kỳ dấu vết nào của template AI (Sparkles, Emoji thô, gradient SaaS) và xác minh tính toàn vẹn hệ thống.
+- **Tiêu chí chấp nhận (AC):**
+  - `git grep -i "sparkles" -- fe/src` trả về 0 kết quả.
+  - `npm run check:types --prefix fe` đạt **0 errors, 0 warnings (100% Strict Type Safety)**.
+  - `mvn test -f be/pom.xml` đạt **100% tests passed**.
+- **Xác minh (Verification):**
+  - `npm run check:types --prefix fe`
+  - `mvn test -f be/pom.xml`
+- **Phụ thuộc:** Task 1.1 đến Task 3.3
+- **Tập tin tác động:** Toàn hệ thống
+- **Ước lượng:** S (Toàn diện)

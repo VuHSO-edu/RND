@@ -7,6 +7,7 @@ import {
 import { useCartStore } from '../../stores/useCartStore';
 import { orderApi, CreateOrderPayload, OrderDto } from '../../services/orderApi';
 import { toast } from 'sonner';
+import { Input } from '../ui/Input';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -93,7 +94,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[1300] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-      <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-heritage-border overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="bg-white w-full max-w-2xl rounded-lg shadow-2xl border border-heritage-border overflow-hidden flex flex-col max-h-[92vh]">
         {/* Modal Header Neo-Heritage */}
         <div 
           style={{ height: '56px', backgroundColor: '#FFFFFF', borderColor: '#E8DEC8' }}
@@ -107,7 +108,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               <ShieldCheck className="w-4 h-4" />
             </div>
             <h3 className="font-heading font-bold text-sm text-heritage-indigo">
-              {createdOrder ? 'Xác Nhận Đơn Hàng & Ký Quỹ' : 'Thanh Toán Đơn Hàng Di Sản (Escrow)'}
+              {createdOrder ? 'BHTT • Xác Nhận Đơn Hàng & Ký Quỹ' : 'BHTT • Thanh Toán Đơn Hàng Di Sản (Escrow)'}
             </h3>
           </div>
 
@@ -252,48 +253,37 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <label className="block text-black font-sans font-bold text-[13px] mb-1">
-                      Họ và tên người nhận <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      autoFocus
-                      required
-                      placeholder="VD: Lê Minh Anh"
-                      value={form.recipientName}
-                      onChange={(e) => setForm({ ...form, recipientName: e.target.value })}
-                      style={{ color: '#1677ff' }}
-                      className="w-full px-3 py-2 bg-white border border-stone-300 rounded-lg text-[13px] focus:outline-none focus:ring-1 focus:ring-heritage-red"
-                    />
-                  </div>
+                  <Input
+                    label="Họ và tên người nhận"
+                    required
+                    autoFocus
+                    placeholder="VD: Lê Minh Anh"
+                    value={form.recipientName}
+                    onChange={(e) => setForm({ ...form, recipientName: e.target.value })}
+                  />
 
-                  <div>
-                    <label className="block text-black font-sans font-bold text-[13px] mb-1">
-                      Số điện thoại nhận hàng <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="VD: 0912345678"
-                      value={form.recipientPhone}
-                      onChange={(e) => setForm({ ...form, recipientPhone: e.target.value })}
-                      style={{ color: '#1677ff' }}
-                      className="w-full px-3 py-2 bg-white border border-stone-300 rounded-lg text-[13px] focus:outline-none focus:ring-1 focus:ring-heritage-red"
-                    />
-                  </div>
+                  <Input
+                    label="Số điện thoại nhận hàng"
+                    required
+                    type="tel"
+                    placeholder="VD: 0912345678"
+                    value={form.recipientPhone}
+                    onChange={(e) => setForm({ ...form, recipientPhone: e.target.value })}
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <label className="block text-black font-sans font-bold text-[13px] mb-1">
-                      Tỉnh / Thành phố <span className="text-red-500">*</span>
+                  <div className="flex flex-col gap-1.5 w-full text-left">
+                    <label className="text-[13px] font-sans font-bold text-black flex items-center justify-between">
+                      <span className="flex items-center gap-1">
+                        Tỉnh / Thành phố
+                        <span className="text-red-500 font-bold">*</span>
+                      </span>
                     </label>
                     <select
                       value={form.province}
                       onChange={(e) => setForm({ ...form, province: e.target.value })}
-                      style={{ color: '#1677ff' }}
-                      className="w-full px-3 py-2 bg-white border border-stone-300 rounded-lg text-[13px] focus:outline-none focus:ring-1 focus:ring-heritage-red"
+                      className="w-full px-4 py-2.5 text-[14px] font-semibold font-sans rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white text-[#1677ff] focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 focus:bg-white focus:outline-none transition-all shadow-xs"
                     >
                       <option value="Hà Nội">Hà Nội</option>
                       <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
@@ -305,35 +295,21 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     </select>
                   </div>
 
-                  <div>
-                    <label className="block text-black font-sans font-bold text-[13px] mb-1">
-                      Địa chỉ chi tiết (Số nhà, ngõ, đường) <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="VD: Số 45 Phố Huế, Q. Hoàn Kiếm"
-                      value={form.addressDetail}
-                      onChange={(e) => setForm({ ...form, addressDetail: e.target.value })}
-                      style={{ color: '#1677ff' }}
-                      className="w-full px-3 py-2 bg-white border border-stone-300 rounded-lg text-[13px] focus:outline-none focus:ring-1 focus:ring-heritage-red"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-black font-sans font-bold text-[13px] mb-1">
-                    Ghi chú cho Nghệ nhân / Đóng gói
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="VD: Nhờ nghệ nhân ký tên và ghi lời chúc lên hộp quà di sản"
-                    value={form.customerNote}
-                    onChange={(e) => setForm({ ...form, customerNote: e.target.value })}
-                    style={{ color: '#1677ff' }}
-                    className="w-full px-3 py-2 bg-white border border-stone-300 rounded-lg text-[13px] focus:outline-none focus:ring-1 focus:ring-heritage-red"
+                  <Input
+                    label="Địa chỉ chi tiết (Số nhà, ngõ, đường)"
+                    required
+                    placeholder="VD: Số 45 Phố Huế, Q. Hoàn Kiếm"
+                    value={form.addressDetail}
+                    onChange={(e) => setForm({ ...form, addressDetail: e.target.value })}
                   />
                 </div>
+
+                <Input
+                  label="Ghi chú cho Nghệ nhân / Đóng gói"
+                  placeholder="VD: Nhờ nghệ nhân ký tên và ghi lời chúc lên hộp quà di sản"
+                  value={form.customerNote}
+                  onChange={(e) => setForm({ ...form, customerNote: e.target.value })}
+                />
               </div>
 
               {/* Phương thức thanh toán */}
@@ -398,7 +374,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-5 py-2.5 rounded-xl text-stone-600 hover:bg-stone-100 font-sans text-[13px] font-bold transition-colors"
+                  className="px-5 py-2.5 rounded-lg border border-stone-300 text-stone-700 hover:bg-stone-100 font-sans text-[13px] font-bold transition-all uppercase cursor-pointer"
                 >
                   THOÁT
                 </button>
@@ -407,7 +383,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   type="submit"
                   disabled={isSubmitting}
                   style={{ backgroundColor: '#1677ff', color: '#ffffff' }}
-                  className="px-6 py-2.5 rounded-xl text-white font-sans text-[13px] font-bold shadow-md hover:brightness-110 active:scale-95 transition-all flex items-center gap-2 disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-lg text-white font-sans text-[13px] font-bold shadow-sm hover:bg-blue-600 active:scale-95 transition-all flex items-center gap-2 disabled:opacity-50 uppercase cursor-pointer"
                 >
                   {isSubmitting ? 'ĐANG XỬ LÝ...' : 'LƯU DỮ LIỆU'}
                 </button>
