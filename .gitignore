@@ -47,6 +47,7 @@ be/target/
 *.ear
 *.nar
 *.md
+!fe/public/images/vietnam-heritage/ATTRIBUTION.md
 *.docx
 
 # Maven Wrapper binaries
