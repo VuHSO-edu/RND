@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="100%" height="100%">
+  <defs>
+    <style>
+      .bg { fill: #FBF9F5; }
+      .ring { fill: none; stroke: #1A365D; stroke-width: 5; }
+      .ring-inner { fill: none; stroke: #C53030; stroke-width: 1.5; stroke-dasharray: 5 4; }
+      .skin { fill: #E2D9C8; }
+      .hair { fill: #5C5346; }
+      .ao { fill: #1A365D; }
+      .ao-accent { fill: #C53030; }
+      .nonla { fill: #B7791F; }
+      .nonla-rim { stroke: #8B1E1E; stroke-width: 2; fill: none; }
+      .badge { fill: #C53030; }
+      .badge-text { font-family: Tahoma, sans-serif; font-size: 11px; font-weight: bold; fill: #FFFFFF; text-anchor: middle; }
+      .label { font-family: Tahoma, sans-serif; font-size: 12px; fill: #5C5346; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <!-- Nền giấy dó + 2 vòng khung viền -->
+  <rect width="100%" height="100%" class="bg" rx="14" />
+  <circle cx="120" cy="110" r="86" class="ring" />
+  <circle cx="120" cy="110" r="95" class="ring-inner" />
+
+  <!-- Hình bóng nghệ nhân đội nón lá (silhouette trừu tượng, không phải ảnh) -->
+  <g transform="translate(120, 118)">
+    <!-- Vai & y phục -->
+    <path d="M-52,62 C-48,22 -18,6 0,6 C18,6 48,22 52,62 C30,74 -30,74 -52,62 Z" class="ao" />
+    <path d="M-38,60 C-22,44 22,44 38,60 L34,72 C18,60 -18,60 -34,72 Z" class="ao-accent" />
+    <!-- Đầu -->
+    <circle cx="0" cy="0" r="30" class="skin" />
+    <path d="M-30,-4 C-32,-26 -10,-34 0,-34 C12,-34 32,-26 30,-4 C20,-12 -20,-12 -30,-4 Z" class="hair" />
+    <!-- Nón lá -->
+    <path d="M-42,-26 C-34,-58 -22,-66 0,-66 C22,-66 34,-58 42,-26 Z" class="nonla" />
+    <path d="M-46,-22 C-40,-42 -24,-54 0,-54 C24,-54 40,-42 46,-22 C32,-32 -32,-32 -46,-22 Z" class="nonla-rim" />
+  </g>
+
+  <!-- Huy hiệu BHTT -->
+  <g transform="translate(120, 196)">
+    <rect x="-52" y="-14" width="104" height="28" rx="6" class="badge" />
+    <text y="5" class="badge-text">BHTT • NGHỆ NHÂN</text>
+  </g>
+  <text x="120" y="228" class="label">Ảnh chân dung chính thức sẽ cập nhật</text>
+</svg>

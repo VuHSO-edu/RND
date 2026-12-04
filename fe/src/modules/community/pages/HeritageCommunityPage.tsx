@@ -23,7 +23,6 @@ import { HeritageStepGuide } from '../../../components/ui/HeritageStepGuide';
 import { SmartImage } from '../../../components/common/SmartImage';
 import {
   VIETNAM_VILLAGE_IMAGES,
-  VIETNAM_ARTISAN_PORTRAITS,
 } from '../../../constants/vietnamHeritageMedia';
 import { useAuthStore } from '../../../stores/useAuthStore';
 
@@ -475,9 +474,9 @@ export const HeritageCommunityPage: React.FC = () => {
               >
                 <div className="h-44 bg-stone-100 overflow-hidden">
                   <SmartImage
-                    src={art.coverImageUrl || VIETNAM_ARTISAN_PORTRAITS.MALE_ELDER_POTTER}
+                    src={art.coverImageUrl || VIETNAM_VILLAGE_IMAGES.BAT_TRANG}
                     alt={art.title}
-                    fallbackCategory="ARTISAN"
+                    fallbackCategory="VILLAGE"
                     className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
                   />
                 </div>

@@ -7,6 +7,8 @@ import com.heritage.platform.modules.map.entity.MapLocation;
 import com.heritage.platform.modules.map.repository.MapLocationRepository;
 import com.heritage.platform.modules.product.entity.Product;
 import com.heritage.platform.modules.product.repository.ProductRepository;
+import com.heritage.platform.modules.user.entity.User;
+import com.heritage.platform.modules.user.repository.UserRepository;
 import com.heritage.platform.modules.village.entity.CraftVillage;
 import com.heritage.platform.modules.village.repository.CraftVillageRepository;
 import org.junit.jupiter.api.DisplayName;
@@ -47,6 +49,27 @@ class HeritageMediaDataAlignmentIntegrationTest {
 
     @Autowired
     private PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    /** Các host nước ngoài / nguồn ảnh giả BỊ CẤM trong dữ liệu di sản (SPEC §3.1.2, AGENTS.md §7). */
+    private static final List<String> BANNED_MEDIA_SUBSTRINGS = List.of(
+            "images.unsplash.com",
+            "images.pexels.com",
+            "upload.wikimedia.org",
+            "randomuser.me",
+            "images.unsplash",
+            "https://www.freepik"
+    );
+
+    private static void assertNotBanned(String url, String context) {
+        assertNotNull(url, context + " không được null");
+        for (String banned : BANNED_MEDIA_SUBSTRINGS) {
+            assertFalse(url.contains(banned),
+                    context + " BỊ CẤM chứa " + banned + " -> " + url);
+        }
+    }
 
     @Nested
     @DisplayName("1. Happy Path Tests: Tính Toàn Vẹn Dữ liệu Di sản")
@@ -134,6 +157,67 @@ class HeritageMediaDataAlignmentIntegrationTest {
             // Đảm bảo không xảy ra hiện tượng nhiều địa danh mà chỉ dùng 1-2 ảnh trùng nhau
             if (validImageCount >= 4) {
                 assertTrue(imageUrls.size() >= 3, "Các di tích trên bản đồ phải có ảnh thực tế đặc trưng, không dùng chung 1 ảnh!");
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("1b. Media Integrity Tests (Chống Host nước ngoài & Ảnh giả Chân dung)")
+    class MediaIntegrityTests {
+
+        @Test
+        @Transactional(readOnly = true)
+        @DisplayName("KHÔNG sản phẩm nào dùng ảnh host nước ngoài / ảnh giả (Unsplash, Wikimedia chết, ...)")
+        void testProducts_MustUseAuthenticLocalOrAllowedMedia() {
+            List<Product> products = productRepository.findAll();
+            assertFalse(products.isEmpty(), "Hệ thống phải có ít nhất 1 sản phẩm mẫu");
+            for (Product p : products) {
+                if (p.getImageUrl() != null) {
+                    assertNotBanned(p.getImageUrl(), "Ảnh sản phẩm '" + p.getName() + "'");
+                }
+            }
+        }
+
+        @Test
+        @Transactional(readOnly = true)
+        @DisplayName("KHÔNG Làng nghề nào dùng ảnh nước ngoài / URL Wikimedia chết làm ảnh bìa")
+        void testVillages_CoverImagesMustBeLocalAuthentic() {
+            List<CraftVillage> villages = craftVillageRepository.findAll();
+            assertFalse(villages.isEmpty());
+            for (CraftVillage cv : villages) {
+                if (cv.getCoverImageUrl() != null) {
+                    assertNotBanned(cv.getCoverImageUrl(), "Ảnh bìa làng '" + cv.getName() + "'");
+                }
+            }
+        }
+
+        @Test
+        @Transactional(readOnly = true)
+        @DisplayName("KHÔNG Điểm di tích nào chứa ảnh Wikimedia chết / host nước ngoài")
+        void testMapLocations_MustNotUseBannedOrDeadHosts() {
+            List<MapLocation> locations = mapLocationRepository.findAll();
+            assertFalse(locations.isEmpty());
+            for (MapLocation loc : locations) {
+                if (loc.getImages() != null && !loc.getImages().isBlank()) {
+                    assertNotBanned(loc.getImages(), "Ảnh di tích '" + loc.getTitle() + "'");
+                }
+            }
+        }
+
+        @Test
+        @Transactional(readOnly = true)
+        @DisplayName("Avatar Nghệ nhân / Admin / Hướng dẫn viên là empty-state SVG chuẩn, KHÔNG phải ảnh giả")
+        void testUserAvatars_MustBeEmptyStateSvgNotFakePortrait() {
+            List<User> users = userRepository.findAll();
+            assertFalse(users.isEmpty(), "Phải có tài khoản khởi tạo");
+
+            for (User user : users) {
+                if (user.getAvatarUrl() == null || user.getAvatarUrl().isBlank()) {
+                    continue; // Avatar null/trống cho phép (chưa có chân dung thật)
+                }
+                assertNotBanned(user.getAvatarUrl(), "Avatar người dùng '" + user.getUsername() + "'");
+                assertTrue(user.getAvatarUrl().endsWith(".svg"),
+                        "Avatar '" + user.getUsername() + "' phải là empty-state SVG chuẩn, KHÔNG dùng ảnh giả: " + user.getAvatarUrl());
             }
         }
     }

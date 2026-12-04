@@ -4,6 +4,9 @@ import { Eye, ShoppingBag, ShieldCheck, Heart } from 'lucide-react';
 import { SmartImage } from '../../../components/common/SmartImage';
 import { Product } from '../../../services/heritageApi';
 import { VIETNAM_PRODUCT_IMAGES } from '../../../constants/vietnamHeritageMedia';
+import {
+  getCategoryNameByCategoryId,
+} from '../../../constants/imageRegistry';
 
 export interface ProductCardProps {
   product: Product;
@@ -20,29 +23,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 }) => {
   const navigate = useNavigate();
 
+  // Fallback ảnh theo categoryId chuẩn (§2.3.1): đúng chất liệu, không lẫn nhóm nghề
   const fallbackCat =
-    product.categoryId === 2
-      ? 'SILK'
-      : product.categoryId === 3
-      ? 'BAMBOO'
-      : product.categoryId === 4
-      ? 'LACQUER'
-      : product.categoryId === 5
-      ? 'WOOD'
-      : product.categoryId === 6
-      ? 'BRONZE'
-      : 'CERAMIC';
+    product.categoryId != null && product.categoryId > 0
+      ? String(product.categoryId)
+      : 'DEFAULT';
 
   const artisanName = product.artisan?.user?.fullName || (product as any).artisanName || 'Nghệ nhân ưu tú';
   const villageName = product.artisan?.craftVillage?.name || (product as any).villageName || 'Làng nghề truyền thống';
   const passportCode = product.passportCode || `VN-${product.slug?.toUpperCase().slice(0, 6) || 'HERITAGE'}`;
 
-  const categoryName = 
-    product.categoryId === 2 ? 'Lụa Tơ Tằm' :
-    product.categoryId === 3 ? 'Mây Tre Đan' :
-    product.categoryId === 4 ? 'Sơn Mài' :
-    product.categoryId === 5 ? 'Mộc Mỹ Nghệ' :
-    product.categoryId === 6 ? 'Đúc Đồng' : 'Gốm Sứ Men Cổ';
+  const categoryName = getCategoryNameByCategoryId(product.categoryId);
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);

@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ZoomIn, ShieldCheck } from 'lucide-react';
-import { SmartImage } from '../common/SmartImage';
+import { SmartImage, isTrustedImageUrl } from '../common/SmartImage';
 
 export interface ArtworkGalleryItem {
   src: string;
@@ -82,7 +82,8 @@ export const ArtworkMagnifier: React.FC<ArtworkMagnifierProps> = ({
             style={{
               top: `${cursorPosition.y - 104}px`,
               left: `${cursorPosition.x - 104}px`,
-              backgroundImage: `url(${activeImage})`,
+              // Chỉ hiển thị ảnh thuộc whitelist host (SPEC §3.1.2); nguồn ngoài → nền giấy dó
+              backgroundImage: isTrustedImageUrl(activeImage) ? `url(${activeImage})` : undefined,
               backgroundSize: '400%',
               backgroundPosition: `${magnifierPosition.x}% ${magnifierPosition.y}%`,
             }}

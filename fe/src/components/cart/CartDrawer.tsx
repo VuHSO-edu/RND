@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useCartStore } from '../../stores/useCartStore';
 import { Button } from '../ui/Button';
+import { HERITAGE_IMAGE_PATH } from '../../constants/imageRegistry';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -101,8 +102,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   className="p-3.5 bg-white border border-heritage-border rounded-2xl shadow-2xs hover:border-heritage-red/30 transition-all flex gap-3.5"
                 >
                   <img
-                    src={item.product.imageUrl || 'https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=400&q=80'}
+                    src={item.product.imageUrl || HERITAGE_IMAGE_PATH.CATEGORY_FALLBACK}
                     alt={item.product.name}
+                    onError={(e) => { (e.currentTarget as HTMLImageElement).src = HERITAGE_IMAGE_PATH.CATEGORY_FALLBACK; }}
                     className="w-20 h-20 rounded-xl object-cover border border-stone-200 shrink-0 bg-stone-100"
                   />
 

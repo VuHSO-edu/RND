@@ -23,6 +23,7 @@ import { Button } from '../../../components/ui/Button';
 import { CanAccess } from '../../../components/auth/CanAccess';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { VIETNAM_VILLAGE_IMAGES } from '../../../constants/vietnamHeritageMedia';
+import { HERITAGE_IMAGE_PATH } from '../../../constants/imageRegistry';
 import { HeritageDataEntryModal } from '../components/HeritageDataEntryModal';
 import { HeritageModal } from '../../../components/ui/HeritageModal';
 import { MapCoordinatePicker } from '../components/MapCoordinatePicker';
@@ -78,7 +79,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1550,
     latitude: 21.0967,
     longitude: 106.0961,
-    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Bau_Truc_pottery_village.jpg/1280px-Bau_Truc_pottery_village.jpg'
+    coverImageUrl: VIETNAM_VILLAGE_IMAGES.BAU_TRUC
   },
   {
     id: 5,
@@ -90,7 +91,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1380,
     latitude: 20.9715,
     longitude: 106.3524,
-    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Chu_Dau_ceramics.jpg/1280px-Chu_Dau_ceramics.jpg'
+    coverImageUrl: VIETNAM_VILLAGE_IMAGES.CHU_DAU
   },
   {
     id: 6,
@@ -102,7 +103,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1700,
     latitude: 20.8924,
     longitude: 105.6983,
-    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Thai_weaving_in_Mai_Chau.jpg/1280px-Thai_weaving_in_Mai_Chau.jpg'
+    coverImageUrl: VIETNAM_VILLAGE_IMAGES.MAI_CHAU
   },
   {
     id: 7,
@@ -114,7 +115,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1650,
     latitude: 20.8872,
     longitude: 105.8521,
-    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Bat_Trang_pottery_village.jpg/1280px-Bat_Trang_pottery_village.jpg'
+    coverImageUrl: VIETNAM_VILLAGE_IMAGES.HA_THAI_SON_MAI
   },
   {
     id: 8,
@@ -138,7 +139,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1450,
     latitude: 20.6658,
     longitude: 105.0841,
-    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Thai_weaving_in_Mai_Chau.jpg/1280px-Thai_weaving_in_Mai_Chau.jpg'
+    coverImageUrl: VIETNAM_VILLAGE_IMAGES.MAI_CHAU
   },
   {
     id: 10,
@@ -150,7 +151,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1720,
     latitude: 16.4637,
     longitude: 107.5909,
-    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Non_la_making_in_Hue.jpg/1280px-Non_la_making_in_Hue.jpg'
+    coverImageUrl: VIETNAM_VILLAGE_IMAGES.NON_HUE
   },
   {
     id: 11,
@@ -162,7 +163,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1150,
     latitude: 11.5173,
     longitude: 108.9567,
-    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Bau_Truc_pottery_village.jpg/1280px-Bau_Truc_pottery_village.jpg'
+    coverImageUrl: VIETNAM_VILLAGE_IMAGES.BAU_TRUC
   },
   {
     id: 12,
@@ -174,7 +175,7 @@ const FALLBACK_VILLAGES: CraftVillage[] = [
     foundingYearEstimate: 1860,
     latitude: 10.9024,
     longitude: 106.6978,
-    coverImageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Bat_Trang_pottery_village.jpg/1280px-Bat_Trang_pottery_village.jpg'
+    coverImageUrl: VIETNAM_VILLAGE_IMAGES.LAI_THIEU
   }
 ];
 
@@ -404,7 +405,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in',
     latitude: 21.0335,
     longitude: 105.8475,
-    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Pho-Beef-Noodles-2008.jpg/1280px-Pho-Beef-Noodles-2008.jpg',
+    imageUrl: HERITAGE_IMAGE_PATH.CULINARY_PHO,
     status: 'ACTIVE'
   },
   {
@@ -418,7 +419,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in',
     latitude: 21.0345,
     longitude: 105.8488,
-    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Bun_cha_Hanoi.jpg/1280px-Bun_cha_Hanoi.jpg',
+    imageUrl: HERITAGE_IMAGE_PATH.CULINARY_BUN_CHA,
     status: 'ACTIVE'
   },
   {
@@ -432,7 +433,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
     latitude: 21.0354,
     longitude: 105.7891,
-    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Com_lang_Vong.jpg/1280px-Com_lang_Vong.jpg',
+    imageUrl: HERITAGE_IMAGE_PATH.CULINARY_COM_LANG_VONG,
     status: 'ACTIVE'
   },
   {
@@ -446,7 +447,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số, Kể chuyện audio, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in',
     latitude: 21.0348,
     longitude: 105.8519,
-    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Ca_tru_performance_in_Hanoi.jpg/1280px-Ca_tru_performance_in_Hanoi.jpg',
+    imageUrl: HERITAGE_IMAGE_PATH.PERFORMANCE_CA_TRU,
     status: 'ACTIVE'
   },
   {
@@ -460,7 +461,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Bản đồ số, Check-in, Quiz',
     latitude: 21.0317,
     longitude: 105.8532,
-    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Water_puppets_in_Hanoi.jpg/1280px-Water_puppets_in_Hanoi.jpg',
+    imageUrl: HERITAGE_IMAGE_PATH.PERFORMANCE_MUA_ROI_NUOC,
     status: 'ACTIVE'
   },
   {
@@ -474,7 +475,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
     latitude: 21.0458,
     longitude: 105.9528,
-    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Phu_Dong_Temple_Hanoi.jpg/1280px-Phu_Dong_Temple_Hanoi.jpg',
+    imageUrl: HERITAGE_IMAGE_PATH.MONUMENT_PHU_DONG,
     status: 'ACTIVE'
   },
   {
@@ -488,7 +489,7 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
     functions: 'QR định danh, Hồ sơ số, Kể chuyện, Xưa & Nay, Trợ lý AI, Bản đồ số, Check-in, Quiz',
     latitude: 20.9632,
     longitude: 105.8194,
-    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Chu_Van_An_altar.jpg/1280px-Chu_Van_An_altar.jpg',
+    imageUrl: HERITAGE_IMAGE_PATH.MONUMENT_CHU_VAN_AN,
     status: 'ACTIVE'
   }
 ];
@@ -564,7 +565,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
       longitude: String(village.longitude || 105.9125),
       products: isNew ? 'Gốm sứ, Đồ thủ công' : prods.join(', '),
       coverImageUrl: isNew 
-        ? 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1200&q=80' 
+        ? VIETNAM_VILLAGE_IMAGES.BAT_TRANG 
         : (village.coverImageUrl || '')
     });
 
@@ -613,7 +614,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
       foundingYearEstimate: foundingYear,
       latitude: lat,
       longitude: lng,
-      coverImageUrl: editForm.coverImageUrl.trim() || 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1200&q=80',
+      coverImageUrl: editForm.coverImageUrl.trim() || VIETNAM_VILLAGE_IMAGES.BAT_TRANG,
       ...({ addressLine: editForm.addressLine.trim() } as any)
     };
 
@@ -817,7 +818,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
         foundingYearEstimate: 1500,
         latitude: lat,
         longitude: lng,
-        coverImageUrl: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=1200&q=80'
+        coverImageUrl: VIETNAM_VILLAGE_IMAGES.BAT_TRANG
       };
       handleOpenEditVillage(draftVillage, true);
     };
@@ -1632,7 +1633,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
                 setEditForm({ ...editForm, coverImageUrl: e.target.value });
                 setIsFormDirty(true);
               }}
-              placeholder="https://images.unsplash.com/..."
+              placeholder="/images/vietnam-heritage/gom-su-bat-trang.jpg"
               className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] text-[13px]"
               style={{ fontFamily: 'Tahoma, sans-serif' }}
             />

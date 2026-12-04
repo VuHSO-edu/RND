@@ -368,7 +368,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             <ArtworkMagnifier
               mainImage={currentProduct.imageUrl || VIETNAM_PRODUCT_IMAGES.TC001}
               artworkName={currentProduct.name}
-              category={currentProduct.categoryId === 2 ? 'SILK' : 'CERAMIC'}
+              category={String(currentProduct.categoryId || 1)}
             />
           ) : (
             <div className="bg-white rounded-2xl border border-[#E5DCCB] overflow-hidden shadow-xs">
@@ -925,7 +925,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     <SmartImage
                       src={p.imageUrl || VIETNAM_PRODUCT_IMAGES.TC001}
                       alt={p.name}
-                      category={p.categoryId === 2 ? 'SILK' : 'CERAMIC'}
+                      category={String(p.categoryId || 1)}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                     {p.isUniqueArtwork && (

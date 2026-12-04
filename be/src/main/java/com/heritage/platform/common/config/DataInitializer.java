@@ -90,7 +90,7 @@ public class DataInitializer implements CommandLineRunner {
                     .passwordHash(passwordEncoder.encode("GisAdmin@2026"))
                     .role("ROLE_ADMIN")
                     .status("ACTIVE")
-                    .avatarUrl("/images/vietnam-heritage/artisan-battrang.jpg")
+                    .avatarUrl("/images/heritage/fallback/artisan-portrait-avatar.svg")
                     .build();
             userRepository.save(adminGis);
             log.info("[DATA_INIT] Đã tạo tài khoản quản trị: admin_gis (Gis Admin)");
@@ -139,7 +139,7 @@ public class DataInitializer implements CommandLineRunner {
                 .ancestorWorshipInfo("Thờ thần Hứa Vĩnh Kiều và các bậc tiền hiền khai sáng nghề gốm.")
                 .latitude(20.9781)
                 .longitude(105.9125)
-                .coverImageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Bat_Trang_pottery_village.jpg/1280px-Bat_Trang_pottery_village.jpg")
+                .coverImageUrl("/images/vietnam-heritage/gom-su-bat-trang.jpg")
                 .build();
 
         CraftVillage vanPhuc = CraftVillage.builder()
@@ -152,7 +152,7 @@ public class DataInitializer implements CommandLineRunner {
                 .foundingYearEstimate(1020)
                 .latitude(20.9792)
                 .longitude(105.7728)
-                .coverImageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Van_Phuc_silk_village_Hanoi.jpg/1280px-Van_Phuc_silk_village_Hanoi.jpg")
+                .coverImageUrl("/images/vietnam-heritage/lua-van-phuc.jpg")
                 .build();
 
         CraftVillage nonChuong = CraftVillage.builder()
@@ -165,7 +165,7 @@ public class DataInitializer implements CommandLineRunner {
                 .foundingYearEstimate(1680)
                 .latitude(20.8521)
                 .longitude(105.7612)
-                .coverImageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Non_la_making_in_Hue.jpg/1280px-Non_la_making_in_Hue.jpg")
+                .coverImageUrl("/images/vietnam-heritage/non-la.jpg")
                 .build();
 
         CraftVillage dongHo = CraftVillage.builder()
@@ -178,7 +178,7 @@ public class DataInitializer implements CommandLineRunner {
                 .foundingYearEstimate(1550)
                 .latitude(21.0967)
                 .longitude(106.0961)
-                .coverImageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Dong_Ho_painting_-_Wedding_of_mice.jpg/1280px-Dong_Ho_painting_-_Wedding_of_mice.jpg")
+                .coverImageUrl("/images/vietnam-heritage/tranh-dong-ho.jpg")
                 .build();
 
         CraftVillage chuDau = CraftVillage.builder()
@@ -191,7 +191,7 @@ public class DataInitializer implements CommandLineRunner {
                 .foundingYearEstimate(1380)
                 .latitude(20.9715)
                 .longitude(106.3524)
-                .coverImageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Chu_Dau_ceramics.jpg/1280px-Chu_Dau_ceramics.jpg")
+                .coverImageUrl("/images/vietnam-heritage/village-chu-dau.jpg")
                 .build();
 
         CraftVillage phuVinh = CraftVillage.builder()
@@ -204,7 +204,7 @@ public class DataInitializer implements CommandLineRunner {
                 .foundingYearEstimate(1700)
                 .latitude(20.8924)
                 .longitude(105.6983)
-                .coverImageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Bamboo_weaving_in_Vietnam.jpg/1280px-Bamboo_weaving_in_Vietnam.jpg")
+                .coverImageUrl("/images/vietnam-heritage/may-tre-phu-vinh.jpg")
                 .build();
 
         CraftVillage haThai = CraftVillage.builder()
@@ -217,7 +217,7 @@ public class DataInitializer implements CommandLineRunner {
                 .foundingYearEstimate(1650)
                 .latitude(20.8872)
                 .longitude(105.8521)
-                .coverImageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Vietnamese_lacquerware.jpg/1280px-Vietnamese_lacquerware.jpg")
+                .coverImageUrl("/images/vietnam-heritage/son-mai-tranh.webp")
                 .build();
 
         CraftVillage daiBai = CraftVillage.builder()
@@ -230,7 +230,7 @@ public class DataInitializer implements CommandLineRunner {
                 .foundingYearEstimate(1018)
                 .latitude(21.0825)
                 .longitude(106.1824)
-                .coverImageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Bronze_incense_burner_in_Hue.jpg/1280px-Bronze_incense_burner_in_Hue.jpg")
+                .coverImageUrl("/images/vietnam-heritage/do-dong-trong-dong.jpg")
                 .build();
 
         CraftVillage maiChau = CraftVillage.builder()
@@ -243,7 +243,7 @@ public class DataInitializer implements CommandLineRunner {
                 .foundingYearEstimate(1450)
                 .latitude(20.6658)
                 .longitude(105.0841)
-                .coverImageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Thai_weaving_in_Mai_Chau.jpg/1280px-Thai_weaving_in_Mai_Chau.jpg")
+                .coverImageUrl("/images/vietnam-heritage/village-mai-chau.jpg")
                 .build();
 
         CraftVillage nonHue = CraftVillage.builder()
@@ -256,7 +256,7 @@ public class DataInitializer implements CommandLineRunner {
                 .foundingYearEstimate(1720)
                 .latitude(16.4637)
                 .longitude(107.5909)
-                .coverImageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Non_la_making_in_Hue.jpg/1280px-Non_la_making_in_Hue.jpg")
+                .coverImageUrl("/images/vietnam-heritage/non-la.jpg")
                 .build();
 
         CraftVillage bauTruc = CraftVillage.builder()
@@ -269,7 +269,7 @@ public class DataInitializer implements CommandLineRunner {
                 .foundingYearEstimate(1150)
                 .latitude(11.5173)
                 .longitude(108.9567)
-                .coverImageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Bau_Truc_pottery_village.jpg/1280px-Bau_Truc_pottery_village.jpg")
+                .coverImageUrl("/images/vietnam-heritage/village-bau-truc.jpg")
                 .build();
 
         CraftVillage laiThieu = CraftVillage.builder()
@@ -282,7 +282,7 @@ public class DataInitializer implements CommandLineRunner {
                 .foundingYearEstimate(1860)
                 .latitude(10.9024)
                 .longitude(106.6978)
-                .coverImageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Bat_Trang_pottery_village.jpg/1280px-Bat_Trang_pottery_village.jpg")
+                .coverImageUrl("/images/vietnam-heritage/village-lai-thieu.jpg")
                 .build();
 
         List<CraftVillage> defaultVillages = List.of(
@@ -374,7 +374,7 @@ public class DataInitializer implements CommandLineRunner {
                 1, "Bình Tỳ Bà Hút Lộc phục dựng theo nguyên bản thế kỷ XV lưu giữ tại bảo tàng Topkapi Saray. Men tro trấu nếp cái hoa vàng ngà cổ kính kết hợp nét vẽ chàm thanh thoát.",
                 "Đất sét trắng vùng Lục Đầu Giang, men tro trấu nếp cái hoa vàng tự nhiên.", "Cao 42cm x Đường kính bụng 35cm",
                 4200, new BigDecimal("3650000.00"), 3, true,
-                "https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Chu_Dau_ceramics.jpg/1024px-Chu_Dau_ceramics.jpg",
+                "/images/vietnam-heritage/chu-dau-vase.jpg",
                 "/videos/quy-trinh-gom-chu-dau.mp4");
         upsertPassport(product2, "VN-CD202602",
                 "/videos/quy-trinh-gom-chu-dau.mp4",
@@ -386,7 +386,7 @@ public class DataInitializer implements CommandLineRunner {
                 2, "Dệt từ 100% tơ tằm tự nhiên thượng hạng trên khung cửi cổ truyền Vạn Phúc. Hoa văn lụa Vân nổi chìm tinh xảo, mềm mát mùa hạ, ấm áp mùa đông.",
                 "100% tơ tằm nguyên chất se sợi thủ công, nhuộm màu tự nhiên từ lá chàm và gỗ vang.", "Dài 180cm x Rộng 75cm",
                 220, new BigDecimal("1850000.00"), 5, false,
-                "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Van_Phuc_silk_village_Hanoi.jpg/1024px-Van_Phuc_silk_village_Hanoi.jpg",
+                "/images/vietnam-heritage/lua-van-phuc.jpg",
                 "/videos/quy-trinh-det-lua-van-phuc.mp4");
         upsertPassport(product3, "VN-VP202603",
                 "/videos/quy-trinh-det-lua-van-phuc.mp4",
@@ -395,10 +395,10 @@ public class DataInitializer implements CommandLineRunner {
 
         Product product4 = upsertProduct(artisanDong, daiBaiPersisted,
                 "DB-DDK-004", "Đỉnh Đồng Đỏ Khảm Ngũ Sắc Đại Bái - Song Long Chầu Nguyệt", "dinh-dong-do-kham-ngu-sac-dai-bai",
-                3, "Đỉnh đồng đúc liền khối thủ công bằng khuôn đất sét trấu truyền thống làng Đại Bái, khảm nổi 5 kim loại quý (vàng, bạc, đồng đỏ, đồng xanh, đồng đen).",
+                5, "Đỉnh đồng đúc liền khối thủ công bằng khuôn đất sét trấu truyền thống làng Đại Bái, khảm nổi 5 kim loại quý (vàng, bạc, đồng đỏ, đồng xanh, đồng đen).",
                 "Đồng đỏ thanh khiết 99%, khảm vàng 9999 và bạc nguyên chất.", "Cao 60cm x Rộng 38cm",
                 18500, new BigDecimal("16500000.00"), 2, true,
-                "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Bronze_incense_burner_in_Hue.jpg/1024px-Bronze_incense_burner_in_Hue.jpg",
+                "/images/vietnam-heritage/do-dong-trong-dong.jpg",
                 "/videos/quy-trinh-duc-dong-dai-bai.mp4");
         upsertPassport(product4, "VN-DB202604",
                 "/videos/quy-trinh-duc-dong-dai-bai.mp4",
@@ -407,10 +407,10 @@ public class DataInitializer implements CommandLineRunner {
 
         Product product5 = upsertProduct(artisanHuong, nonChuongPersisted,
                 "NC-NLT-005", "Nón Lá Làng Chuông 16 Vành Khâu Tay Lót Lụa Tơ Tằm", "non-la-lang-chuong-16-vanh-lot-lua",
-                5, "Chiếc nón lá truyền thống làng Chuông khâu tay qua 16 vòng cạp tre vót tròn đều tăm tắp, lót trong bằng lụa tơ tằm thêu hoa sen thanh nhã.",
+                7, "Chiếc nón lá truyền thống làng Chuông khâu tay qua 16 vòng cạp tre vót tròn đều tăm tắp, lót trong bằng lụa tơ tằm thêu hoa sen thanh nhã.",
                 "Lá cọ non trắng tự nhiên, vành tre nứa Thanh Oai, chỉ tơ tằm bền chắc.", "Đường kính vành cái 41cm x Cao 21cm",
                 280, new BigDecimal("450000.00"), 10, false,
-                "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Non_la_Chuong_village.jpg/1280px-Non_la_Chuong_village.jpg",
+                "/images/vietnam-heritage/non-la.jpg",
                 "/videos/quy-trinh-lam-non-lang-chuong.mp4");
         upsertPassport(product5, "VN-NC202605",
                 "/videos/quy-trinh-lam-non-lang-chuong.mp4",
@@ -430,7 +430,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8398)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Doan_Mon_-_Hoang_thanh_Thang_Long.jpg/1280px-Doan_Mon_-_Hoang_thanh_Thang_Long.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/di-tich-doan-mon.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Văn Miếu - Quốc Tử Giám [DS002]")
@@ -440,7 +440,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8361)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Khue_Van_Cac.jpg/1280px-Khue_Van_Cac.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/di-tich-khue-van-cac.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Chùa Một Cột [DS003]")
@@ -450,7 +450,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8335)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/One_Pillar_Pagoda_Hanoi.jpg/1280px-One_Pillar_Pagoda_Hanoi.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/di-tich-chua-mot-cot.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Cột cờ Hà Nội [DS004]")
@@ -460,7 +460,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8399)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Flag_Tower_of_Hanoi.jpg/1280px-Flag_Tower_of_Hanoi.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/di-tich-cot-co.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Đền Ngọc Sơn - Hồ Hoàn Kiếm [DS005]")
@@ -470,7 +470,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8524)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/The_Huc_Bridge_Hanoi.jpg/1280px-The_Huc_Bridge_Hanoi.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/di-tich-ho-guom.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Di tích Nhà tù Hỏa Lò [DS006]")
@@ -480,7 +480,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8465)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Hoa_Lo_Prison_gate.jpg/1280px-Hoa_Lo_Prison_gate.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/di-tich-hoa-lo.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Nhà hát Lớn Hà Nội [DS007]")
@@ -490,7 +490,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8576)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Hanoi_Opera_House_front.jpg/1280px-Hanoi_Opera_House_front.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/di-tich-nha-hat-lon.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Cầu Long Biên [DS008]")
@@ -500,7 +500,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8557)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Long_Bien_Bridge_Hanoi.jpg/1280px-Long_Bien_Bridge_Hanoi.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/di-tich-cau-long-bien.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Chợ Đồng Xuân [DS009]")
@@ -510,7 +510,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8497)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Dong_Xuan_Market_Hanoi.jpg/1280px-Dong_Xuan_Market_Hanoi.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/di-tich-cho-dong-xuan.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Nhà Cổ 87 Mã Mây [DS010]")
@@ -520,7 +520,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8522)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/87_Ma_May_ancient_house_Hanoi.jpg/1280px-87_Ma_May_ancient_house_Hanoi.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/di-tich-nha-co-ma-may.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .craftVillage(batTrangPersisted)
@@ -531,7 +531,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.9125)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Bat_Trang_pottery_village.jpg/1280px-Bat_Trang_pottery_village.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/gom-su-bat-trang.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .craftVillage(vanPhucPersisted)
@@ -542,7 +542,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.7728)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Van_Phuc_silk_village_Hanoi.jpg/1280px-Van_Phuc_silk_village_Hanoi.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/lua-van-phuc.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .craftVillage(nonChuongPersisted)
@@ -553,7 +553,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.7612)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Non_la_Chuong_village.jpg/1280px-Non_la_Chuong_village.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/non-la.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Văn Hóa Ẩm Thực Phở Hà Nội [DS014]")
@@ -563,7 +563,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8475)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Pho-Beef-Noodles-2008.jpg/1280px-Pho-Beef-Noodles-2008.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/am-thuc-pho.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Văn Hóa Ẩm Thực Bún Chả Hà Nội [DS015]")
@@ -573,7 +573,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8488)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Bun_cha_Hanoi.jpg/1280px-Bun_cha_Hanoi.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/am-thuc-bun-cha.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Cốm Làng Vòng [DS016]")
@@ -583,7 +583,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.7891)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/Com_lang_Vong.jpg/1280px-Com_lang_Vong.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/am-thuc-com-lang-vong.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Nghệ Thuật Ca Trù [DS017]")
@@ -593,7 +593,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8519)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Ca_tru_performance_in_Hanoi.jpg/1280px-Ca_tru_performance_in_Hanoi.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/van-hoa-ca-tru.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Nghệ Thuật Múa Rối Nước Thăng Long [DS018]")
@@ -603,7 +603,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8532)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Water_puppets_in_Hanoi.jpg/1280px-Water_puppets_in_Hanoi.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/van-hoa-mua-roi-nuoc.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Lễ Hội Gióng Đền Phù Đổng [DS019]")
@@ -613,7 +613,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.9528)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Phu_Dong_Temple_Hanoi.jpg/1280px-Phu_Dong_Temple_Hanoi.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/di-tich-phu-dong.jpg\"]")
                             .build(),
                     MapLocation.builder()
                             .title("Danh Nhân Văn Hóa Chu Văn An [DS020]")
@@ -623,7 +623,7 @@ public class DataInitializer implements CommandLineRunner {
                             .longitude(105.8194)
                             .approvalStatus("APPROVED")
                             .reviewScope("PUBLIC")
-                            .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Chu_Van_An_altar.jpg/1280px-Chu_Van_An_altar.jpg\"]")
+                            .images("[\"/images/vietnam-heritage/di-tich-chu-van-an.jpg\"]")
                             .build()
             );
             for (MapLocation loc : heritageLocations) {
@@ -652,7 +652,7 @@ public class DataInitializer implements CommandLineRunner {
                     .slug("huyen-thoai-men-lam-men-ran-bat-trang")
                     .excerpt("Hành trình tìm lại công thức men rạn thất truyền từ thời nhà Mạc và câu chuyện người nghệ nhân gìn giữ ngọn lửa lò bầu cổ.")
                     .content("<p>Trải qua hơn 7 thế kỷ bên dòng sông Hồng đỏ nặng phù sa, làng gốm Bát Tràng không chỉ là nơi sản xuất những vật dụng sinh hoạt thường ngày mà còn là cái nôi kết tinh tinh hoa văn hóa đất Việt.</p><p>Kỹ thuật chế tác men rạn đòi hỏi sự hiểu biết sâu sắc về hệ số giãn nở nhiệt giữa xương gốm và lớp men phủ ngoài...</p>")
-                    .coverImageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Bat_Trang_pottery_village.jpg/1280px-Bat_Trang_pottery_village.jpg")
+                    .coverImageUrl("/images/vietnam-heritage/gom-su-bat-trang.jpg")
                     .audioInterviewUrl("/audio/nghe-nhan-bui-gia-gom.mp3")
                     .videoInterviewUrl("/videos/quy-trinh-vuot-gom-bat-trang.mp4")
                     .craftVillage(batTrangPersisted)
@@ -676,7 +676,7 @@ public class DataInitializer implements CommandLineRunner {
                     .durationHours(3.5)
                     .maxSlotsPerSession(15)
                     .includedMaterials("1 khối đất sét trắng Cao Lanh, bộ cọ vẽ men chàm, tạp dề thủ công, dịch vụ nung khử 1280°C và đóng gói hộp di sản.")
-                    .images("[\"https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Bat_Trang_pottery_village.jpg/1280px-Bat_Trang_pottery_village.jpg\"]")
+                    .images("[\"/images/vietnam-heritage/gom-su-bat-trang.jpg\"]")
                     .status("ACTIVE")
                     .build();
             tourRepository.save(tour);
@@ -690,7 +690,7 @@ public class DataInitializer implements CommandLineRunner {
                     .targetArtisan(defaultArtisan)
                     .title("Phục dựng Lò Bầu Cổ Thất Truyền Thế Kỷ 19 tại Làng Gốm Bát Tràng")
                     .storyContent("Lò bầu cổ 5 bầu nung củi cuối cùng của làng Bát Tràng đang đứng trước nguy cơ xuống cấp trầm trọng. Dự án gây quỹ nhằm mua sắm vật liệu gạch chịu lửa, phục dựng lại nguyên trạng 5 bầu lò để tổ chức các buổi nung gốm truyền thống cho thế hệ trẻ và du khách yêu di sản.")
-                    .coverImageUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Bat_Trang_pottery_village.jpg/1280px-Bat_Trang_pottery_village.jpg")
+                    .coverImageUrl("/images/vietnam-heritage/gom-su-bat-trang.jpg")
                     .targetAmount(new BigDecimal("150000000.00"))
                     .currentAmount(new BigDecimal("48500000.00"))
                     .startDate(LocalDate.now().minusDays(10))
@@ -757,7 +757,7 @@ public class DataInitializer implements CommandLineRunner {
                     .passwordHash(passwordEncoder.encode("Heritage@2026"))
                     .role("ROLE_TOUR_GUIDE")
                     .status("ACTIVE")
-                    .avatarUrl("https://upload.wikimedia.org/wikipedia/commons/thumb/3/30/Bat_Trang_pottery_village.jpg/1280px-Bat_Trang_pottery_village.jpg")
+                    .avatarUrl("/images/heritage/fallback/artisan-portrait-avatar.svg")
                     .build();
             guideUser = userRepository.save(guideUser);
 
@@ -959,7 +959,7 @@ public class DataInitializer implements CommandLineRunner {
                     .passwordHash(passwordEncoder.encode("Heritage@2026"))
                     .role("ROLE_ARTISAN")
                     .status("ACTIVE")
-                    .avatarUrl("/images/vietnam-heritage/artisan-" + email.replace("@heritage.vn", "").replace("artisan.", "") + ".jpg")
+                    .avatarUrl("/images/heritage/fallback/artisan-portrait-avatar.svg")
                     .build();
             return userRepository.save(user);
         }

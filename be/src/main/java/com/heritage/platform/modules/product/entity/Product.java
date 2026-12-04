@@ -46,7 +46,7 @@ public class Product extends BaseEntity {
     private String slug;
 
     @Column(name = "category_id", nullable = false)
-    private Integer categoryId; // 1: Gốm sứ, 2: Lụa, 3: Sơn mài, 4: Gỗ chạm, 5: Đúc đồng
+    private Integer categoryId; // Bảng chủ §2.3.1: 1 GOM_SU, 2 LUA_TO_TAM, 3 SON_MAI, 4 MOC_DIEU_KHAC, 5 DO_DONG, 6 MAY_TRE_DAN, 7 NON_LA, 8 TRANH_DAN_GIAN
 
     @Column(nullable = false, columnDefinition = "TEXT")
     private String description;

@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import { OrbitControls, useGLTF, useProgress, Html, Center, Stage } from '@react-three/drei';
 import * as THREE from 'three';
 import styles from './heritage-3d-viewer.module.css';
+import { HERITAGE_IMAGE_PATH } from '../../constants/imageRegistry';
 
 interface Heritage3DViewerProps {
   modelUrl?: string;
@@ -162,7 +163,7 @@ export const Heritage3DViewer: React.FC<Heritage3DViewerProps> = ({
       <div className={styles.fallbackContainer}>
         <div className={styles.fallbackImageWrapper}>
           <img
-            src={thumbnailUrl || '/images/vietnam-heritage/ceramic_fallback.webp'}
+            src={thumbnailUrl || HERITAGE_IMAGE_PATH.LUC_BINH_BAT_TRANG}
             alt={altText}
             className={styles.fallbackImage}
             onError={(e) => {

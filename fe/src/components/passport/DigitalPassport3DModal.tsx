@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { HeritagePassport } from '../../services/heritageApi';
 import { Button } from '../ui/Button';
+import { HERITAGE_IMAGE_PATH } from '../../constants/imageRegistry';
 
 interface DigitalPassport3DModalProps {
   passport: HeritagePassport;
@@ -273,7 +274,7 @@ export const DigitalPassport3DModal: React.FC<DigitalPassport3DModalProps> = ({
               <div className="md:col-span-5 flex flex-col items-center">
                 <div className="relative w-64 h-80 rounded-2xl overflow-hidden border-2 border-heritage-gold shadow-xl">
                   <img
-                    src="https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80"
+                    src={HERITAGE_IMAGE_PATH.ARTISAN_PORTRAIT_EMPTY_STATE}
                     alt={passport.product.artisan?.user?.fullName}
                     className="w-full h-full object-cover"
                   />
