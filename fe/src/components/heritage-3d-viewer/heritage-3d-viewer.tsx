@@ -168,7 +168,7 @@ export const Heritage3DViewer: React.FC<Heritage3DViewerProps> = ({
             className={styles.fallbackImage}
             onError={(e) => {
               (e.currentTarget as HTMLImageElement).src =
-                'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" fill="%23e5e7eb"><rect width="300" height="200"/><text x="50%" y="50%" fill="%236b7280" font-family="Tahoma" font-size="13" text-anchor="middle">Ảnh tư liệu 2.5D Hiện vật</text></svg>';
+                'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" fill="%23e5e7eb"><rect width="300" height="200"/><text x="50%" y="50%" fill="%236b7280" font-family="sans-serif" font-size="13" text-anchor="middle">Ảnh tư liệu 2.5D Hiện vật</text></svg>';
             }}
           />
           <span className={styles.fallbackBadge}>Ảnh 2.5D Hiện vật</span>

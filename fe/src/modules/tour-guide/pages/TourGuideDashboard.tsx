@@ -45,7 +45,7 @@ export const TourGuideDashboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F0F2F5] pb-16 font-tahoma text-[13px]">
+    <div className="min-h-screen bg-[#F0F2F5] pb-16 font-sans text-[13px]">
       {/* Top Header - Đồng bộ max-w-7xl với MainLayout */}
       <div className="bg-[#FBF9F5] border-b border-[#E8DEC8] py-5 px-4 sm:px-6 lg:px-8 shadow-2xs">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -222,7 +222,7 @@ export const TourGuideDashboard: React.FC = () => {
         maxWidth="sm"
         showFooter={false}
       >
-        <div className="py-3 text-center font-tahoma">
+        <div className="py-3 text-center font-sans">
           {previewQrUrl && (
             <img src={previewQrUrl} alt="QR Code" className="w-56 h-56 mx-auto mb-3 rounded" />
           )}

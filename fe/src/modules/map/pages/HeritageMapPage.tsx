@@ -766,7 +766,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
       const role = useAuthStore.getState().user?.role;
       const isAdmin = role === 'VILLAGE_ADMIN' || role === 'SUPER_ADMIN';
       const clickPopupHtml = `
-        <div style="font-family: Tahoma, sans-serif; padding: 6px 10px; text-align: center; min-width: 220px;">
+        <div style="font-family: 'Be Vietnam Pro', sans-serif; padding: 6px 10px; text-align: center; min-width: 220px;">
           <div style="font-size: 11px; font-weight: bold; color: #1C2D37; margin-bottom: 4px;">
             Tọa độ GPS đã chọn
           </div>
@@ -870,7 +870,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
       const products = (villageProductsMap[v.slug] || VILLAGE_PRODUCTS[v.slug] || ['Sản phẩm thủ công truyền thống']).slice(0, 3).join(', ');
 
       const popupHtml = `
-        <div style="width: 290px; overflow: hidden; border-radius: 14px; font-family: Tahoma, sans-serif; background: #ffffff;">
+        <div style="width: 290px; overflow: hidden; border-radius: 14px; font-family: 'Be Vietnam Pro', sans-serif; background: #ffffff;">
           ${v.coverImageUrl ? `
             <div style="position: relative; width: 100%; height: 120px; overflow: hidden; background: #cbd5e1;">
               <img src="${v.coverImageUrl}" alt="${v.name}" onerror="this.onerror=null;this.src='/images/heritage/fallback/heritage-category-fallbacks.svg';" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
@@ -1008,7 +1008,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
       const locMarker = L.marker([loc.latitude, loc.longitude], { icon: locIcon }).addTo(map);
 
       const locPopupHtml = `
-        <div style="width: 290px; overflow: hidden; border-radius: 12px; font-family: Tahoma, sans-serif; background: #ffffff;">
+        <div style="width: 290px; overflow: hidden; border-radius: 12px; font-family: 'Be Vietnam Pro', sans-serif; background: #ffffff;">
           ${loc.imageUrl ? `
             <div style="position: relative; width: 100%; height: 120px; overflow: hidden; background: #cbd5e1;">
               <img src="${loc.imageUrl}" alt="${loc.title}" onerror="this.onerror=null;this.src='/images/heritage/fallback/heritage-category-fallbacks.svg';" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
@@ -1098,7 +1098,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
           }).addTo(map);
 
           userLocationMarkerRef.current.bindPopup(`
-            <div style="font-family: Tahoma, sans-serif; padding: 6px;">
+            <div style="font-family: 'Be Vietnam Pro', sans-serif; padding: 6px;">
               <b style="color: #1677ff; font-size: 13px;">📍 Vị trí hiện tại của bạn</b>
               <p style="margin: 2px 0 0 0; font-size: 11px; color: #666;">Độ chính xác: ±${Math.round(accuracy)}m</p>
             </div>
@@ -1478,7 +1478,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+              <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
                 Tên Làng Nghề Di Sản <span className="text-red-500">*</span>
               </label>
               <input
@@ -1491,13 +1491,13 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
                 }}
                 placeholder="VD: Làng Gốm Bát Tràng"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] font-medium focus:border-heritage-red focus:ring-2 focus:ring-heritage-red/15 text-[13px]"
-                style={{ fontFamily: 'Tahoma, sans-serif' }}
+                style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
                 autoFocus
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+              <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
                 Tỉnh / Thành Phố <span className="text-red-500">*</span>
               </label>
               <input
@@ -1510,14 +1510,14 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
                 }}
                 placeholder="VD: Hà Nội, Bắc Ninh, Ninh Thuận..."
                 className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] font-medium text-[13px]"
-                style={{ fontFamily: 'Tahoma, sans-serif' }}
+                style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+              <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
                 Vùng Miền <span className="text-red-500">*</span>
               </label>
               <select
@@ -1527,7 +1527,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
                   setIsFormDirty(true);
                 }}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] font-medium text-[13px]"
-                style={{ fontFamily: 'Tahoma, sans-serif' }}
+                style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
               >
                 <option value="Bac_Bo">Đồng Bằng Bắc Bộ</option>
                 <option value="Trung_Bo">Duyên Hải Miền Trung &amp; Tây Nguyên</option>
@@ -1536,7 +1536,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
             </div>
 
             <div className="space-y-1">
-              <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+              <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
                 Năm Khởi Lập Nghề (Ước Lượng) <span className="text-red-500">*</span>
               </label>
               <input
@@ -1549,13 +1549,13 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
                 }}
                 placeholder="VD: 1352"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] font-medium text-[13px]"
-                style={{ fontFamily: 'Tahoma, sans-serif' }}
+                style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+            <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
               Địa Chỉ Hành Chính Thực Tế
             </label>
             <input
@@ -1567,12 +1567,12 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
               }}
               placeholder="VD: Xã Bát Tràng, Huyện Gia Lâm, Hà Nội"
               className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] font-medium text-[13px]"
-              style={{ fontFamily: 'Tahoma, sans-serif' }}
+              style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
             />
           </div>
 
           <div className="space-y-1">
-            <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+            <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
               Lịch Sử Khởi Dựng &amp; Hồn Cốt Nghề Cổ Truyền <span className="text-red-500">*</span>
             </label>
             <textarea
@@ -1585,7 +1585,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
               }}
               placeholder="Mô tả nguồn gốc lịch sử, bí quyết kỹ nghệ cổ truyền của làng nghề..."
               className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] font-medium leading-relaxed text-[13px]"
-              style={{ fontFamily: 'Tahoma, sans-serif' }}
+              style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
             />
           </div>
 
@@ -1606,7 +1606,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
           />
 
           <div className="space-y-1">
-            <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+            <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
               Các Tác Phẩm Tiêu Biểu (Cách nhau bằng dấu phẩy)
             </label>
             <input
@@ -1618,12 +1618,12 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
               }}
               placeholder="VD: Lục bình men rạn, Ấm chén tử sa, Bình hút lộc hoa lam"
               className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] text-[13px]"
-              style={{ fontFamily: 'Tahoma, sans-serif' }}
+              style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
             />
           </div>
 
           <div className="space-y-1">
-            <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+            <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
               URL Ảnh Bìa / Hiện Vật Làng Nghề
             </label>
             <input
@@ -1635,7 +1635,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
               }}
               placeholder="/images/vietnam-heritage/gom-su-bat-trang.jpg"
               className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] text-[13px]"
-              style={{ fontFamily: 'Tahoma, sans-serif' }}
+              style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
             />
           </div>
 
@@ -1653,7 +1653,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
                 }
               }}
               className="px-6 py-2.5 rounded-xl border border-heritage-border text-stone-700 font-bold hover:bg-stone-100 transition-all text-[13px]"
-              style={{ fontFamily: 'Tahoma, sans-serif' }}
+              style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
             >
               THOÁT
             </button>
@@ -1663,7 +1663,7 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
               style={{
                 backgroundColor: '#1677ff',
                 color: '#ffffff',
-                fontFamily: 'Tahoma, sans-serif'
+                fontFamily: 'Be Vietnam Pro, sans-serif'
               }}
               className="px-8 py-2.5 rounded-xl font-bold text-[13px] shadow-md hover:brightness-110 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
             >

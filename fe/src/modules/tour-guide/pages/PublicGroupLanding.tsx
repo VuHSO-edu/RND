@@ -32,7 +32,7 @@ export const PublicGroupLanding: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#FBF9F5] flex items-center justify-center font-tahoma text-gray-500">
+      <div className="min-h-screen bg-[#FBF9F5] flex items-center justify-center font-sans text-gray-500">
         <div className="text-center">
           <div className="w-12 h-12 border-4 border-[#1A365D] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-[14px]">Đang kết nối phiên dẫn đoàn di sản...</p>
@@ -43,7 +43,7 @@ export const PublicGroupLanding: React.FC = () => {
 
   if (isError || !session) {
     return (
-      <div className="min-h-screen bg-[#FBF9F5] flex items-center justify-center px-4 font-tahoma">
+      <div className="min-h-screen bg-[#FBF9F5] flex items-center justify-center px-4 font-sans">
         <div className="max-w-md w-full bg-white p-8 rounded-[8px] border border-gray-200 text-center shadow-sm">
           <div className="w-12 h-12 bg-red-100 text-[#C53030] rounded-full flex items-center justify-center mx-auto mb-4 font-bold text-xl">
             !
@@ -67,7 +67,7 @@ export const PublicGroupLanding: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#FBF9F5] font-tahoma py-12 px-4 sm:px-6 flex items-center justify-center">
+    <div className="min-h-screen bg-[#FBF9F5] font-sans py-12 px-4 sm:px-6 flex items-center justify-center">
       <div className="max-w-xl w-full bg-white rounded-[12px] border border-[#e2e8f0] shadow-md overflow-hidden">
         {/* Banner trang trọng Đông Dương */}
         <div className="bg-[#1A365D] text-white p-6 sm:p-8 text-center relative">

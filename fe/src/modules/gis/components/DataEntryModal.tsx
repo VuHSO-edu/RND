@@ -98,7 +98,7 @@ export const DataEntryModal: React.FC<DataEntryModalProps> = ({
     <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in">
       <div 
         className="bg-white rounded-lg shadow-2xl w-full max-w-xl overflow-hidden border border-gray-200"
-        style={{ fontFamily: 'Tahoma, sans-serif' }}
+        style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
       >
         {/* Modal Header cố định 56px */}
         <div className="h-14 px-6 bg-[#1677ff] flex items-center justify-between text-white">

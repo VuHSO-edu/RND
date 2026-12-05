@@ -70,7 +70,7 @@ export const ProposeLocationModal: React.FC<ProposeLocationModalProps> = ({
     <div className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-md p-0 sm:p-4 animate-in fade-in duration-200">
       <div 
         className="w-full sm:max-w-xl bg-[#FBF9F5] rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden max-h-[92vh] sm:max-h-[88vh] border border-[#E5DCCB]"
-        style={{ fontFamily: 'Tahoma, sans-serif' }}
+        style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
       >
         {/* Header 56px Chuẩn Neo-Heritage */}
         <div className="h-14 min-h-[56px] px-6 bg-[#1A365D] text-white flex items-center justify-between border-b border-[#B7791F]/40 shrink-0 shadow-sm">

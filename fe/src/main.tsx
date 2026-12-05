@@ -29,7 +29,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           colorError: '#C53030',
           borderRadius: 8,
           colorBgLayout: '#FBF9F5',
-          fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif"
+          fontFamily: "'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif"
         }
       }}
     >

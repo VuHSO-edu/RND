@@ -165,7 +165,7 @@ export const BatchManagementModal: React.FC<BatchManagementModalProps> = ({
     <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4">
       <div 
         className="w-full max-w-4xl bg-white rounded-[8px] shadow-xl flex flex-col overflow-hidden max-h-[90vh] border border-[#E5DCCB]"
-        style={{ fontFamily: 'Tahoma, sans-serif' }}
+        style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
       >
         {/* Header 56px Chuẩn BHTT Neo-Heritage */}
         <div className="h-[56px] min-h-[56px] px-6 bg-[#1A365D] text-white flex items-center justify-between border-b border-[#E5DCCB] shrink-0">

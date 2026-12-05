@@ -207,7 +207,7 @@ export const GisWebMapPage: React.FC = () => {
 
       const marker = L.marker([u.latitude, u.longitude], { icon: unitIcon }).addTo(map);
       marker.bindPopup(`
-        <div style="font-family: Tahoma, sans-serif; padding: 4px; max-width: 240px; font-size: 13px;">
+        <div style="font-family: 'Be Vietnam Pro', sans-serif; padding: 4px; max-width: 240px; font-size: 13px;">
           <h4 style="font-weight: bold; color: #1677ff; margin: 0 0 4px 0;">${u.code} - ${u.name}</h4>
           <p style="margin: 0 0 4px 0; color: #555; font-size: 12px;">Cấp: ${u.level} • Loại: ${u.type}</p>
           <p style="margin: 0 0 6px 0; color: #666; font-size: 11px;">${u.address || ''}</p>
@@ -252,7 +252,7 @@ export const GisWebMapPage: React.FC = () => {
 
       const marker = L.marker([a.latitude, a.longitude], { icon: assetIcon }).addTo(map);
       marker.bindPopup(`
-        <div style="font-family: Tahoma, sans-serif; padding: 4px; max-width: 240px; font-size: 13px;">
+        <div style="font-family: 'Be Vietnam Pro', sans-serif; padding: 4px; max-width: 240px; font-size: 13px;">
           <h4 style="font-weight: bold; color: #1677ff; margin: 0 0 4px 0;">${a.name}</h4>
           <p style="margin: 0 0 4px 0; color: #555; font-size: 12px;">Mã: <strong>${a.code}</strong> • Loại: ${a.assetType}</p>
           <p style="margin: 0 0 4px 0; color: #666; font-size: 12px;">Điện áp: ${a.voltageLevel || 'N/A'}</p>
@@ -361,7 +361,7 @@ export const GisWebMapPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-100px)] overflow-hidden" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+    <div className="flex-1 flex flex-col h-[calc(100vh-100px)] overflow-hidden" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
       {/* 1. Sub-Header Breadcrumb Bar */}
       <div className="h-10 bg-white border-b border-gray-200 px-4 flex items-center justify-between shrink-0 text-[13px]">
         <div className="flex items-center gap-2">

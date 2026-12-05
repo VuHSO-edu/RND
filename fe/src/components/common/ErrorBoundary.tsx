@@ -45,7 +45,7 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="min-h-[500px] flex items-center justify-center p-6 bg-[#f0f2f5] font-['Tahoma',sans-serif]">
+        <div className="min-h-[500px] flex items-center justify-center p-6 bg-[#f0f2f5] font-sans">
           <div className="w-full max-w-lg bg-white rounded-lg border border-red-200 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Header 56px chuẩn BHTT */}
             <div className="h-14 min-h-[56px] px-6 bg-heritage-indigo text-white flex items-center justify-between border-b border-white/10">

@@ -40,7 +40,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   };
 
   return (
-    <div className="bg-[#FDFBF7] rounded-[10px] border border-[#E5DCCB] shadow-2xs hover:shadow-xs transition-all duration-300 flex flex-col justify-between h-full group overflow-hidden font-tahoma text-[13px]">
+    <div className="bg-[#FDFBF7] rounded-[10px] border border-[#E5DCCB] shadow-2xs hover:shadow-xs transition-all duration-300 flex flex-col justify-between h-full group overflow-hidden font-sans text-[13px]">
       {/* 1. Khu Vực Trình Diễn Tác Phẩm Nghệ Thuật */}
       <div>
         <div 

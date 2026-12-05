@@ -152,7 +152,7 @@ export const VillageDashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FBF9F5] p-4 sm:p-8" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+    <div className="min-h-screen bg-[#FBF9F5] p-4 sm:p-8" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
       <div className="max-w-7xl mx-auto space-y-6">
         <HeritagePageHeader
           breadcrumbs={[

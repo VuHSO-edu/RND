@@ -173,7 +173,7 @@ export const MapCoordinatePicker: React.FC<MapCoordinatePickerProps> = ({
       <div className="flex items-center justify-between">
         <label 
           className="font-bold text-[#000000] text-[13px] flex items-center gap-1.5" 
-          style={{ fontFamily: 'Tahoma, sans-serif' }}
+          style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
         >
           <Compass className="w-4 h-4 text-heritage-red" />
           <span>{label}</span>
@@ -211,7 +211,7 @@ export const MapCoordinatePicker: React.FC<MapCoordinatePickerProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#000000]" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+            <span className="text-xs font-bold text-[#000000]" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
               Vĩ độ (Latitude) [-90..90]
             </span>
             <span className="text-[11px] text-emerald-600 font-bold flex items-center gap-1">
@@ -229,13 +229,13 @@ export const MapCoordinatePicker: React.FC<MapCoordinatePickerProps> = ({
               if (!isNaN(val)) onChange(val, currentLng);
             }}
             className="w-full px-3.5 py-2 text-[13px] rounded-xl border border-heritage-border bg-stone-50 text-[#1677ff] font-mono font-bold focus:bg-white focus:border-heritage-red"
-            style={{ fontFamily: 'Tahoma, sans-serif' }}
+            style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
           />
         </div>
 
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#000000]" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+            <span className="text-xs font-bold text-[#000000]" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
               Kinh độ (Longitude) [-180..180]
             </span>
             <span className="text-[11px] text-emerald-600 font-bold flex items-center gap-1">
@@ -253,7 +253,7 @@ export const MapCoordinatePicker: React.FC<MapCoordinatePickerProps> = ({
               if (!isNaN(val)) onChange(currentLat, val);
             }}
             className="w-full px-3.5 py-2 text-[13px] rounded-xl border border-heritage-border bg-stone-50 text-[#1677ff] font-mono font-bold focus:bg-white focus:border-heritage-red"
-            style={{ fontFamily: 'Tahoma, sans-serif' }}
+            style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
           />
         </div>
       </div>
