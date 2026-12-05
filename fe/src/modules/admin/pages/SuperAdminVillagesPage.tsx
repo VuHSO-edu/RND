@@ -383,7 +383,7 @@ export const SuperAdminVillagesPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#FDFBF7]" style={{ fontFamily: 'Tahoma, sans-serif' }}>
+    <div className="flex min-h-screen bg-[#FDFBF7]" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
       {/* ======================================================== */}
       {/* 1. DARK SIDEBAR CỐ ĐỊNH 260px (CHÀM SẪM #1A365D & GOLD)  */}
       {/* ======================================================== */}

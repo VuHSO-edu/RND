@@ -134,7 +134,7 @@ export const GroupQrModal: React.FC<GroupQrModalProps> = ({
       cancelLabel={t('common.button.cancel')}
     >
       {!createdSession ? (
-        <div className="space-y-4 py-2 font-tahoma text-[13px]">
+        <div className="space-y-4 py-2 font-sans text-[13px]">
           <div>
             <label className="block text-[13px] font-medium text-[#000000] mb-1">
               {t('tourGuide.tourName')} <span className="text-[#C53030]">*</span>
@@ -213,7 +213,7 @@ export const GroupQrModal: React.FC<GroupQrModalProps> = ({
           </div>
         </div>
       ) : (
-        <div className="py-4 text-center font-tahoma">
+        <div className="py-4 text-center font-sans">
           <div className="bg-[#FBF9F5] p-6 rounded-lg border border-[#e2e8f0] inline-block shadow-sm">
             {qrDataUrl ? (
               <img src={qrDataUrl} alt="Tour Group QR Code" className="w-56 h-56 mx-auto mb-3 rounded" />

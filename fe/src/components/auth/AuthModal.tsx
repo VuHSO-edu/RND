@@ -82,7 +82,7 @@ export const AuthModal: React.FC = () => {
       {/* Modal / Bottom Sheet Container */}
       <div 
         className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-lg shadow-2xl flex flex-col overflow-hidden max-h-[92vh] sm:max-h-[85vh] animate-in fade-in slide-in-from-bottom duration-200"
-        style={{ fontFamily: 'Tahoma, sans-serif' }}
+        style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
       >
         {/* Header 56px Chuẩn BHTT */}
         <div className="h-14 min-h-[56px] px-5 bg-heritage-indigo text-white flex items-center justify-between border-b border-heritage-brass/40 select-none">

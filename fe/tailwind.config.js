@@ -36,7 +36,7 @@ export default {
       },
       fontFamily: {
         heading: ['"Playfair Display"', 'Merriweather', 'serif'],
-        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['"Be Vietnam Pro"', 'Inter', 'system-ui', 'sans-serif'],
         serif: ['"Playfair Display"', 'Merriweather', 'serif'],
       },
       boxShadow: {

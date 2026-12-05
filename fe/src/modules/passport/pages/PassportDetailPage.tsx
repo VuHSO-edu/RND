@@ -76,7 +76,7 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
   }, []);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 font-tahoma text-[13px]">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 font-sans text-[13px]">
       {/* 1. Header Tra Cứu Hộ Chiếu Phong Cách Bảo Tàng Số */}
       <div className="bg-[#FDFBF7] p-6 md:p-8 rounded-[12px] border border-[#E5DCCB] shadow-2xs flex flex-col md:flex-row items-center justify-between gap-6">
         <div>

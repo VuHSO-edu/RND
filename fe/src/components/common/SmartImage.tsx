@@ -34,7 +34,7 @@ const ALLOWED_IMAGE_PATTERNS = [
 ];
 
 const INLINE_SVG_FALLBACK =
-  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300" fill="%23FBF9F5"><rect width="400" height="300" fill="%23FBF9F5"/><rect x="40" y="30" width="320" height="240" rx="8" fill="%23F0ECE1" stroke="%23D4C5A9" stroke-width="2"/><circle cx="200" cy="130" r="45" fill="%23E2D7C0"/><path d="M120 230 L170 170 L210 210 L250 160 L300 230 Z" fill="%23C2B295"/><text x="200" y="260" fill="%238B1E1E" font-family="Tahoma" font-size="13" font-weight="bold" text-anchor="middle">Di sản Văn hóa Việt Nam</text></svg>';
+  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300" fill="%23FBF9F5"><rect width="400" height="300" fill="%23FBF9F5"/><rect x="40" y="30" width="320" height="240" rx="8" fill="%23F0ECE1" stroke="%23D4C5A9" stroke-width="2"/><circle cx="200" cy="130" r="45" fill="%23E2D7C0"/><path d="M120 230 L170 170 L210 210 L250 160 L300 230 Z" fill="%23C2B295"/><text x="200" y="260" fill="%238B1E1E" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">Di sản Văn hóa Việt Nam</text></svg>';
 
 /**
  * Kiểm tra URL ảnh có thuộc whitelist host (SPEC §3.1.2) hay không.

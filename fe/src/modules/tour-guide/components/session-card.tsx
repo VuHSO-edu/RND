@@ -39,7 +39,7 @@ export const SessionCard: React.FC<SessionCardProps> = ({ session, onViewQr }) =
   };
 
   return (
-    <div className="bg-[#FBF9F5] rounded-[8px] border border-[#E5DCCB] p-4 shadow-2xs hover:shadow-xs transition-shadow font-tahoma text-[13px] flex flex-col justify-between h-full">
+    <div className="bg-[#FBF9F5] rounded-[8px] border border-[#E5DCCB] p-4 shadow-2xs hover:shadow-xs transition-shadow font-sans text-[13px] flex flex-col justify-between h-full">
       <div>
         <div className="flex items-start justify-between gap-3 mb-1.5">
           <div className="flex items-center gap-2 flex-wrap">
