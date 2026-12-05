@@ -81,9 +81,28 @@ describe('TDD Red/Green: Verification of SPEC-FULL-APP-REDESIGN-2026', () => {
       assert.ok(fs.existsSync(landingPath), 'HeritageMuseumLandingPage.tsx must exist');
       const content = fs.readFileSync(landingPath, 'utf-8');
 
-      // Kiểm tra màu di sản: Men Lam (#1A365D) hoặc Giấy Dó (#FDFBF7 / #FBF9F5)
-      const hasHeritageColor = content.includes('#1A365D') || content.includes('#FDFBF7') || content.includes('#FBF9F5');
-      assert.ok(hasHeritageColor, 'Landing Page phải sử dụng bảng màu Tân Di Sản Đông Dương');
+      // Palette Neo-Heritage giờ được chuẩn hóa thành hệ token heritage.* (indigo/paper/paperWarm/red)
+      // thay cho hex literal rải rác — nguồn chuẩn đặt duy nhất tại tailwind.config.js.
+      const hasHeritageToken =
+        content.includes('text-heritage-indigo') ||
+        content.includes('bg-heritage-paperWarm') ||
+        content.includes('bg-heritage-paper') ||
+        content.includes('text-heritage-red');
+      assert.ok(hasHeritageToken, 'Landing Page phải sử dụng token bảng màu Tân Di Sản Đông Dương (heritage.*)');
+
+      // Nguồn token phải giữ đúng giá trị DESIGN.md (Men Lam, Giấy Dó, Đỏ Son)
+      const twConfigPath = path.join(feSrcDir, '..', 'tailwind.config.js');
+      assert.ok(fs.existsSync(twConfigPath), 'tailwind.config.js must exist');
+      const twContent = fs.readFileSync(twConfigPath, 'utf-8');
+      assert.ok(twContent.includes("indigo: '#1A365D'"), 'tailwind.config phải giữ Men Lam #1A365D (DESIGN.md)');
+      assert.ok(twContent.includes("paper: '#FDFBF7'"), 'tailwind.config phải giữ Giấy Dó #FDFBF7 (DESIGN.md)');
+      assert.ok(twContent.includes("red: '#8B1E1E'"), 'tailwind.config phải giữ Đỏ Son #8B1E1E (DESIGN.md)');
+
+      // Lệnh cấm dải màu gradient SaaS trên Landing (AGENTS §8)
+      assert.ok(
+        !content.includes('from-blue-600') && !content.includes('via-indigo-600') && !content.includes('to-violet-600'),
+        'Landing không được dùng dải màu gradient kiểu SaaS'
+      );
     });
 
     test('Product Card must support artisan attribution and provenance', () => {

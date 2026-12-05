@@ -80,7 +80,11 @@
     },
     "escrow": {
       "title": "7-Day Escrow Protection",
-      "desc": "Your payment is protected in an escrow account. Funds are released to the artisan only 7 days after delivery and authentic origin verification."
+      "desc": "Your payment is protected in an escrow account. Funds are released to the artisan only 7 days after delivery and authentic origin verification.",
+      "step1": "You pay — the platform holds your money in a protected escrow account.",
+      "step2": "The artisan packs and ships the artwork under 100% breakage insurance.",
+      "step3": "Only after you confirm delivery is the money released to the artisan.",
+      "passportHint": "Your Digital Heritage Passport stays verifiable on the blockchain ledger."
     },
     "reviews": {
       "title": "Verified Customer Reviews",

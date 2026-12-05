@@ -1,3 +1,10 @@
+/* Hallmark · checked: 2026-12-05 · genre: editorial (inferred)
+ * floor: 0 FAIL · fixed: redesign pilot — Landing + ProductDetail within locked DESIGN.md
+ * built: the project · redesign: full · v2.0.0 */
+
+/* Hallmark · waive 65 · locked design.md pins the cream paper + serif display + clay accent
+ * Hallmark · waive 74 · a framework palette is the project's own named brand system (AGENTS.md §8) */
+
 @import 'leaflet/dist/leaflet.css';
 
 @tailwind base;
@@ -162,6 +169,38 @@
 }
 .text-heritage-subtext {
   color: #5C5346 !important;
+}
+.text-heritage-goldLight {
+  color: #F3D279 !important;
+}
+.text-heritage-bronze {
+  color: #B7791F !important;
+}
+.text-heritage-celadon {
+  color: #2C7A7B !important;
+}
+.bg-heritage-bronze {
+  background-color: #B7791F !important;
+}
+.bg-heritage-paperWarm {
+  background-color: #FBF9F5 !important;
+}
+.text-heritage-ink {
+  color: #1F2937 !important;
+}
+/* Focus ring tường minh (gate 26a): duy nhất, tức thời, tương phản ≥3:1 với nền giấy */
+:is(a, button, [role="button"], input, select, textarea, summary):focus-visible {
+  outline: 2px solid #8B1E1E;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+/* Halve motion under prefers-reduced-motion (gate 27) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+  }
 }
 
 /* Thẩm mỹ Kính Mờ Đương Đại Di Sản (Neo-Heritage Frosted Glass) */

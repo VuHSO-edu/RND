@@ -80,7 +80,11 @@
     },
     "escrow": {
       "title": "Bảo Hộ Ký Quỹ Escrow 7 Ngày",
-      "desc": "Khoản thanh toán của bạn được giữ an toàn tại tài khoản ký quỹ trung gian. Tiền chỉ giải ngân cho nghệ nhân sau 7 ngày kể từ khi bạn nhận hàng và kiểm tra nguồn gốc thành công."
+      "desc": "Khoản thanh toán của bạn được giữ an toàn tại tài khoản ký quỹ trung gian. Tiền chỉ giải ngân cho nghệ nhân sau 7 ngày kể từ khi bạn nhận hàng và kiểm tra nguồn gốc thành công.",
+      "step1": "Bạn thanh toán — hệ thống giữ hộ số tiền trong tài khoản ký quỹ trung gian.",
+      "step2": "Nghệ nhân đóng gói và giao tác phẩm kèm bảo hiểm vỡ hỏng 100%.",
+      "step3": "Chỉ sau khi bạn xác nhận nhận hàng, tiền mới được giải ngân cho nghệ nhân.",
+      "passportHint": "Kèm Hộ Chiếu Di Sản Số bảo chứng nguồn gốc bất biến."
     },
     "reviews": {
       "title": "Đánh Giá Có Xác Thực",
