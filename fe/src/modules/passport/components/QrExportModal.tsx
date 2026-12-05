@@ -200,7 +200,7 @@ export const QrExportModal: React.FC<QrExportModalProps> = ({
                 <div className="p-2 bg-stone-100 rounded text-[10px] font-mono text-gray-600 border border-gray-200">
                   <div className="text-gray-400">Mã băm kiểm định SHA-256 (Blockchain):</div>
                   <div className="break-all font-bold text-emerald-800">
-                    {passport?.verificationHash || 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'}
+                    {passport?.verificationHash || 'Chưa cấp (đang chờ hệ thống xác thực)'}
                   </div>
                 </div>
 

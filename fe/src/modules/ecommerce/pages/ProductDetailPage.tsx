@@ -16,6 +16,7 @@ import { ArtworkMagnifier } from '../../../components/passport/ArtworkMagnifier'
 import { SmartImage } from '../../../components/common/SmartImage';
 import { Button } from '../../../components/ui/Button';
 import { Badge } from '../../../components/ui/Badge';
+import { sha256Hex } from '../../../utils/sha256';
 import { VIETNAM_HERITAGE_VIDEOS, VIETNAM_PRODUCT_IMAGES } from '../../../constants/vietnamHeritageMedia';
 import { toast } from 'sonner';
 
@@ -68,8 +69,7 @@ function useModalAccessibility(open: boolean, close: () => void) {
   return { ref, trapFocus };
 }
 
-/** Chuỗi băm & địa chỉ ledger minh họa trên tab Hộ Chiếu (giữ nguyên dữ liệu gốc). */
-const DEMO_SHA256_HASH = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+/** Địa chỉ ledger minh họa trên tab Hộ Chiếu. */
 const DEMO_LEDGER_ADDRESS = '0x3B882194dCe5b11e2f3A81A5c81d89B20021C7aB';
 
 interface ProductDetailPageProps {
@@ -173,6 +173,20 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
   const passportCode = currentProduct.passportCode || 'VN-BT882194';
   const maxStock = currentProduct.stockQuantity ?? 1;
+
+  // F7: Chuỗi băm SHA-256 trung thực — tính từ dữ liệu hồ sơ thực tế (không phải hằng số chuỗi rỗng)
+  const [verificationHash, setVerificationHash] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const identitySeed = `${currentProduct.id}|${currentProduct.artisan?.id ?? 1}|${passportCode}|${currentProduct.name}`;
+    sha256Hex(identitySeed).then((hash) => {
+      if (!cancelled) setVerificationHash(hash);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentProduct.id, currentProduct.artisan?.id, currentProduct.name, passportCode]);
 
   // Chọn video tư liệu Việt Nam phù hợp với danh mục sản phẩm (Tuyệt đối không dùng Rickroll)
   const rawVideoUrl = currentProduct.creationProcessVideoUrl || '';
@@ -336,10 +350,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         estimatedBudget: Number(commissionForm.budget) || currentProduct.price,
       });
     } catch {
-      // Nếu chưa đăng nhập hoặc offline, vẫn thông báo ghi nhận hồ sơ tư vấn
-    } finally {
+      // Không giả lập thành công: báo lỗi trung thực, giữ form để khách thử lại
       setIsSubmittingCommission(false);
+      Modal.error({
+        title: 'BHTT',
+        content: 'Không thể gửi hồ sơ đặt chế tác lúc này. Vui lòng kiểm tra kết nối mạng và thử lại.',
+        okText: 'ĐÓNG'
+      });
+      return;
     }
+    setIsSubmittingCommission(false);
 
     Modal.success({
       title: 'BHTT',
@@ -994,14 +1014,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     <span className="text-heritage-subtext text-xs font-bold">Chuỗi Băm Xác Thực SHA-256:</span>
                     <button
                       type="button"
-                      onClick={() => handleCopy(DEMO_SHA256_HASH)}
-                      className="flex items-center gap-1 text-heritage-celadon hover:text-heritage-indigo text-xs font-bold shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage-red rounded"
+                      onClick={() => verificationHash && handleCopy(verificationHash)}
+                      disabled={!verificationHash}
+                      className="flex items-center gap-1 text-heritage-celadon hover:text-heritage-indigo text-xs font-bold shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-heritage-red rounded disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Copy className="w-3 h-3" />
                       Sao chép
                     </button>
                   </div>
-                  <p className="text-heritage-ink break-all text-[11px]">{DEMO_SHA256_HASH}</p>
+                  {verificationHash ? (
+                    <p className="text-heritage-ink break-all text-[11px]">{verificationHash}</p>
+                  ) : (
+                    <p className="text-heritage-subtext text-[11px] italic">Đang tính chuỗi băm từ dữ liệu hồ sơ…</p>
+                  )}
                 </div>
 
                 <div className="p-4 bg-heritage-paperWarm rounded-xl border border-heritage-border space-y-1 md:col-span-2">

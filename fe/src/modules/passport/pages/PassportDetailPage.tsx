@@ -4,12 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { 
   ShieldCheck, AlertTriangle, Video, History, QrCode, Share2, 
   Award, Flame, CheckCircle2, Camera, 
-  Upload, Download, BookOpen, Volume2, VolumeX,
+  Upload, Download, BookOpen,
   ExternalLink, ShieldAlert
 } from 'lucide-react';
 import { lookupPassport, HeritagePassport } from '../../../services/heritageApi';
 import { ArtworkMagnifier } from '../../../components/passport/ArtworkMagnifier';
 import { SmartImage } from '../../../components/common/SmartImage';
+import { ArtisanRecordingStatus } from '../../../components/common/ArtisanRecordingStatus';
 import { VIETNAM_HERITAGE_VIDEOS, VIETNAM_ARTISAN_PORTRAITS } from '../../../constants/vietnamHeritageMedia';
 import { CertificateModal } from '../../../components/passport/CertificateModal';
 import { AntiCounterfeitTester } from '../../../components/passport/AntiCounterfeitTester';
@@ -45,7 +46,6 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
 
   // Video Chapter state
   const [activeVideoChapter, setActiveVideoChapter] = useState<number>(0);
-  const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
 
   const videoChapters = [
     { title: '1. Khai Thác Đất (Clay)', time: '00:15', desc: 'Lắng lọc đất sét cao lanh non qua 4 bể truyền thống, ủ dẻo tự nhiên 90 ngày.' },
@@ -430,32 +430,11 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
                       {passport.product?.artisan?.bio || 'Nghệ nhân có nhiều năm cống hiến gìn giữ tinh hoa di sản làng nghề, phục dựng thành công kỹ thuật men rạn cổ truyền.'}
                     </p>
 
-                    {/* Audio Phỏng Vấn Với Waveform */}
-                    <div className="p-3 bg-heritage-paper rounded-2xl border border-heritage-border flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <button
-                          onClick={() => setIsPlayingAudio(!isPlayingAudio)}
-                          className="w-9 h-9 rounded-full bg-heritage-red text-white flex items-center justify-center shadow"
-                          style={{ backgroundColor: '#8B1E1E' }}
-                        >
-                          {isPlayingAudio ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-heritage-gold" />}
-                        </button>
-                        <div>
-                          <span className="text-xs font-bold text-heritage-indigo block">Phỏng vấn giọng nói</span>
-                          <span className="text-[10px] text-heritage-subtext">Triết lý nung gốm (1:45)</span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-end gap-1 h-6">
-                        {[10, 18, 6, 20, 12, 22, 8, 16].map((h, i) => (
-                          <div
-                            key={i}
-                            className={`w-1 rounded-full bg-heritage-gold ${isPlayingAudio ? 'animate-wave-bar' : ''}`}
-                            style={{ height: isPlayingAudio ? undefined : `${h}px` }}
-                          />
-                        ))}
-                      </div>
-                    </div>
+                    {/* Audio Phỏng Vấn — trạng thái trung thực (chờ bản ghi được số hóa) */}
+                    <ArtisanRecordingStatus
+                      title="Phỏng vấn giọng nói"
+                      subtitle="Triết lý nung gốm — bản ghi đang được số hóa"
+                    />
                   </div>
 
                   {/* 4. Thẻ Chứng Thư Blockchain (Digital Certificate of Authenticity) */}

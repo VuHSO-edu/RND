@@ -97,12 +97,18 @@ export const CustomOrderWorkflowModal: React.FC<CustomOrderWorkflowModalProps> =
         description: ideaDescription.trim() || 'Yêu cầu tư vấn thiết kế độc bản theo quy chuẩn truyền thống.',
         estimatedBudget: chosenBudget.amount,
       });
-    } catch {
-      // Ghi nhận ngay cả khi khách chưa đăng nhập
-    } finally {
-      setIsSubmitting(false);
+      // Chỉ chuyển sang màn hình thành công khi POST thực sự thành công
       setIsSubmitted(true);
       setIsDirty(false);
+    } catch {
+      // Không giả lập thành công: báo lỗi trung thực, giữ nguyên form để khách chỉnh sửa & thử lại
+      Modal.error({
+        title: 'BHTT',
+        content: 'Không thể gửi hồ sơ đặt chế tác lúc này. Vui lòng kiểm tra kết nối mạng và thử lại.',
+        okText: 'ĐÓNG'
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 

@@ -1,13 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Compass, ShoppingBag, ArrowRight, ShieldCheck, 
-  QrCode, Play, Volume2, VolumeX, Eye, MapPin, 
-  ChevronRight, Hammer, HeartHandshake, Landmark, Award
+  QrCode, Play, Eye, MapPin, 
+  ChevronRight, Hammer, HeartHandshake, Landmark, Award, RefreshCw
 } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { ArtworkMagnifier } from '../../../components/passport/ArtworkMagnifier';
 import { SmartImage } from '../../../components/common/SmartImage';
+import { ArtisanRecordingStatus } from '../../../components/common/ArtisanRecordingStatus';
 import { fetchVillages, fetchProducts, CraftVillage, Product } from '../../../services/heritageApi';
 import { heritageTourApi, TourDetail } from '../../../services/heritageCommunityApi';
 import { 
@@ -19,30 +20,43 @@ import {
 export const HeritageMuseumLandingPage: React.FC = () => {
   const navigate = useNavigate();
 
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [villages, setVillages] = useState<CraftVillage[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
   const [tours, setTours] = useState<TourDetail[]>([]);
+  const [dataLoading, setDataLoading] = useState(true);
+  const [dataError, setDataError] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
 
-  useEffect(() => {
-    fetchVillages()
-      .then((res) => {
+  const loadDashboardData = useCallback(async () => {
+    setDataLoading(true);
+    setDataError(false);
+
+    const [villageRes, productRes, tourRes] = await Promise.allSettled([
+      fetchVillages().then((res) => {
         if (Array.isArray(res) && res.length > 0) setVillages(res);
-      })
-      .catch(() => {});
-
-    fetchProducts()
-      .then((res) => {
+      }),
+      fetchProducts().then((res) => {
         if (Array.isArray(res) && res.length > 0) setFeaturedProducts(res.slice(0, 3));
-      })
-      .catch(() => {});
-
-    heritageTourApi.getTours()
-      .then((res) => {
+      }),
+      heritageTourApi.getTours().then((res) => {
         if (Array.isArray(res) && res.length > 0) setTours(res.slice(0, 3));
       })
-      .catch(() => {});
+    ]);
+
+    setDataLoading(false);
+    // Báo lỗi trung thực nếu bất kỳ nguồn dữ liệu nào thất bại — không nuốt lỗi
+    if (villageRes.status === 'rejected' || productRes.status === 'rejected' || tourRes.status === 'rejected') {
+      setDataError(true);
+    }
   }, []);
+
+  useEffect(() => {
+    loadDashboardData();
+  }, [loadDashboardData, retryKey]);
+
+  const handleRetryData = () => {
+    setRetryKey((k) => k + 1);
+  };
 
   const onNavigateTab = (tab: string) => {
     switch (tab) {
@@ -235,11 +249,37 @@ export const HeritageMuseumLandingPage: React.FC = () => {
                 </Button>
               </div>
 
+              {dataError && (
+                <div
+                  role="status"
+                  className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-heritage-terracotta/30 bg-heritage-terracotta/5 px-4 py-3 text-xs text-heritage-ink"
+                >
+                  <span className="flex items-start gap-2 leading-relaxed">
+                    <Landmark className="w-4 h-4 text-heritage-bronze mt-0.5 shrink-0" />
+                    <span>
+                      Không tải được toàn bộ dữ liệu cập nhật từ máy chủ lúc này. Trang vẫn hiển thị dữ liệu nội bộ đã xác minh, vui lòng thử lại sau.
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleRetryData}
+                    className="px-3 py-1.5 rounded-lg bg-heritage-bronze text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer hover:brightness-110 transition-[filter] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-heritage-indigo"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Thử Lại
+                  </button>
+                </div>
+              )}
+
               {/* Chỉ số Bảo Chứng Di Sản */}
               <div className="pt-8 grid grid-cols-3 gap-4 border-t border-heritage-border text-left">
                 <div className="p-3 rounded-xl bg-white/70 border border-heritage-border/60">
                   <span className="text-2xl font-bold font-heading text-heritage-red block min-h-[2rem] tabular-nums">
-                    {villages.length > 0 ? `${villages.length}+` : '24+'}
+                    {dataLoading ? (
+                      <span className="inline-block h-6 w-12 rounded bg-heritage-border/60" aria-hidden="true" />
+                    ) : (
+                      villages.length > 0 ? `${villages.length}+` : '24+'
+                    )}
                   </span>
                   <span className="text-xs text-heritage-subtext font-medium leading-tight block mt-0.5">Làng Nghề Cổ Truyền</span>
                 </div>
@@ -422,31 +462,11 @@ export const HeritageMuseumLandingPage: React.FC = () => {
                     <strong className="text-heritage-indigo">{artisan.specialty}</strong>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-heritage-paper border border-heritage-border flex items-center justify-between shadow-xs">
-                    <div className="flex items-center gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setIsPlayingAudio(!isPlayingAudio)}
-                        className="w-8 h-8 rounded-full bg-heritage-red text-white flex items-center justify-center cursor-pointer shadow-xs hover:scale-105 motion-safe:transition-transform"
-                        aria-label={isPlayingAudio ? 'Tắt thu âm nghệ nhân' : 'Phát thu âm nghệ nhân'}
-                      >
-                        {isPlayingAudio ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5 text-heritage-goldLight" />}
-                      </button>
-                      <div className="leading-tight">
-                        <span className="text-xs font-bold text-heritage-indigo block">Thu âm nghệ nhân</span>
-                        <span className="text-xs text-heritage-subtext">Ký ức làng nghề 45 năm</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-end gap-1 h-5" aria-hidden="true">
-                      {[6, 14, 8, 18, 10, 16, 7].map((h, i) => (
-                        <div
-                          key={i}
-                          className={`w-1 rounded-full ${isPlayingAudio ? 'bg-heritage-red animate-wave-bar' : 'bg-heritage-bronze'}`}
-                          style={{ height: `${h}px`, animationDelay: `${i * 0.15}s` }}
-                        />
-                      ))}
-                    </div>
+                  <div className="p-3 rounded-xl bg-heritage-paper border border-heritage-border shadow-xs">
+                    <ArtisanRecordingStatus
+                      title={`Thu âm ${artisan.name}`}
+                      subtitle="Ký ức làng nghề 45 năm, đang chờ số hóa bản ghi chính thức"
+                    />
                   </div>
                 </div>
               </div>
