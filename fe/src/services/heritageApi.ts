@@ -1,5 +1,6 @@
 import { apiClient } from './apiClient';
 import { VIETNAM_HERITAGE_VIDEOS, VIETNAM_PRODUCT_IMAGES } from '../constants/vietnamHeritageMedia';
+import { sha256Hex } from '../utils/sha256';
 
 export interface CraftVillage {
   id: number;
@@ -461,15 +462,16 @@ export const lookupPassport = async (passportCode: string): Promise<HeritagePass
   );
 
   if (matchedProduct) {
+    const resolvedCode = upper === 'VN-BT882194' ? 'VN-BT882194' : matchedProduct.passportCode || `VN-${matchedProduct.skuCode}`;
     return {
       id: matchedProduct.id,
-      passportCode: upper === 'VN-BT882194' ? 'VN-BT882194' : matchedProduct.passportCode || `VN-${matchedProduct.skuCode}`,
+      passportCode: resolvedCode,
       craftingVideoUrl: VIETNAM_HERITAGE_VIDEOS.BAT_TRANG_POTTERY,
       artisanStoryQuote: matchedProduct.artisanStory || 'Mỗi nếp chạm khắc là một dấu ấn thời gian được nuôi dưỡng bởi hồn đất và bàn tay người thợ tài hoa.',
       blockchainTxHash: '0x8f3c7a2b9e1d4f6a0c5b8e2a1d4f6a0c5b8e2a1d4f6a0c5b8e2a1d4f6a0c5b8e',
       blockchainTokenId: String(matchedProduct.id * 8821),
       smartContractAddress: '0x3B882194dCe5b11e2f3A81A5c81d89B20021C7aB',
-      verificationHash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      verificationHash: (await sha256Hex(`passport:${resolvedCode}|product:${matchedProduct.id}|${matchedProduct.name}`)) || '',
       scanCount: 142,
       status: 'ACTIVE',
       product: matchedProduct
@@ -486,7 +488,7 @@ export const lookupPassport = async (passportCode: string): Promise<HeritagePass
       blockchainTxHash: '0x' + Array.from({length: 64}, () => Math.floor(Math.random()*16).toString(16)).join(''),
       blockchainTokenId: upper.replace(/[^0-9]/g, '') || '102938',
       smartContractAddress: '0x71C8fb86133757a1BE71d64A2997f7C7dD045E0d',
-      verificationHash: 'sha256-' + Array.from({length: 32}, () => Math.floor(Math.random()*16).toString(16)).join(''),
+      verificationHash: (await sha256Hex(`passport:${upper}|demo-record`)) || '',
       scanCount: 28,
       status: 'ACTIVE',
       product: {

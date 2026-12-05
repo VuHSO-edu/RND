@@ -2,12 +2,13 @@ import React, { useState, useRef } from 'react';
 import { 
   ShieldCheck, AlertTriangle, QrCode, Award, Share2, 
   ExternalLink, X, ChevronRight, ChevronLeft, 
-  Volume2, VolumeX, CheckCircle2, Box, Calendar, MapPin,
+  CheckCircle2, Box, Calendar, MapPin,
   Fingerprint, FileCheck, Eye, Layers, Clock, Lock, Landmark
 } from 'lucide-react';
 import { HeritagePassport } from '../../services/heritageApi';
 import { Button } from '../ui/Button';
 import { HERITAGE_IMAGE_PATH } from '../../constants/imageRegistry';
+import { ArtisanRecordingStatus } from '../common/ArtisanRecordingStatus';
 
 interface DigitalPassport3DModalProps {
   passport: HeritagePassport;
@@ -23,7 +24,6 @@ export const DigitalPassport3DModal: React.FC<DigitalPassport3DModalProps> = ({
   onViewCertModal
 }) => {
   const [currentPage, setCurrentPage] = useState<number>(0);
-  const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
   const [isHovered, setIsHovered] = useState<boolean>(false);
   const [tilt, setTilt] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
@@ -309,42 +309,11 @@ export const DigitalPassport3DModal: React.FC<DigitalPassport3DModalProps> = ({
                   </p>
                 </div>
 
-                {/* Audio phỏng vấn nghệ nhân với Waveform động */}
-                <div className="p-4 rounded-2xl bg-white border border-heritage-border shadow-sm flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={() => setIsPlayingAudio(!isPlayingAudio)}
-                      className="w-12 h-12 rounded-full bg-heritage-red text-white flex items-center justify-center hover:scale-105 transition-transform shadow-md"
-                      style={{ backgroundColor: '#8B1E1E' }}
-                    >
-                      {isPlayingAudio ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5 text-heritage-gold" />}
-                    </button>
-                    <div>
-                      <span className="text-xs font-bold text-heritage-indigo block">
-                        Ký Sự Giọng Nói: Tâm Hồn Của Men Rạn
-                      </span>
-                      <span className="text-[10px] text-heritage-subtext">
-                        Nghệ nhân chia sẻ về kỹ thuật canh củi lò nung 36 giờ (1:45)
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Animated Waveform Bars */}
-                  <div className="flex items-end gap-1 h-8">
-                    {[12, 20, 8, 24, 16, 28, 10, 22, 14, 26, 18, 10].map((h, i) => (
-                      <div
-                        key={i}
-                        className={`w-1 rounded-full bg-heritage-gold transition-all duration-300 ${
-                          isPlayingAudio ? 'animate-wave-bar' : ''
-                        }`}
-                        style={{
-                          height: isPlayingAudio ? undefined : `${h}px`,
-                          animationDelay: `${i * 0.1}s`
-                        }}
-                      />
-                    ))}
-                  </div>
-                </div>
+                {/* Audio phỏng vấn nghệ nhân — trạng thái trung thực (chờ bản ghi được số hóa) */}
+                <ArtisanRecordingStatus
+                  title="Ký Sự Giọng Nói: Tâm Hồn Của Men Rạn"
+                  subtitle="Nghệ nhân chia sẻ về kỹ thuật canh củi lò nung 36 giờ — bản ghi đang được số hóa"
+                />
               </div>
             </div>
           )}
