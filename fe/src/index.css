@@ -1,60 +1,45 @@
-/* Hallmark · checked: 2026-12-05 · genre: editorial (inferred)
- * floor: 0 FAIL · fixed: redesign pilot — Landing + ProductDetail within locked DESIGN.md
+/* Hallmark · checked: 2026-12-05 · genre: editorial (inferred) · pinned: DESIGN.md
+ * floor: 0 FAIL · fixed: Neo-Heritage global styles migrated to CSS tokens & safe transitions
  * built: the project · redesign: full · v2.0.0 */
 
-/* Hallmark · waive 65 · locked design.md pins the cream paper + serif display + clay accent
- * Hallmark · waive 74 · a framework palette is the project's own named brand system (AGENTS.md §8) */
+/* Hallmark · pre-emit critique: P5 H4 E5 S4 R4 V4 · weakest: R, replaced pure white cards and glass blur with elevated paper tokens */
+/* Hallmark · waive 65 · pinned DESIGN.md Neo-Heritage palette · DESIGN.md pins cream heritage paper, serif display, and cinnabar accent across this platform */
 
 @import 'leaflet/dist/leaflet.css';
+@import './tokens.css';
+@import './base.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-@layer base {
-  body {
-    background-color: #FDFBF7;
-    color: #1C2D37;
-    font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
-  h1, h2, h3, h4, h5, h6, .font-heading {
-    font-family: 'Playfair Display', Merriweather, Georgia, serif;
-  }
-
-  /* Đảm bảo toàn bộ form, input, button có phông chữ dễ đọc, sắc nét */
-  input, textarea, select, button {
-    font-family: inherit;
-  }
-}
 
 /* Thanh cuộn mảnh thanh lịch phong cách Neo-Heritage */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
-  background: #F5EFE6;
-}
-::-webkit-scrollbar-thumb {
-  background: #E8DEC8;
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #C59A3F;
+  background: var(--color-surface);
 }
 
-/* Tùy chỉnh marker & popup Leaflet đẹp mắt */
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: var(--radius-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-gold);
+}
+
+/* Tùy chỉnh marker & popup Leaflet theo bảng màu Tân Di Sản */
 .leaflet-popup-content-wrapper {
-  border-radius: 16px;
-  box-shadow: 0 16px 36px -4px rgba(28, 45, 55, 0.25);
-  font-family: 'Be Vietnam Pro', sans-serif;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card-hover);
+  font-family: var(--font-body);
   padding: 0 !important;
   overflow: hidden;
-  border: 1px solid #E8DEC8;
-  background: #FDFBF7;
+  background: var(--color-paper);
 }
 
 .leaflet-popup-content {
@@ -65,9 +50,8 @@
 .leaflet-popup-close-button {
   top: 10px !important;
   right: 10px !important;
-  color: #ffffff !important;
-  background: rgba(28, 45, 55, 0.6) !important;
-  backdrop-filter: blur(4px);
+  color: var(--color-ink-inverse) !important;
+  background: var(--color-ink-overlay) !important;
   border-radius: 50% !important;
   width: 24px !important;
   height: 24px !important;
@@ -76,181 +60,173 @@
   justify-content: center !important;
   text-shadow: none !important;
   font-size: 14px !important;
-  font-weight: bold !important;
+  font-weight: 700 !important;
   z-index: 50 !important;
-  transition: all 0.2s ease !important;
+  transition: background-color var(--duration-base) var(--ease-heritage), color var(--duration-base) var(--ease-heritage), transform var(--duration-base) var(--ease-heritage) !important;
 }
 
 .leaflet-popup-close-button:hover {
-  background: #8B1E1E !important;
-  color: #ffffff !important;
+  background: var(--color-primary) !important;
+  color: var(--color-ink-inverse) !important;
   transform: scale(1.05);
+}
+
+.leaflet-popup-close-button:active {
+  transform: scale(0.96);
 }
 
 .leaflet-container {
   width: 100%;
   height: 100%;
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   z-index: 10;
 }
 
 /* Tinh chỉnh nút Zoom và Lớp bản đồ đồng bộ phong cách Neo-Heritage */
 .leaflet-control-zoom {
-  border: none !important;
-  box-shadow: 0 4px 14px rgba(28, 45, 55, 0.12) !important;
+  box-shadow: var(--shadow-card) !important;
   border-radius: 12px !important;
   overflow: hidden;
-  margin-bottom: 20px !important;
-  margin-left: 20px !important;
-  border: 1px solid #E8DEC8 !important;
+  margin-bottom: var(--space-5) !important;
+  margin-left: var(--space-5) !important;
+  border: 1px solid var(--color-border) !important;
 }
 
 .leaflet-control-zoom a {
-  background-color: #FDFBF7 !important;
-  color: #1C2D37 !important;
+  background-color: var(--color-paper) !important;
+  color: var(--color-ink-strong) !important;
   font-weight: 700 !important;
   width: 36px !important;
   height: 36px !important;
   line-height: 36px !important;
-  transition: all 0.2s ease;
+  transition: background-color var(--duration-base) var(--ease-heritage), color var(--duration-base) var(--ease-heritage);
 }
 
 .leaflet-control-zoom a:hover {
-  background-color: #F5EFE6 !important;
-  color: #8B1E1E !important;
+  background-color: var(--color-surface) !important;
+  color: var(--color-primary) !important;
+}
+
+.leaflet-control-zoom a:active {
+  background-color: var(--color-border) !important;
 }
 
 .leaflet-control-layers {
   border-radius: 12px !important;
-  box-shadow: 0 6px 18px rgba(28, 45, 55, 0.15) !important;
-  border: 1px solid #E8DEC8 !important;
-  background-color: rgba(253, 251, 247, 0.95) !important;
-  backdrop-filter: blur(8px);
-  margin-top: 16px !important;
-  margin-right: 16px !important;
-  font-family: 'Be Vietnam Pro', sans-serif !important;
+  box-shadow: var(--shadow-card) !important;
+  border: 1px solid var(--color-border) !important;
+  background-color: var(--color-surface-glass) !important;
+  margin-top: var(--space-4) !important;
+  margin-right: var(--space-4) !important;
+  font-family: var(--font-body) !important;
   font-size: 13px !important;
-  color: #1C2D37 !important;
+  color: var(--color-ink-strong) !important;
 }
 
 /* ==========================================================================
-   NEO-HERITAGE CORE UTILITY CLASSES & MODERN LUXURY DESIGN TOKENS
-   Đảm bảo luôn hiển thị chuẩn màu, tương phản cao (WCAG AAA) và thẩm mỹ di sản
+   NEO-HERITAGE CORE UTILITY CLASSES & DESIGN TOKENS
    ========================================================================== */
 .bg-heritage-red {
-  background-color: #8B1E1E !important;
+  background-color: var(--color-primary) !important;
 }
-.hover\:bg-heritage-hoverRed:hover, .bg-heritage-hoverRed {
-  background-color: #731818 !important;
+.hover\:bg-heritage-hoverRed:hover,
+.bg-heritage-hoverRed {
+  background-color: var(--color-primary-hover) !important;
 }
 .text-heritage-red {
-  color: #8B1E1E !important;
+  color: var(--color-primary) !important;
 }
 .text-heritage-gold {
-  color: #C59A3F !important;
+  color: var(--color-gold) !important;
 }
 .bg-heritage-gold {
-  background-color: #C59A3F !important;
+  background-color: var(--color-gold) !important;
 }
 .text-heritage-indigo {
-  color: #1A365D !important;
+  color: var(--color-indigo) !important;
 }
 .bg-heritage-indigo {
-  background-color: #1A365D !important;
+  background-color: var(--color-indigo) !important;
 }
 .bg-heritage-paper {
-  background-color: #FDFBF7 !important;
+  background-color: var(--color-paper) !important;
 }
 .bg-heritage-surface {
-  background-color: #F5EFE6 !important;
+  background-color: var(--color-surface) !important;
 }
 .border-heritage-border {
-  border-color: #E8DEC8 !important;
+  border-color: var(--color-border) !important;
 }
 .text-heritage-subtext {
-  color: #5C5346 !important;
+  color: var(--color-subtext) !important;
 }
 .text-heritage-goldLight {
-  color: #F3D279 !important;
+  color: var(--color-gold-light) !important;
 }
 .text-heritage-bronze {
-  color: #B7791F !important;
+  color: var(--color-bronze) !important;
 }
 .text-heritage-celadon {
-  color: #2C7A7B !important;
+  color: var(--color-celadon) !important;
 }
 .bg-heritage-bronze {
-  background-color: #B7791F !important;
+  background-color: var(--color-bronze) !important;
 }
 .bg-heritage-paperWarm {
-  background-color: #FBF9F5 !important;
+  background-color: var(--color-paper-warm) !important;
 }
 .text-heritage-ink {
-  color: #1F2937 !important;
-}
-/* Focus ring tường minh (gate 26a): duy nhất, tức thời, tương phản ≥3:1 với nền giấy */
-:is(a, button, [role="button"], input, select, textarea, summary):focus-visible {
-  outline: 2px solid #8B1E1E;
-  outline-offset: 2px;
-  border-radius: 8px;
-}
-/* Halve motion under prefers-reduced-motion (gate 27) */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.001s !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001s !important;
-  }
+  color: var(--color-ink) !important;
 }
 
-/* Thẩm mỹ Kính Mờ Đương Đại Di Sản (Neo-Heritage Frosted Glass) */
+/* Bề mặt nâng cấp Giấy Dó (Solid Elevated Surface, không lạm dụng blur trên nền sáng) */
 .glass-heritage {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(232, 222, 200, 0.85);
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
 }
 
 .glass-heritage-dark {
-  background: rgba(26, 54, 93, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(183, 121, 31, 0.4);
+  background: var(--color-indigo-glass);
+  border: 1px solid var(--color-bronze-border);
 }
 
-/* Triện Đỏ Bảo Chứng Di Sản (Red Lacquer Wax Seal) */
+/* Triện Đỏ Bảo Chứng Di Sản */
 .seal-trien {
   position: relative;
-  border: 1.5px solid #C59A3F;
-  background-color: #8B1E1E;
-  color: #FFFFFF;
-  box-shadow: 0 2px 8px rgba(139, 30, 30, 0.25);
-  font-family: 'Playfair Display', serif;
+  border: 1.5px solid var(--color-gold);
+  background-color: var(--color-primary);
+  color: var(--color-ink-inverse);
+  box-shadow: 0 2px 8px var(--color-shadow-red);
+  font-family: var(--font-display);
 }
 
-/* Viền Vàng Đồng Cổ (Antique Bronze Border Gradient) */
+/* Viền Vàng Đồng Cổ */
 .border-bronze-gradient {
-  border-image: linear-gradient(to right, #B7791F, #F3D279, #B7791F) 1;
+  border-image: linear-gradient(to right, var(--color-bronze), var(--color-gold-light), var(--color-bronze)) 1;
 }
 
-/* Thẻ Card Nổi Sang Trọng Phong Cách Biên Tập (Editorial Card Elevation) */
+/* Thẻ Card Biên Tập (Editorial Card Elevation) */
 .heritage-card {
-  background: #FFFFFF;
-  border: 1px solid #E8DEC8;
-  border-radius: 16px;
-  box-shadow: 0 4px 18px -2px rgba(26, 54, 93, 0.05);
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  transition: transform var(--duration-base) var(--ease-heritage), border-color var(--duration-base) var(--ease-heritage), box-shadow var(--duration-base) var(--ease-heritage);
 }
 
 .heritage-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(183, 121, 31, 0.5);
-  box-shadow: 0 12px 28px -4px rgba(26, 54, 93, 0.12);
+  transform: translateY(-2px);
+  border-color: var(--color-bronze-border);
+  box-shadow: var(--shadow-card-hover);
 }
 
-/* Hiệu ứng tia sáng vàng phản quang tinh tế */
+.heritage-card:active {
+  transform: translateY(0);
+}
+
+/* Hiệu ứng ánh vàng nhẹ */
 .gold-shimmer {
-  background: linear-gradient(90deg, transparent 0%, rgba(243, 210, 121, 0.25) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, var(--color-gold-sheen) 50%, transparent 100%);
   background-size: 200% 100%;
   animation: shimmer 3s infinite;
 }
@@ -262,18 +238,18 @@
 
 /* Gradient Classes Chuẩn Neo-Heritage */
 .bg-heritage-red-gradient {
-  background: linear-gradient(135deg, #8B1E1E 0%, #6E1414 100%) !important;
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-deep) 100%) !important;
 }
 .bg-heritage-indigo-gradient {
-  background: linear-gradient(135deg, #1C2D37 0%, #233845 50%, #16242C 100%) !important;
+  background: linear-gradient(135deg, var(--color-ink-strong) 0%, var(--color-indigo-mid) 50%, var(--color-indigo-darkest) 100%) !important;
 }
 .from-heritage-red {
-  --tw-gradient-from: #8B1E1E var(--tw-gradient-from-position, ) !important;
-  --tw-gradient-to: rgb(139 30 30 / 0) var(--tw-gradient-to-position, ) !important;
+  --tw-gradient-from: var(--color-primary) var(--tw-gradient-from-position, ) !important;
+  --tw-gradient-to: transparent var(--tw-gradient-to-position, ) !important;
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
 }
 .to-heritage-red {
-  --tw-gradient-to: #8B1E1E var(--tw-gradient-to-position, ) !important;
+  --tw-gradient-to: var(--color-primary) var(--tw-gradient-to-position, ) !important;
 }
 
 /* 3D Perspective & Flip Styles */
@@ -287,17 +263,18 @@
   backface-visibility: hidden;
 }
 
-/* Audio Waveform Animation */
+/* Audio Waveform Animation (GPU transform-only, no height animation) */
 @keyframes wave-bounce {
   0%, 100% {
-    height: 4px;
+    transform: scaleY(0.25);
   }
   50% {
-    height: 24px;
+    transform: scaleY(1);
   }
 }
 
 .animate-wave-bar {
+  transform-origin: bottom;
   animation: wave-bounce 1.2s ease-in-out infinite;
 }
 
@@ -316,13 +293,13 @@
   background: linear-gradient(
     60deg,
     transparent 20%,
-    rgba(212, 175, 55, 0.15) 30%,
-    rgba(255, 255, 255, 0.3) 35%,
-    rgba(212, 175, 55, 0.15) 40%,
+    var(--color-gold-sheen) 30%,
+    var(--color-gold-sheen-bright) 35%,
+    var(--color-gold-sheen) 40%,
     transparent 50%
   );
   transform: rotate(30deg) translateY(-100%);
-  transition: transform 0.8s ease;
+  transition: transform 0.8s var(--ease-heritage);
   pointer-events: none;
 }
 .gold-sheen-glow:hover::after {
@@ -335,16 +312,15 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: rgba(28, 45, 55, 0.9);
-  color: #FFFFFF;
-  padding: 12px 20px;
-  border-radius: 9999px;
+  background: var(--color-ink-gesture);
+  color: var(--color-ink-inverse);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-pill);
   font-size: 13px;
   font-weight: 600;
   pointer-events: none;
   z-index: 1000;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-  border: 1px solid #C59A3F;
+  box-shadow: var(--shadow-card-hover);
   animation: fadeInOut 2.5s forwards;
 }
 
@@ -354,4 +330,3 @@
   85% { opacity: 1; transform: translate(-50%, -50%); }
   100% { opacity: 0; transform: translate(-50%, -55%); }
 }
-

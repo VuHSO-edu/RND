@@ -1,45 +1,73 @@
-import React from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuthStore } from '../stores/useAuthStore';
 import { AppGlobalSkeleton } from '../components/ui/AppGlobalSkeleton';
-import { Forbidden403Page } from '../pages/Forbidden403Page';
+
+const Forbidden403Page = lazy(() =>
+  import('../pages/Forbidden403Page').then((m) => ({
+    default: m.Forbidden403Page,
+  }))
+);
+
+export type AllowedRole =
+  | 'SUPER_ADMIN'
+  | 'VILLAGE_ADMIN'
+  | 'ARTISAN'
+  | 'CUSTOMER'
+  | 'TOUR_GUIDE'
+  | 'ROLE_SUPER_ADMIN'
+  | 'ROLE_VILLAGE_ADMIN'
+  | 'ROLE_ARTISAN'
+  | 'ROLE_CUSTOMER'
+  | 'ROLE_TOUR_GUIDE';
 
 interface ProtectedRouteProps {
-  allowedRoles: Array<'SUPER_ADMIN' | 'VILLAGE_ADMIN' | 'ARTISAN' | 'CUSTOMER' | 'TOUR_GUIDE' | 'ROLE_SUPER_ADMIN' | 'ROLE_VILLAGE_ADMIN' | 'ROLE_ARTISAN' | 'ROLE_CUSTOMER' | 'ROLE_TOUR_GUIDE'>;
+  allowedRoles: AllowedRole[];
   children: React.ReactNode;
   fallbackToLogin?: () => void;
+}
+
+function isRoleAllowed(userRole: string, allowedRoles: AllowedRole[]): boolean {
+  const normalizedRole = userRole.replace(/^ROLE_/, '');
+  return allowedRoles.some((allowed) => {
+    const normalizedAllowed = allowed.replace(/^ROLE_/, '');
+    return allowed === userRole || normalizedAllowed === normalizedRole;
+  });
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   allowedRoles,
   children,
-  fallbackToLogin
+  fallbackToLogin,
 }) => {
-  const { user, isAuthenticated, isAuthLoading, setAuthModalOpen } = useAuthStore();
+  const { user, isAuthenticated, isAuthLoading } = useAuthStore();
 
-  // 1. Khắc phục lỗ hổng "Flash of Unauthorized Screen" khi F5 Rehydration
+  const needsAuth = !isAuthLoading && (!isAuthenticated || !user);
+
+  useEffect(() => {
+    if (needsAuth && fallbackToLogin) {
+      fallbackToLogin();
+    }
+  }, [needsAuth, fallbackToLogin]);
+
   if (isAuthLoading) {
     return <AppGlobalSkeleton />;
   }
 
-  // 2. Chưa đăng nhập -> Mở modal đăng nhập hoặc chuyển hướng
   if (!isAuthenticated || !user) {
     if (fallbackToLogin) {
-      fallbackToLogin();
       return <AppGlobalSkeleton />;
-    } else {
-      setAuthModalOpen(true, 'login');
-      return <Navigate to="/auth" replace />;
     }
+    return <Navigate to="/auth" replace />;
   }
 
-  // 3. Sai Role -> Hiển thị màn hình 403 Forbidden trang trọng
   const userRole = user.role || '';
-  const cleanRole = userRole.replace('ROLE_', '');
-  const hasAccess = allowedRoles.includes(userRole as any) || allowedRoles.includes(cleanRole as any);
-
-  if (!hasAccess) {
-    return <Forbidden403Page />;
+  if (!isRoleAllowed(userRole, allowedRoles)) {
+    return (
+      <Suspense fallback={<AppGlobalSkeleton />}>
+        <Forbidden403Page />
+      </Suspense>
+    );
   }
 
   return <>{children}</>;

@@ -1,0 +1,77 @@
+/* Hallmark · checked: 2026-12-05 · genre: editorial (inferred) · pinned: DESIGN.md
+ * floor: 0 FAIL · fixed: base layout, browser surface theming, accessibility & reduced motion
+ * built: the project · redesign: full · v2.0.0 */
+
+html,
+body {
+  overflow-x: clip;
+  width: 100%;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink-strong);
+  font-family: var(--font-body);
+  caret-color: var(--color-primary);
+  scrollbar-color: var(--color-border) var(--color-surface);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: var(--color-primary);
+  color: var(--color-ink-inverse);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.font-heading {
+  font-family: var(--font-display);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+input,
+textarea,
+select,
+button {
+  font-family: inherit;
+}
+
+:root :is(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  transition: none;
+}
+
+:is(button, [role="button"]):active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(0.5px);
+}
+
+:is(button, input, select, textarea):disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

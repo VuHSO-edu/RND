@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import i18n from '../../i18n';
 
 interface Props {
   children: ReactNode;
@@ -44,17 +45,26 @@ export class ErrorBoundary extends Component<Props, State> {
         return this.props.fallback;
       }
 
+      const t = i18n.t.bind(i18n);
+
       return (
-        <div className="min-h-[500px] flex items-center justify-center p-6 bg-[#f0f2f5] font-sans">
-          <div className="w-full max-w-lg bg-white rounded-lg border border-red-200 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div
+          role="alert"
+          className="min-h-[500px] flex items-center justify-center p-6 bg-heritage-gray font-sans"
+        >
+          <div className="w-full max-w-lg bg-heritage-surfaceElevated rounded-lg shadow-heritage-modal overflow-hidden">
             {/* Header 56px chuẩn BHTT */}
-            <div className="h-14 min-h-[56px] px-6 bg-heritage-indigo text-white flex items-center justify-between border-b border-white/10">
+            <div className="h-14 min-h-[56px] px-6 bg-heritage-indigo text-heritage-paper flex items-center justify-between border-b border-heritage-bronze/40">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-sm tracking-wide">BHTT</span>
-                <span className="text-white/40">|</span>
-                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-red-300">
-                  <AlertTriangle className="w-4 h-4 text-red-400" />
-                  <span>THÔNG BÁO HỆ THỐNG</span>
+                <span className="font-bold text-sm text-heritage-goldLight">
+                  {t('common.popupTitle')}
+                </span>
+                <span className="text-heritage-paper/40" aria-hidden="true">
+                  |
+                </span>
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-heritage-paper/90">
+                  <AlertTriangle className="w-4 h-4 text-heritage-goldLight" />
+                  <span>{t('error.systemNotice')}</span>
                 </div>
               </div>
             </div>
@@ -62,42 +72,42 @@ export class ErrorBoundary extends Component<Props, State> {
             {/* Nội dung thông báo lỗi */}
             <div className="p-6 space-y-4">
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-full bg-red-50 border border-red-200 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="w-6 h-6 text-red-600" />
+                <div className="w-12 h-12 rounded-full bg-heritage-danger/10 border border-heritage-danger/30 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-6 h-6 text-heritage-danger" />
                 </div>
-                <div>
-                  <h3 className="text-base font-bold text-gray-900 mb-1">
-                    Không thể hiển thị nội dung trang này
+                <div className="min-w-0">
+                  <h3 className="text-base font-bold text-heritage-inkDark mb-1">
+                    {t('error.pageTitle')}
                   </h3>
-                  <p className="text-[13px] text-gray-600 leading-relaxed">
-                    Hệ thống ghi nhận sự gián đoạn trong quá trình xử lý dữ liệu. Vui lòng tải lại trang hoặc quay về trang chủ.
+                  <p className="text-[13px] text-heritage-subtext leading-relaxed">
+                    {t('error.pageDesc')}
                   </p>
                 </div>
               </div>
 
-              {process.env.NODE_ENV !== 'production' && this.state.error && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded text-xs font-mono text-red-800 max-h-36 overflow-auto">
+              {import.meta.env.DEV && this.state.error && (
+                <div className="p-3 bg-heritage-danger/10 border border-heritage-danger/25 rounded-lg text-xs font-mono text-heritage-danger max-h-36 overflow-auto">
                   {this.state.error.toString()}
                 </div>
               )}
 
-              {/* Thanh thao tác nút bấm chuẩn Neo-Heritage */}
-              <div className="pt-4 border-t border-gray-100 flex items-center justify-end gap-3">
+              {/* Thanh thao tác chuẩn Neo-Heritage */}
+              <div className="pt-4 border-t border-heritage-border flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={this.handleGoHome}
-                  className="px-5 py-2.5 rounded-lg text-[13px] font-bold text-gray-700 bg-gray-200 hover:bg-gray-300 transition-colors flex items-center gap-2 cursor-pointer"
+                  className="px-5 py-2.5 rounded-lg text-sm font-semibold text-heritage-inkDark bg-heritage-surface hover:bg-heritage-border border border-heritage-border transition-colors flex items-center gap-2 cursor-pointer active:scale-[0.98]"
                 >
                   <Home className="w-4 h-4" />
-                  THOÁT VỀ TRANG CHỦ
+                  <span>{t('error.goHome')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={this.handleReset}
-                  className="px-6 py-2.5 rounded-lg text-[13px] font-bold text-white bg-[#1677ff] hover:bg-blue-600 shadow flex items-center gap-2 transition-colors cursor-pointer"
+                  className="px-6 py-2.5 rounded-lg text-sm font-bold text-heritage-paper bg-heritage-red hover:bg-heritage-hoverRed shadow-heritage-card flex items-center gap-2 transition-colors cursor-pointer active:scale-[0.98]"
                 >
                   <RefreshCw className="w-4 h-4" />
-                  TẢI LẠI TRANG
+                  <span>{t('error.reload')}</span>
                 </button>
               </div>
             </div>

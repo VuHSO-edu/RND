@@ -1,63 +1,75 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { UserCheck, Shield, Hammer, Building2, QrCode, Eye, EyeOff } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { UserCheck, Shield, Hammer, Building2, Eye, EyeOff } from 'lucide-react';
 
 export const DevRoleSwitcher: React.FC = () => {
+  const { t } = useTranslation('portals');
   const { user, switchDevRole, setForbidden } = useAuthStore();
   const [collapsed, setCollapsed] = useState(false);
 
+  if (!import.meta.env.DEV) {
+    return null;
+  }
+
   const roles = [
-    { key: 'CUSTOMER', label: 'Du Khách (Customer)', icon: UserCheck, color: 'hover:bg-blue-50 text-blue-700' },
-    { key: 'ARTISAN', label: 'Nghệ Nhân (Artisan)', icon: Hammer, color: 'hover:bg-red-50 text-heritage-red' },
-    { key: 'VILLAGE_ADMIN', label: 'Quản Lý Làng', icon: Building2, color: 'hover:bg-amber-50 text-amber-700' },
-    { key: 'SUPER_ADMIN', label: 'Super Admin', icon: Shield, color: 'hover:bg-purple-50 text-purple-700' }
+    { key: 'CUSTOMER', label: t('roles.CUSTOMER'), icon: UserCheck },
+    { key: 'TOUR_GUIDE', label: t('roles.TOUR_GUIDE'), icon: QrCode },
+    { key: 'ARTISAN', label: t('roles.ARTISAN'), icon: Hammer },
+    { key: 'VILLAGE_ADMIN', label: t('roles.VILLAGE_ADMIN'), icon: Building2 },
+    { key: 'SUPER_ADMIN', label: t('roles.SUPER_ADMIN'), icon: Shield },
   ];
 
   const currentRole = user?.role || 'CUSTOMER';
 
   return (
-    <aside 
-      aria-label="Công cụ chuyển đổi vai trò thử nghiệm"
-      className="fixed bottom-4 left-4 z-[9900] bg-white/95 backdrop-blur-md border-2 border-heritage-border rounded-2xl shadow-heritage-modal p-2 text-xs font-sans transition-all duration-200"
+    <aside
+      aria-label={t('devSwitcher.ariaLabel')}
+      className="fixed bottom-4 left-4 z-[9900] bg-heritage-surfaceElevated border-2 border-heritage-border rounded-2xl shadow-heritage-modal p-2.5 text-xs font-sans transition-colors duration-200"
     >
-      <div className="flex items-center justify-between gap-3 px-2 py-1 border-b border-gray-100 pb-1.5">
-        <div className="flex items-center gap-1.5 font-bold text-heritage-indigo text-[11px]">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span>DEV RBAC SWITCHER</span>
+      <div className="flex items-center justify-between gap-3 px-2 py-1 border-b border-heritage-border pb-1.5">
+        <div className="flex items-center gap-1.5 font-bold text-heritage-indigo text-xs">
+          <span className="w-2 h-2 rounded-full bg-heritage-success shrink-0" aria-hidden="true" />
+          <span>{t('devSwitcher.title')}</span>
         </div>
         <button
-          onClick={() => setCollapsed(!collapsed)}
-          className="p-1 rounded-lg text-gray-400 hover:text-black hover:bg-gray-100"
-          title={collapsed ? 'Mở rộng bảng' : 'Thu nhỏ bảng'}
+          type="button"
+          onClick={() => setCollapsed((prev) => !prev)}
+          className="p-1 rounded-lg text-heritage-subtext hover:text-heritage-indigo hover:bg-heritage-surface transition-colors cursor-pointer"
+          aria-label={collapsed ? t('devSwitcher.expand') : t('devSwitcher.collapse')}
+          title={collapsed ? t('devSwitcher.expand') : t('devSwitcher.collapse')}
         >
           {collapsed ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
         </button>
       </div>
 
       {!collapsed && (
-        <div className="pt-2 flex flex-col gap-1">
-          <div className="text-[10px] text-gray-500 px-2 pb-0.5">
-            Role hiện tại: <strong className="text-heritage-red font-bold uppercase">{currentRole}</strong>
+        <div className="pt-2 flex flex-col gap-1.5">
+          <div className="text-xs text-heritage-subtext px-2">
+            <span>{t('devSwitcher.currentRole')} </span>
+            <strong className="text-heritage-red font-bold">{currentRole}</strong>
           </div>
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {roles.map((r) => {
               const Icon = r.icon;
-              const isActive = currentRole === r.key;
+              const isActive = currentRole === r.key || currentRole === `ROLE_${r.key}`;
               return (
                 <button
                   key={r.key}
+                  type="button"
                   onClick={() => {
                     setForbidden(false);
                     switchDevRole(r.key);
                   }}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all ${
+                  aria-pressed={isActive}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                     isActive
-                      ? 'bg-heritage-indigo text-white shadow-sm'
-                      : `bg-stone-100 text-stone-700 hover:bg-stone-200 ${r.color}`
+                      ? 'bg-heritage-indigo text-heritage-paper'
+                      : 'bg-heritage-surface text-heritage-indigo hover:bg-heritage-border/40'
                   }`}
                 >
-                  <Icon className="w-3 h-3" />
-                  <span>{r.label.split(' ')[0]}</span>
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{r.label}</span>
                 </button>
               );
             })}

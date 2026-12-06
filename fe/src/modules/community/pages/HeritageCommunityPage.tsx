@@ -1,42 +1,68 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Compass, Heart, BookOpen, Clock, Users, MapPin, 
-  CheckCircle2, QrCode, ArrowRight, RefreshCw
+import React, { useState, useEffect, useCallback } from 'react';
+import { useParams, useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import {
+  Compass,
+  Heart,
+  BookOpen,
+  Clock,
+  Users,
+  MapPin,
+  CheckCircle2,
+  QrCode,
+  ArrowRight,
+  RefreshCw,
+  AlertCircle,
 } from 'lucide-react';
-import { Modal } from 'antd';
-import { 
-  heritageTourApi, 
-  heritageCrowdfundingApi, 
+import {
+  heritageTourApi,
+  heritageCrowdfundingApi,
   heritageArticleApi,
-  TourDetail, 
-  CrowdfundingSummary, 
-  ArticleSummary, 
+  TourDetail,
+  CrowdfundingSummary,
+  ArticleSummary,
   ArticleDetail,
   BookTourPayload,
   BookingResponse,
   DonatePayload,
-  DonateResponse
+  DonateResponse,
 } from '../../../services/heritageCommunityApi';
 import { HeritageModal } from '../../../components/ui/HeritageModal';
 import { HeritagePageHeader } from '../../../components/ui/HeritagePageHeader';
 import { HeritageStepGuide } from '../../../components/ui/HeritageStepGuide';
 import { SmartImage } from '../../../components/common/SmartImage';
-import {
-  VIETNAM_VILLAGE_IMAGES,
-} from '../../../constants/vietnamHeritageMedia';
+import { VIETNAM_VILLAGE_IMAGES } from '../../../constants/vietnamHeritageMedia';
 import { useAuthStore } from '../../../stores/useAuthStore';
 
 type CommunityTab = 'TOURS' | 'CROWDFUNDING' | 'STORIES';
 
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === 'object' && err !== null && 'message' in err) {
+    const msg = (err as { message?: unknown }).message;
+    if (typeof msg === 'string' && msg) return msg;
+  }
+  return fallback;
+}
+
 export const HeritageCommunityPage: React.FC = () => {
+  const { t } = useTranslation('portals');
+  const { slug } = useParams<{ slug?: string }>();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuthStore();
-  const [activeTab, setActiveTab] = useState<CommunityTab>('TOURS');
+
+  const [activeTab, setActiveTab] = useState<CommunityTab>(() =>
+    location.pathname.startsWith('/stories') ? 'STORIES' : 'TOURS'
+  );
 
   // Tours state
   const [tours, setTours] = useState<TourDetail[]>([]);
   const [isToursLoading, setIsToursLoading] = useState(false);
+  const [toursError, setToursError] = useState<string | null>(null);
   const [selectedTour, setSelectedTour] = useState<TourDetail | null>(null);
   const [isBookModalOpen, setIsBookModalOpen] = useState(false);
+  const [bookModalError, setBookModalError] = useState<string | null>(null);
   const [bookPayload, setBookPayload] = useState<BookTourPayload>({
     tourId: '',
     customerName: user?.fullName || '',
@@ -44,7 +70,7 @@ export const HeritageCommunityPage: React.FC = () => {
     customerEmail: user?.email || '',
     bookingDate: new Date(Date.now() + 86400000).toISOString().split('T')[0],
     sessionTime: 'MORNING',
-    numberOfParticipants: 1
+    numberOfParticipants: 1,
   });
   const [bookingResult, setBookingResult] = useState<BookingResponse | null>(null);
   const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
@@ -52,14 +78,16 @@ export const HeritageCommunityPage: React.FC = () => {
   // Crowdfunding state
   const [campaigns, setCampaigns] = useState<CrowdfundingSummary[]>([]);
   const [isCampaignsLoading, setIsCampaignsLoading] = useState(false);
+  const [campaignsError, setCampaignsError] = useState<string | null>(null);
   const [selectedCampaign, setSelectedCampaign] = useState<CrowdfundingSummary | null>(null);
   const [isDonateModalOpen, setIsDonateModalOpen] = useState(false);
+  const [donateModalError, setDonateModalError] = useState<string | null>(null);
   const [donatePayload, setDonatePayload] = useState<DonatePayload>({
-    donorName: user?.fullName || 'Nhà hảo tâm',
+    donorName: user?.fullName || t('community.donateModal.defaultDonor'),
     donorEmail: user?.email || '',
     amount: 200000,
     isAnonymous: false,
-    message: 'Chúc dự án bảo tồn di sản làng nghề thành công tốt đẹp!'
+    message: t('community.donateModal.defaultMessage'),
   });
   const [donateResult, setDonateResult] = useState<DonateResponse | null>(null);
   const [isSubmittingDonate, setIsSubmittingDonate] = useState(false);
@@ -67,73 +95,104 @@ export const HeritageCommunityPage: React.FC = () => {
   // Articles state
   const [articles, setArticles] = useState<ArticleSummary[]>([]);
   const [isArticlesLoading, setIsArticlesLoading] = useState(false);
+  const [articlesError, setArticlesError] = useState<string | null>(null);
+  const [articleDetailError, setArticleDetailError] = useState<string | null>(null);
   const [selectedArticle, setSelectedArticle] = useState<ArticleDetail | null>(null);
   const [isArticleModalOpen, setIsArticleModalOpen] = useState(false);
 
-  // Fetch Tours
-  const fetchTours = async () => {
+  const fetchTours = useCallback(async () => {
     setIsToursLoading(true);
+    setToursError(null);
     try {
       const data = await heritageTourApi.getTours();
       setTours(data);
-    } catch (err) {
-      console.error('Lỗi tải danh sách tour:', err);
+    } catch (err: unknown) {
+      setToursError(extractErrorMessage(err, t('common.offlineAlertTitle')));
     } finally {
       setIsToursLoading(false);
     }
-  };
+  }, [t]);
 
-  // Fetch Crowdfunding
-  const fetchCampaigns = async () => {
+  const fetchCampaigns = useCallback(async () => {
     setIsCampaignsLoading(true);
+    setCampaignsError(null);
     try {
       const data = await heritageCrowdfundingApi.getCampaigns();
       setCampaigns(data);
-    } catch (err) {
-      console.error('Lỗi tải danh sách gây quỹ:', err);
+    } catch (err: unknown) {
+      setCampaignsError(extractErrorMessage(err, t('common.offlineAlertTitle')));
     } finally {
       setIsCampaignsLoading(false);
     }
-  };
+  }, [t]);
 
-  // Fetch Articles
-  const fetchArticles = async () => {
+  const fetchArticles = useCallback(async () => {
     setIsArticlesLoading(true);
+    setArticlesError(null);
     try {
       const data = await heritageArticleApi.getArticles();
       setArticles(data.content || []);
-    } catch (err) {
-      console.error('Lỗi tải tạp chí:', err);
+    } catch (err: unknown) {
+      setArticlesError(extractErrorMessage(err, t('common.offlineAlertTitle')));
     } finally {
       setIsArticlesLoading(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
-    fetchTours();
-    fetchCampaigns();
-    fetchArticles();
-  }, []);
+    void fetchTours();
+    void fetchCampaigns();
+    void fetchArticles();
+  }, [fetchTours, fetchCampaigns, fetchArticles]);
 
-  // Handle Book Tour
+  const handleViewArticle = useCallback(
+    async (articleSlug: string) => {
+      setArticleDetailError(null);
+      try {
+        const detail = await heritageArticleApi.getArticleBySlug(articleSlug);
+        setSelectedArticle(detail);
+        setIsArticleModalOpen(true);
+      } catch (err: unknown) {
+        setArticleDetailError(extractErrorMessage(err, t('community.articleLoadError')));
+      }
+    },
+    [t]
+  );
+
+  useEffect(() => {
+    if (location.pathname.startsWith('/stories')) {
+      setActiveTab('STORIES');
+    }
+    if (slug) {
+      setActiveTab('STORIES');
+      void handleViewArticle(slug);
+    }
+  }, [slug, location.pathname, handleViewArticle]);
+
+  const handleCloseArticleModal = () => {
+    setIsArticleModalOpen(false);
+    if (slug) {
+      navigate('/stories', { replace: true });
+    }
+  };
+
   const handleOpenBookTour = (tour: TourDetail) => {
     setSelectedTour(tour);
-    setBookPayload({
-      ...bookPayload,
+    setBookModalError(null);
+    setBookPayload((prev) => ({
+      ...prev,
       tourId: tour.id,
-      customerName: user?.fullName || bookPayload.customerName,
-      customerPhone: user?.phone || bookPayload.customerPhone
-    });
+      customerName: user?.fullName || prev.customerName,
+      customerPhone: user?.phone || prev.customerPhone,
+    }));
     setBookingResult(null);
     setIsBookModalOpen(true);
   };
 
   const handleSubmitBooking = async () => {
+    setBookModalError(null);
     if (!bookPayload.customerName.trim() || !bookPayload.customerPhone.trim()) {
-      Modal.warning({
-        title: 'BHTT',
-        content: 'Vui lòng nhập đầy đủ họ tên và số điện thoại du khách.',
-      });
+      setBookModalError(t('community.bookModal.missingInfo'));
       return;
     }
 
@@ -146,34 +205,29 @@ export const HeritageCommunityPage: React.FC = () => {
         customerEmail: bookPayload.customerEmail?.trim(),
       });
       setBookingResult(res);
-    } catch (err: any) {
-      Modal.error({
-        title: 'BHTT',
-        content: err.message || 'Lỗi đặt tour trải nghiệm.',
-      });
+    } catch (err: unknown) {
+      setBookModalError(extractErrorMessage(err, t('community.bookModal.bookError')));
     } finally {
       setIsSubmittingBooking(false);
     }
   };
 
-  // Handle Donate
   const handleOpenDonate = (campaign: CrowdfundingSummary) => {
     setSelectedCampaign(campaign);
-    setDonatePayload({
-      ...donatePayload,
-      donorName: user?.fullName || 'Nhà hảo tâm'
-    });
+    setDonateModalError(null);
+    setDonatePayload((prev) => ({
+      ...prev,
+      donorName: user?.fullName || t('community.donateModal.defaultDonor'),
+    }));
     setDonateResult(null);
     setIsDonateModalOpen(true);
   };
 
   const handleSubmitDonate = async () => {
     if (!selectedCampaign) return;
+    setDonateModalError(null);
     if (donatePayload.amount < 10000) {
-      Modal.warning({
-        title: 'BHTT',
-        content: 'Số tiền ủng hộ tối thiểu là 10.000 VNĐ.',
-      });
+      setDonateModalError(t('community.donateModal.minAmountWarning'));
       return;
     }
 
@@ -185,323 +239,460 @@ export const HeritageCommunityPage: React.FC = () => {
         message: donatePayload.message?.trim(),
       });
       setDonateResult(res);
-      fetchCampaigns();
-    } catch (err: any) {
-      Modal.error({
-        title: 'BHTT',
-        content: err.message || 'Lỗi quyên góp gây quỹ.',
-      });
+      void fetchCampaigns();
+    } catch (err: unknown) {
+      setDonateModalError(extractErrorMessage(err, t('community.donateModal.donateError')));
     } finally {
       setIsSubmittingDonate(false);
     }
   };
 
-  // Handle View Article
-  const handleViewArticle = async (slug: string) => {
-    try {
-      const detail = await heritageArticleApi.getArticleBySlug(slug);
-      setSelectedArticle(detail);
-      setIsArticleModalOpen(true);
-    } catch (err: any) {
-      Modal.error({
-        title: 'BHTT',
-        content: err.message || 'Lỗi tải bài viết.',
-      });
-    }
-  };
+  const inputClass =
+    'w-full px-3 py-2 text-sm text-heritage-indigo bg-heritage-surfaceElevated border border-heritage-border rounded-lg focus:outline-none focus:border-heritage-indigo';
+
+  const renderLoadingSkeletons = () => (
+    <div
+      role="status"
+      aria-live="polite"
+      className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+    >
+      <span className="sr-only">{t('community.loadingList')}</span>
+      {[1, 2, 3].map((idx) => (
+        <div
+          key={idx}
+          className="bg-heritage-surfaceElevated rounded-xl border border-heritage-border overflow-hidden h-80 flex flex-col justify-between"
+        >
+          <div className="h-44 bg-heritage-surface" />
+          <div className="p-5 space-y-3">
+            <div className="h-4 w-1/3 bg-heritage-surface rounded" />
+            <div className="h-5 w-4/5 bg-heritage-surface rounded" />
+            <div className="h-10 w-full bg-heritage-paperWarm rounded-lg" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 font-sans">
       <HeritagePageHeader
-        breadcrumbs={[
-          { label: 'Trang chủ', path: '/' },
-          { label: 'Cộng Đồng & Trải Nghiệm Làng Nghề' },
-        ]}
-        title="Không Gian Văn Hóa & Cộng Đồng Di Sản Việt"
-        subtitle="Đặt vé trải nghiệm làm gốm, dệt lụa trực tiếp tại làng nghề; đóng góp gây quỹ bảo tồn lò nung cổ truyền và thưởng thức ký sự nghệ nhân."
+        breadcrumbs={[{ label: t('community.breadcrumb') }]}
+        title={t('community.title')}
+        subtitle={t('community.subtitle')}
       />
 
       <HeritageStepGuide
         storageKey="community_guide"
-        title="Hướng dẫn tham gia trải nghiệm & bảo tồn di sản"
+        title={t('community.guideTitle')}
         steps={[
           {
             stepNumber: 1,
-            title: 'Đặt vé Tour & Workshop',
-            description: 'Chọn ngày giờ tham quan xưởng nghề truyền thống và nhận vé điện tử QR giữ chỗ 15 phút.',
+            title: t('community.steps.step1Title'),
+            description: t('community.steps.step1Desc'),
           },
           {
             stepNumber: 2,
-            title: 'Gây quỹ bảo tồn làng nghề',
-            description: 'Chung tay phục dựng lò bầu cổ và hỗ trợ truyền nghề cho thế hệ nghệ nhân kế cận.',
+            title: t('community.steps.step2Title'),
+            description: t('community.steps.step2Desc'),
           },
           {
             stepNumber: 3,
-            title: 'Đọc Tạp chí Di sản',
-            description: 'Tìm hiểu lịch sử ngàn năm và câu chuyện giữ lửa nghề của các Nghệ nhân Ưu tú Việt Nam.',
+            title: t('community.steps.step3Title'),
+            description: t('community.steps.step3Desc'),
           },
         ]}
       />
 
-      {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-3 p-1.5 bg-[#F4EFE6] rounded-xl border border-[#E5DCCB]">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-1.5 bg-heritage-surface rounded-xl border border-heritage-border">
         <button
+          type="button"
           onClick={() => setActiveTab('TOURS')}
-          className={`flex-1 min-h-[48px] px-6 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 ${
+          className={`flex-1 min-h-[48px] px-4 rounded-lg font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             activeTab === 'TOURS'
-              ? 'bg-[#8B1E1E] text-white shadow-sm'
-              : 'text-[#1F2937] hover:bg-white/70'
+              ? 'bg-heritage-red text-heritage-paper'
+              : 'text-heritage-ink hover:bg-heritage-surfaceElevated'
           }`}
         >
-          <Compass className="w-4 h-4" />
-          <span>Tour & Workshop ({tours.length})</span>
+          <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{t('community.tabs.tours', { count: tours.length })}</span>
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('CROWDFUNDING')}
-          className={`flex-1 min-h-[48px] px-6 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 ${
+          className={`flex-1 min-h-[48px] px-4 rounded-lg font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             activeTab === 'CROWDFUNDING'
-              ? 'bg-[#8B1E1E] text-white shadow-sm'
-              : 'text-[#1F2937] hover:bg-white/70'
+              ? 'bg-heritage-red text-heritage-paper'
+              : 'text-heritage-ink hover:bg-heritage-surfaceElevated'
           }`}
         >
-          <Heart className="w-4 h-4" />
-          <span>Gây Quỹ Bảo Tồn ({campaigns.length})</span>
+          <Heart className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{t('community.tabs.crowdfunding', { count: campaigns.length })}</span>
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('STORIES')}
-          className={`flex-1 min-h-[48px] px-6 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 ${
+          className={`flex-1 min-h-[48px] px-4 rounded-lg font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
             activeTab === 'STORIES'
-              ? 'bg-[#8B1E1E] text-white shadow-sm'
-              : 'text-[#1F2937] hover:bg-white/70'
+              ? 'bg-heritage-red text-heritage-paper'
+              : 'text-heritage-ink hover:bg-heritage-surfaceElevated'
           }`}
         >
-          <BookOpen className="w-4 h-4" />
-          <span>Tạp Chí Di Sản ({articles.length})</span>
+          <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>{t('community.tabs.stories', { count: articles.length })}</span>
         </button>
       </div>
 
       {/* TAB 1: TOURS & WORKSHOP */}
       {activeTab === 'TOURS' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="font-serif font-bold text-sm uppercase text-[#1F2937] tracking-wider">
-              Khám Phá Các Tour Trải Nghiệm Thủ Công Truyền Thống
-            </span>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-heading font-bold text-base text-heritage-indigo">
+              {t('community.toursHeading')}
+            </h2>
             <button
+              type="button"
               onClick={fetchTours}
-              className="p-1.5 text-stone-500 hover:text-stone-800 rounded-lg hover:bg-stone-100"
-              title="Làm mới danh sách"
+              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-heritage-subtext hover:text-heritage-indigo rounded-lg hover:bg-heritage-surface transition-colors cursor-pointer"
+              title={t('common.refresh')}
+              aria-label={t('common.refresh')}
             >
               <RefreshCw className={`w-4 h-4 ${isToursLoading ? 'animate-spin' : ''}`} />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {tours.map((tour) => (
-              <div
-                key={tour.id}
-                className="bg-white rounded-xl border border-[#E5DCCB] overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+          {toursError && (
+            <div
+              role="alert"
+              className="p-4 rounded-xl bg-heritage-danger/10 border border-heritage-danger/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-heritage-danger"
+            >
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <span>
+                  {toursError}. {t('common.offlineAlertDesc')}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={fetchTours}
+                className="px-4 py-1.5 rounded-lg bg-heritage-surfaceElevated border border-heritage-border text-heritage-indigo text-xs font-semibold hover:bg-heritage-surface transition-colors cursor-pointer shrink-0"
               >
-                <div className="relative h-48 bg-stone-100 overflow-hidden">
-                  <SmartImage
-                    src={tour.images?.[0] || VIETNAM_VILLAGE_IMAGES.BAT_TRANG}
-                    alt={tour.title}
-                    fallbackCategory="GOM_SU"
-                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                  />
-                  <div className="absolute top-3 left-3 bg-[#1A365D]/90 px-2.5 py-1 rounded text-xs font-semibold text-white flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-amber-300" />
-                    <span>{tour.durationHours} Giờ</span>
-                  </div>
-                </div>
+                {t('common.retry')}
+              </button>
+            </div>
+          )}
 
-                <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold text-stone-500 flex items-center gap-1">
-                      <MapPin className="w-3 h-3 text-[#8B1E1E]" /> {tour.villageName || 'Làng Nghề Truyền Thống Việt Nam'}
-                    </p>
-                    <h3 className="font-bold text-base text-[#1A365D] leading-snug">
-                      {tour.title}
-                    </h3>
-                    <p className="text-xs text-stone-600 line-clamp-2">
-                      {tour.description || 'Trải nghiệm vuốt gốm, nung men cùng nghệ nhân ưu tú tại xưởng nghề truyền thống.'}
-                    </p>
+          {isToursLoading ? (
+            renderLoadingSkeletons()
+          ) : !toursError && tours.length === 0 ? (
+            <div className="bg-heritage-surfaceElevated rounded-xl border border-dashed border-heritage-border p-12 text-center text-sm text-heritage-subtext">
+              {t('community.emptyTours')}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {tours.map((tour) => (
+                <div
+                  key={tour.id}
+                  className="bg-heritage-surfaceElevated rounded-xl border border-heritage-border overflow-hidden shadow-heritage-card flex flex-col justify-between"
+                >
+                  <div className="relative h-48 bg-heritage-surface overflow-hidden">
+                    <SmartImage
+                      src={tour.images?.[0] || VIETNAM_VILLAGE_IMAGES.BAT_TRANG}
+                      alt={tour.title}
+                      fallbackCategory="GOM_SU"
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute top-3 left-3 bg-heritage-indigo/90 px-2.5 py-1 rounded text-xs font-semibold text-heritage-paper flex items-center gap-1 tabular-nums">
+                      <Clock className="w-3 h-3 text-heritage-goldLight" aria-hidden="true" />
+                      <span>{t('community.hoursUnit', { hours: tour.durationHours })}</span>
+                    </div>
                   </div>
 
-                  <div className="space-y-2 pt-2 border-t border-stone-100">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-stone-500 flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5" /> Giới hạn {tour.maxSlotsPerSession} khách/buổi
-                      </span>
-                      <span className="font-bold text-base text-[#8B1E1E]">
-                        {Number(tour.pricePerPerson).toLocaleString('vi-VN')} đ
-                      </span>
+                  <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-semibold text-heritage-subtext flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-heritage-red shrink-0" aria-hidden="true" />
+                        <span>{tour.villageName || t('community.defaultVillage')}</span>
+                      </p>
+                      <h3 className="font-bold text-base text-heritage-indigo leading-snug">
+                        {tour.title}
+                      </h3>
+                      <p className="text-xs text-heritage-subtext line-clamp-2">
+                        {tour.description || t('community.defaultTourDesc')}
+                      </p>
                     </div>
 
-                    <button
-                      onClick={() => handleOpenBookTour(tour)}
-                      className="w-full min-h-[44px] rounded-lg bg-[#8B1E1E] hover:bg-[#731818] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
-                    >
-                      <QrCode className="w-4 h-4 text-amber-300" />
-                      <span>Đặt Chỗ & Nhận Vé QR</span>
-                    </button>
+                    <div className="space-y-2.5 pt-2 border-t border-heritage-border">
+                      <div className="flex items-center justify-between text-xs gap-2">
+                        <span className="text-heritage-subtext flex items-center gap-1 tabular-nums">
+                          <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{t('community.slotsLimit', { count: tour.maxSlotsPerSession })}</span>
+                        </span>
+                        <span className="font-bold text-base text-heritage-red tabular-nums">
+                          {Number(tour.pricePerPerson).toLocaleString('vi-VN')} đ
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleOpenBookTour(tour)}
+                        className="w-full min-h-[44px] rounded-lg bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <QrCode className="w-4 h-4 text-heritage-goldLight" aria-hidden="true" />
+                        <span>{t('community.bookButton')}</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
-      {/* TAB 2: GÂY QUỸ BẢO TỒN (CROWDFUNDING) */}
+      {/* TAB 2: GÂY QUỸ BẢO TỒN */}
       {activeTab === 'CROWDFUNDING' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="font-serif font-bold text-sm uppercase text-[#1F2937] tracking-wider">
-              Chung Tay Gây Quỹ Bảo Tồn Di Sản & Hỗ Trợ Nghệ Nhân Việt Nam
-            </span>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-heading font-bold text-base text-heritage-indigo">
+              {t('community.crowdfundingHeading')}
+            </h2>
             <button
+              type="button"
               onClick={fetchCampaigns}
-              className="p-1.5 text-stone-500 hover:text-stone-800 rounded-lg hover:bg-stone-100"
-              title="Làm mới danh sách"
+              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-heritage-subtext hover:text-heritage-indigo rounded-lg hover:bg-heritage-surface transition-colors cursor-pointer"
+              title={t('common.refresh')}
+              aria-label={t('common.refresh')}
             >
               <RefreshCw className={`w-4 h-4 ${isCampaignsLoading ? 'animate-spin' : ''}`} />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {campaigns.map((camp) => {
-              // Phòng chống chia cho 0 triệt để theo RULE
-              const target = camp.targetAmount && camp.targetAmount > 0 ? camp.targetAmount : 1;
-              const current = camp.currentAmount || 0;
-              const percent = Math.min(100, Math.round((current / target) * 100));
+          {campaignsError && (
+            <div
+              role="alert"
+              className="p-4 rounded-xl bg-heritage-danger/10 border border-heritage-danger/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-heritage-danger"
+            >
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <span>
+                  {campaignsError}. {t('common.offlineAlertDesc')}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={fetchCampaigns}
+                className="px-4 py-1.5 rounded-lg bg-heritage-surfaceElevated border border-heritage-border text-heritage-indigo text-xs font-semibold hover:bg-heritage-surface transition-colors cursor-pointer shrink-0"
+              >
+                {t('common.retry')}
+              </button>
+            </div>
+          )}
 
-              return (
-                <div
-                  key={camp.id}
-                  className="bg-white rounded-xl border border-[#E5DCCB] overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
-                >
-                  <div className="relative h-48 bg-stone-100 overflow-hidden">
-                    <SmartImage
-                      src={camp.coverImageUrl || VIETNAM_VILLAGE_IMAGES.BAT_TRANG}
-                      alt={camp.title}
-                      fallbackCategory="VILLAGE"
-                      className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                    />
-                    <div className="absolute top-3 right-3 bg-[#8B1E1E] text-white px-2.5 py-0.5 rounded text-xs font-bold">
-                      Còn {camp.daysRemaining} ngày
+          {isCampaignsLoading ? (
+            renderLoadingSkeletons()
+          ) : !campaignsError && campaigns.length === 0 ? (
+            <div className="bg-heritage-surfaceElevated rounded-xl border border-dashed border-heritage-border p-12 text-center text-sm text-heritage-subtext">
+              {t('community.emptyCampaigns')}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {campaigns.map((camp) => {
+                const target = camp.targetAmount && camp.targetAmount > 0 ? camp.targetAmount : 1;
+                const current = camp.currentAmount || 0;
+                const percent = Math.min(100, Math.round((current / target) * 100));
+
+                return (
+                  <div
+                    key={camp.id}
+                    className="bg-heritage-surfaceElevated rounded-xl border border-heritage-border overflow-hidden shadow-heritage-card flex flex-col justify-between"
+                  >
+                    <div className="relative h-48 bg-heritage-surface overflow-hidden">
+                      <SmartImage
+                        src={camp.coverImageUrl || VIETNAM_VILLAGE_IMAGES.BAT_TRANG}
+                        alt={camp.title}
+                        fallbackCategory="VILLAGE"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute top-3 right-3 bg-heritage-red text-heritage-paper px-2.5 py-0.5 rounded text-xs font-bold tabular-nums">
+                        {t('community.daysRemaining', { days: camp.daysRemaining })}
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
-                    <div className="space-y-1">
-                      <p className="text-xs font-semibold text-stone-500">
-                        {camp.villageName || 'Làng Nghề Truyền Thống Việt Nam'}
-                      </p>
-                      <h3 className="font-bold text-base text-[#1A365D] leading-snug">
-                        {camp.title}
-                      </h3>
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="w-full bg-stone-100 rounded-full h-2.5 overflow-hidden">
-                        <div 
-                          className="bg-[#2C7A7B] h-2.5 rounded-full transition-all duration-500" 
-                          style={{ width: `${percent}%` }}
-                        />
+                    <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
+                      <div className="space-y-1">
+                        <p className="text-xs font-semibold text-heritage-subtext">
+                          {camp.villageName || t('community.defaultVillage')}
+                        </p>
+                        <h3 className="font-bold text-base text-heritage-indigo leading-snug">
+                          {camp.title}
+                        </h3>
                       </div>
 
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-[#2C7A7B]">{percent}% Đạt mục tiêu</span>
-                        <span className="text-stone-500">{camp.donorsCount} lượt ủng hộ</span>
-                      </div>
+                      <div className="space-y-2.5">
+                        <div className="w-full bg-heritage-surface rounded-full h-2.5 overflow-hidden">
+                          <div
+                            className="bg-heritage-celadon h-2.5 rounded-full origin-left transition-transform duration-300"
+                            style={{ transform: `scaleX(${percent / 100})` }}
+                          />
+                        </div>
 
-                      <div className="flex items-center justify-between text-xs pt-1 border-t border-stone-100">
-                        <div>
-                          <span className="text-stone-500 block text-[11px]">Đã gây quỹ</span>
-                          <span className="font-bold text-sm text-[#8B1E1E]">
-                            {Number(camp.currentAmount).toLocaleString('vi-VN')} đ
+                        <div className="flex items-center justify-between text-xs tabular-nums">
+                          <span className="font-bold text-heritage-celadon">
+                            {t('community.goalPercent', { percent })}
+                          </span>
+                          <span className="text-heritage-subtext">
+                            {t('community.donorsCount', { count: camp.donorsCount })}
                           </span>
                         </div>
-                        <div className="text-right">
-                          <span className="text-stone-500 block text-[11px]">Mục tiêu</span>
-                          <span className="font-semibold text-xs text-stone-700">
-                            {Number(camp.targetAmount).toLocaleString('vi-VN')} đ
-                          </span>
-                        </div>
-                      </div>
 
-                      <button
-                        onClick={() => handleOpenDonate(camp)}
-                        className="w-full min-h-[44px] rounded-lg bg-[#2C7A7B] hover:bg-[#236364] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
-                      >
-                        <Heart className="w-4 h-4 text-amber-200" />
-                        <span>Ủng Hộ Chiến Dịch Này</span>
-                      </button>
+                        <div className="flex items-center justify-between text-xs pt-2 border-t border-heritage-border tabular-nums">
+                          <div>
+                            <span className="text-heritage-subtext block">
+                              {t('community.raisedLabel')}
+                            </span>
+                            <span className="font-bold text-sm text-heritage-red">
+                              {Number(camp.currentAmount).toLocaleString('vi-VN')} đ
+                            </span>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-heritage-subtext block">
+                              {t('community.goalLabel')}
+                            </span>
+                            <span className="font-semibold text-xs text-heritage-ink">
+                              {Number(camp.targetAmount).toLocaleString('vi-VN')} đ
+                            </span>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDonate(camp)}
+                          className="w-full min-h-[44px] rounded-lg bg-heritage-celadon hover:bg-heritage-celadonHover text-heritage-paper font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                        >
+                          <Heart className="w-4 h-4 text-heritage-goldLight" aria-hidden="true" />
+                          <span>{t('community.donateButton')}</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
-      {/* TAB 3: TẠP CHÍ VĂN HÓA (STORIES) */}
+      {/* TAB 3: TẠP CHÍ VĂN HÓA */}
       {activeTab === 'STORIES' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="font-serif font-bold text-sm uppercase text-[#1F2937] tracking-wider">
-              Tạp Chí & Ký Sự Nghệ Nhân Di Sản Việt Nam
-            </span>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-heading font-bold text-base text-heritage-indigo">
+              {t('community.storiesHeading')}
+            </h2>
             <button
+              type="button"
               onClick={fetchArticles}
-              className="p-1.5 text-stone-500 hover:text-stone-800 rounded-lg hover:bg-stone-100"
-              title="Làm mới danh sách"
+              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-heritage-subtext hover:text-heritage-indigo rounded-lg hover:bg-heritage-surface transition-colors cursor-pointer"
+              title={t('common.refresh')}
+              aria-label={t('common.refresh')}
             >
               <RefreshCw className={`w-4 h-4 ${isArticlesLoading ? 'animate-spin' : ''}`} />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {articles.map((art) => (
-              <div
-                key={art.id}
-                onClick={() => handleViewArticle(art.slug)}
-                className="bg-white rounded-xl border border-[#E5DCCB] overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
-              >
-                <div className="h-44 bg-stone-100 overflow-hidden">
-                  <SmartImage
-                    src={art.coverImageUrl || VIETNAM_VILLAGE_IMAGES.BAT_TRANG}
-                    alt={art.title}
-                    fallbackCategory="VILLAGE"
-                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                  />
-                </div>
-                <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
-                  <div className="space-y-1">
-                    <span className="text-[11px] font-semibold text-[#B7791F] uppercase">
-                      {art.craftVillageName || 'Ký Sự Di Sản Việt'}
-                    </span>
-                    <h3 className="font-bold text-base text-[#1A365D] line-clamp-2 leading-snug">
-                      {art.title}
-                    </h3>
-                    <p className="text-xs text-stone-600 line-clamp-2">
-                      {art.excerpt}
-                    </p>
-                  </div>
-                  <div className="pt-2 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-500">
-                    <span>{art.artisanName && `Nghệ nhân: ${art.artisanName}`}</span>
-                    <span className="flex items-center gap-1 text-[#8B1E1E] font-bold">
-                      Đọc tiếp <ArrowRight className="w-3 h-3" />
-                    </span>
-                  </div>
-                </div>
+          {articleDetailError && (
+            <div
+              role="alert"
+              className="p-4 rounded-xl bg-heritage-danger/10 border border-heritage-danger/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-heritage-danger"
+            >
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <span>
+                  {articleDetailError}. {t('common.offlineAlertDesc')}
+                </span>
               </div>
-            ))}
-          </div>
+              {slug && (
+                <button
+                  type="button"
+                  onClick={() => void handleViewArticle(slug)}
+                  className="px-4 py-1.5 rounded-lg bg-heritage-surfaceElevated border border-heritage-border text-heritage-indigo text-xs font-semibold hover:bg-heritage-surface transition-colors cursor-pointer shrink-0"
+                >
+                  {t('common.retry')}
+                </button>
+              )}
+            </div>
+          )}
+
+          {articlesError && (
+            <div
+              role="alert"
+              className="p-4 rounded-xl bg-heritage-danger/10 border border-heritage-danger/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-heritage-danger"
+            >
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <span>
+                  {articlesError}. {t('common.offlineAlertDesc')}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={fetchArticles}
+                className="px-4 py-1.5 rounded-lg bg-heritage-surfaceElevated border border-heritage-border text-heritage-indigo text-xs font-semibold hover:bg-heritage-surface transition-colors cursor-pointer shrink-0"
+              >
+                {t('common.retry')}
+              </button>
+            </div>
+          )}
+
+          {isArticlesLoading ? (
+            renderLoadingSkeletons()
+          ) : !articlesError && articles.length === 0 ? (
+            <div className="bg-heritage-surfaceElevated rounded-xl border border-dashed border-heritage-border p-12 text-center text-sm text-heritage-subtext">
+              {t('community.emptyStories')}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {articles.map((art) => (
+                <button
+                  key={art.id}
+                  type="button"
+                  onClick={() => handleViewArticle(art.slug)}
+                  className="text-left w-full bg-heritage-surfaceElevated rounded-xl border border-heritage-border overflow-hidden shadow-heritage-card hover:border-heritage-bronze transition-colors cursor-pointer flex flex-col justify-between"
+                >
+                  <div className="h-44 w-full bg-heritage-surface overflow-hidden">
+                    <SmartImage
+                      src={art.coverImageUrl || VIETNAM_VILLAGE_IMAGES.BAT_TRANG}
+                      alt={art.title}
+                      fallbackCategory="VILLAGE"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="p-5 space-y-2 flex-1 flex flex-col justify-between w-full">
+                    <div className="space-y-1">
+                      <span className="text-xs font-semibold text-heritage-bronze block">
+                        {art.craftVillageName || t('community.defaultStoryTag')}
+                      </span>
+                      <h3 className="font-bold text-base text-heritage-indigo line-clamp-2 leading-snug">
+                        {art.title}
+                      </h3>
+                      <p className="text-xs text-heritage-subtext line-clamp-2">{art.excerpt}</p>
+                    </div>
+                    <div className="pt-2 border-t border-heritage-border flex items-center justify-between text-xs text-heritage-subtext w-full">
+                      <span>
+                        {art.artisanName ? `${t('community.artisanPrefix')} ${art.artisanName}` : ''}
+                      </span>
+                      <span className="flex items-center gap-1 text-heritage-red font-bold shrink-0">
+                        <span>{t('community.readMore')}</span>
+                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -509,133 +700,194 @@ export const HeritageCommunityPage: React.FC = () => {
       <HeritageModal
         isOpen={isBookModalOpen}
         onClose={() => setIsBookModalOpen(false)}
-        title="BHTT"
-        subtitle={selectedTour ? `Đặt Chỗ Tour: ${selectedTour.title}` : 'Đặt Chỗ Tour'}
+        title={
+          selectedTour
+            ? t('community.bookModal.titleWithTour', { title: selectedTour.title })
+            : t('community.bookModal.titleDefault')
+        }
+        isDirty={!bookingResult && Boolean(bookPayload.customerName.trim() || bookPayload.customerPhone.trim())}
         maxWidth="md"
         showFooter={!bookingResult}
         onSave={handleSubmitBooking}
-        saveLabel="LƯU DỮ LIỆU"
-        cancelLabel="THOÁT"
+        saveLabel={t('common.save')}
+        cancelLabel={t('common.exit')}
         saveLoading={isSubmittingBooking}
       >
         {bookingResult ? (
           <div className="p-4 text-center space-y-4">
-            <CheckCircle2 className="w-16 h-16 text-emerald-600 mx-auto" />
-            <h3 className="text-base font-bold text-stone-800">
-              {bookingResult.message || 'Giữ Chỗ Thành Công Trong 15 Phút!'}
+            <CheckCircle2 className="w-16 h-16 text-heritage-success mx-auto" aria-hidden="true" />
+            <h3 className="text-base font-bold text-heritage-indigo">
+              {bookingResult.message || t('community.bookModal.successFallback')}
             </h3>
-            <p className="text-xs text-stone-500 font-sans">
-              Mã đặt chỗ: <span className="font-mono font-bold text-stone-800">{bookingResult.bookingId}</span>
+            <p className="text-sm text-heritage-subtext">
+              {t('community.bookModal.bookingCode')}{' '}
+              <span className="font-mono font-bold text-heritage-indigo">{bookingResult.bookingId}</span>
             </p>
 
             {bookingResult.vietQrUrl && (
-              <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 inline-block">
+              <div className="p-3 bg-heritage-surfaceElevated rounded-xl border border-heritage-border inline-block">
                 <img
                   src={bookingResult.vietQrUrl}
-                  alt="VietQR Chuyển Khoản"
+                  alt={t('community.bookModal.vietQrAlt', { id: bookingResult.bookingId })}
                   className="w-48 h-48 mx-auto object-contain rounded-lg"
                 />
-                <p className="text-[11px] text-stone-500 mt-2">
-                  Quét mã VietQR trên App Ngân Hàng để thanh toán ngay
-                </p>
+                <p className="text-xs text-heritage-subtext mt-2">{t('community.bookModal.vietQrHint')}</p>
               </div>
             )}
 
-            <div className="text-xs text-amber-800 bg-amber-50 p-3 rounded-xl border border-amber-200">
-              Vé điện tử QR code đã được gửi về email của bạn. Hủy vé trước 24 giờ để được hoàn tiền 100%.
+            <div className="text-xs text-heritage-indigo bg-heritage-surface p-3 rounded-xl border border-heritage-border">
+              {t('community.bookModal.emailTicketNote')}
             </div>
 
             <button
+              type="button"
               onClick={() => setIsBookModalOpen(false)}
-              className="px-6 py-2.5 rounded-lg bg-[#1677ff] text-white font-bold text-xs"
+              className="px-6 py-2.5 rounded-lg bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper font-bold text-base transition-colors cursor-pointer"
             >
-              THOÁT
+              {t('common.exit')}
             </button>
           </div>
         ) : (
-          <div className="space-y-4 text-xs font-sans">
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 flex items-center gap-2">
-              <Clock className="w-4 h-4 text-amber-700 shrink-0" />
-              <span>Chỗ sẽ được khóa tạm thời trong 15 phút sau khi gửi đơn để bạn hoàn tất thanh toán VietQR.</span>
+          <div className="space-y-4 text-sm font-sans">
+            {bookModalError && (
+              <div
+                role="alert"
+                className="p-3 rounded-lg bg-heritage-danger/10 border border-heritage-danger/30 text-heritage-danger text-xs flex items-center gap-2"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{bookModalError}</span>
+              </div>
+            )}
+
+            <div className="p-3 bg-heritage-surface border border-heritage-border rounded-xl text-heritage-indigo flex items-center gap-2 text-xs">
+              <Clock className="w-4 h-4 text-heritage-bronze shrink-0" aria-hidden="true" />
+              <span>{t('community.bookModal.holdNotice')}</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-bold text-black mb-1">
-                  Họ và tên du khách <span className="text-red-500">*</span>
+                <label
+                  htmlFor="community-book-name"
+                  className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+                >
+                  {t('community.bookModal.customerName')} <span className="text-heritage-danger">*</span>
                 </label>
                 <input
+                  id="community-book-name"
                   type="text"
                   value={bookPayload.customerName}
                   onChange={(e) => setBookPayload({ ...bookPayload, customerName: e.target.value })}
-                  className="w-full px-3 py-2 text-xs text-[#1677ff] bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-black mb-1">
-                  Số điện thoại nhận vé <span className="text-red-500">*</span>
+                <label
+                  htmlFor="community-book-phone"
+                  className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+                >
+                  {t('community.bookModal.customerPhone')} <span className="text-heritage-danger">*</span>
                 </label>
                 <input
-                  type="text"
+                  id="community-book-phone"
+                  type="tel"
                   value={bookPayload.customerPhone}
                   onChange={(e) => setBookPayload({ ...bookPayload, customerPhone: e.target.value })}
-                  className="w-full px-3 py-2 text-xs text-[#1677ff] bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className={inputClass}
                 />
               </div>
             </div>
 
             <div>
-              <label className="block font-bold text-black mb-1">Email nhận vé điện tử</label>
+              <label
+                htmlFor="community-book-email"
+                className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+              >
+                {t('community.bookModal.customerEmail')}
+              </label>
               <input
+                id="community-book-email"
                 type="email"
                 value={bookPayload.customerEmail}
                 onChange={(e) => setBookPayload({ ...bookPayload, customerEmail: e.target.value })}
-                className="w-full px-3 py-2 text-xs text-[#1677ff] bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className={inputClass}
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block font-bold text-black mb-1">Ngày trải nghiệm</label>
+                <label
+                  htmlFor="community-book-date"
+                  className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+                >
+                  {t('community.bookModal.bookingDate')}
+                </label>
                 <input
+                  id="community-book-date"
                   type="date"
                   value={bookPayload.bookingDate}
                   onChange={(e) => setBookPayload({ ...bookPayload, bookingDate: e.target.value })}
-                  className="w-full px-3 py-2 text-xs text-[#1677ff] bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-black mb-1">Buổi</label>
-                <select
-                  value={bookPayload.sessionTime}
-                  onChange={(e: any) => setBookPayload({ ...bookPayload, sessionTime: e.target.value })}
-                  className="w-full px-3 py-2 text-xs text-[#1677ff] bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                <label
+                  htmlFor="community-book-session"
+                  className="block text-[13px] font-bold text-heritage-inkDark mb-1"
                 >
-                  <option value="MORNING">Sáng (08:30 - 11:30)</option>
-                  <option value="AFTERNOON">Chiều (14:00 - 17:00)</option>
+                  {t('community.bookModal.sessionTime')}
+                </label>
+                <select
+                  id="community-book-session"
+                  value={bookPayload.sessionTime}
+                  onChange={(e) =>
+                    setBookPayload({
+                      ...bookPayload,
+                      sessionTime: e.target.value as 'MORNING' | 'AFTERNOON',
+                    })
+                  }
+                  className={inputClass}
+                >
+                  <option value="MORNING">{t('community.bookModal.morning')}</option>
+                  <option value="AFTERNOON">{t('community.bookModal.afternoon')}</option>
                 </select>
               </div>
 
               <div>
-                <label className="block font-bold text-black mb-1">Số lượng khách</label>
+                <label
+                  htmlFor="community-book-guests"
+                  className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+                >
+                  {t('community.bookModal.participants')}
+                </label>
                 <input
+                  id="community-book-guests"
                   type="number"
-                  min="1"
-                  max="10"
+                  min={1}
+                  max={10}
                   value={bookPayload.numberOfParticipants}
-                  onChange={(e) => setBookPayload({ ...bookPayload, numberOfParticipants: Math.max(1, Number(e.target.value)) })}
-                  className="w-full px-3 py-2 text-xs text-[#1677ff] bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  onChange={(e) =>
+                    setBookPayload({
+                      ...bookPayload,
+                      numberOfParticipants: Math.max(1, Number(e.target.value)),
+                    })
+                  }
+                  className={`${inputClass} tabular-nums`}
                 />
               </div>
             </div>
 
             {selectedTour && (
-              <div className="pt-2 border-t border-stone-200 flex items-center justify-between">
-                <span className="font-bold text-stone-600">Tổng tiền:</span>
-                <span className="font-bold text-sm text-[#8B1E1E]">
-                  {(Number(selectedTour.pricePerPerson) * bookPayload.numberOfParticipants).toLocaleString('vi-VN')} đ
+              <div className="pt-2 border-t border-heritage-border flex items-center justify-between">
+                <span className="font-bold text-heritage-subtext">
+                  {t('community.bookModal.totalAmount')}
+                </span>
+                <span className="font-bold text-base text-heritage-red tabular-nums">
+                  {(Number(selectedTour.pricePerPerson) * bookPayload.numberOfParticipants).toLocaleString(
+                    'vi-VN'
+                  )}{' '}
+                  đ
                 </span>
               </div>
             )}
@@ -647,95 +899,125 @@ export const HeritageCommunityPage: React.FC = () => {
       <HeritageModal
         isOpen={isDonateModalOpen}
         onClose={() => setIsDonateModalOpen(false)}
-        title="BHTT"
-        subtitle={selectedCampaign ? `Ủng Hộ: ${selectedCampaign.title}` : 'Ủng Hộ Chiến Dịch'}
+        title={
+          selectedCampaign
+            ? t('community.donateModal.titleWithCampaign', { title: selectedCampaign.title })
+            : t('community.donateModal.titleDefault')
+        }
+        isDirty={!donateResult && Boolean(donatePayload.amount !== 200000)}
         maxWidth="md"
         showFooter={!donateResult}
         onSave={handleSubmitDonate}
-        saveLabel="LƯU DỮ LIỆU"
-        cancelLabel="THOÁT"
+        saveLabel={t('common.save')}
+        cancelLabel={t('common.exit')}
         saveLoading={isSubmittingDonate}
       >
         {donateResult ? (
           <div className="p-4 text-center space-y-4">
-            <Heart className="w-16 h-16 text-[#8B1E1E] mx-auto" />
-            <h3 className="text-base font-bold text-stone-800">
-              {donateResult.thankYouMessage || 'Cảm Ơn Nghĩa Cử Cao Đẹp Của Bạn!'}
+            <Heart className="w-16 h-16 text-heritage-red mx-auto" aria-hidden="true" />
+            <h3 className="text-base font-bold text-heritage-indigo">
+              {donateResult.thankYouMessage || t('community.donateModal.thankYouFallback')}
             </h3>
-            <p className="text-xs text-stone-500 font-sans">
-              Mã giao dịch: <span className="font-mono font-bold text-stone-800">{donateResult.donationId}</span>
+            <p className="text-sm text-heritage-subtext">
+              {t('community.donateModal.txCode')}{' '}
+              <span className="font-mono font-bold text-heritage-indigo">{donateResult.donationId}</span>
             </p>
 
             {donateResult.vietQrPayload && (
-              <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 inline-block">
+              <div className="p-3 bg-heritage-surfaceElevated rounded-xl border border-heritage-border inline-block">
                 <img
                   src={`https://api.vietqr.io/image/970436-0011002345678-compact2.png?amount=${donateResult.amount}&addInfo=GAYQUY%20${donateResult.donationId}`}
-                  alt="VietQR Quyên Góp"
+                  alt={t('community.donateModal.vietQrAlt', { id: donateResult.donationId })}
                   className="w-48 h-48 mx-auto object-contain rounded-lg"
                 />
-                <p className="text-[11px] text-stone-500 mt-2">
-                  Quét mã VietQR trên App Ngân Hàng để chuyển tiền ủng hộ
+                <p className="text-xs text-heritage-subtext mt-2">
+                  {t('community.donateModal.vietQrHint')}
                 </p>
               </div>
             )}
 
             <button
+              type="button"
               onClick={() => setIsDonateModalOpen(false)}
-              className="px-6 py-2.5 rounded-lg bg-[#1677ff] text-white font-bold text-xs"
+              className="px-6 py-2.5 rounded-lg bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper font-bold text-base transition-colors cursor-pointer"
             >
-              THOÁT
+              {t('common.exit')}
             </button>
           </div>
         ) : (
-          <div className="space-y-4 text-xs font-sans">
+          <div className="space-y-4 text-sm font-sans">
+            {donateModalError && (
+              <div
+                role="alert"
+                className="p-3 rounded-lg bg-heritage-danger/10 border border-heritage-danger/30 text-heritage-danger text-xs flex items-center gap-2"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{donateModalError}</span>
+              </div>
+            )}
+
             <div>
-              <label className="block font-bold text-black mb-1">
-                Tên nhà hảo tâm
+              <label
+                htmlFor="community-donate-name"
+                className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+              >
+                {t('community.donateModal.donorName')}
               </label>
               <input
+                id="community-donate-name"
                 type="text"
                 value={donatePayload.donorName}
                 onChange={(e) => setDonatePayload({ ...donatePayload, donorName: e.target.value })}
-                className="w-full px-3 py-2 text-xs text-[#1677ff] bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className={inputClass}
               />
             </div>
 
             <div>
-              <label className="block font-bold text-black mb-1">
-                Số tiền ủng hộ (VNĐ) <span className="text-red-500">*</span>
+              <label
+                htmlFor="community-donate-amount"
+                className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+              >
+                {t('community.donateModal.amount')} <span className="text-heritage-danger">*</span>
               </label>
               <div className="grid grid-cols-4 gap-2 mb-2">
-                {[50000, 100000, 200000, 500000].map(amt => (
+                {[50000, 100000, 200000, 500000].map((amt) => (
                   <button
                     key={amt}
                     type="button"
                     onClick={() => setDonatePayload({ ...donatePayload, amount: amt })}
-                    className={`py-1.5 rounded-lg border text-xs font-bold transition-all ${
-                      donatePayload.amount === amt 
-                        ? 'bg-[#8B1E1E] text-white border-[#8B1E1E]' 
-                        : 'border-stone-300 text-stone-700 hover:bg-stone-50'
+                    className={`py-1.5 rounded-lg border text-xs font-bold transition-colors cursor-pointer tabular-nums ${
+                      donatePayload.amount === amt
+                        ? 'bg-heritage-red text-heritage-paper border-heritage-red'
+                        : 'border-heritage-border text-heritage-indigo bg-heritage-surfaceElevated hover:bg-heritage-surface'
                     }`}
                   >
-                    {(amt / 1000)}k
+                    {amt / 1000}k
                   </button>
                 ))}
               </div>
               <input
+                id="community-donate-amount"
                 type="number"
                 value={donatePayload.amount}
-                onChange={(e) => setDonatePayload({ ...donatePayload, amount: Math.max(0, Number(e.target.value)) })}
-                className="w-full px-3 py-2 text-xs text-[#1677ff] bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 font-bold"
+                onChange={(e) =>
+                  setDonatePayload({ ...donatePayload, amount: Math.max(0, Number(e.target.value)) })
+                }
+                className={`${inputClass} font-bold tabular-nums`}
               />
             </div>
 
             <div>
-              <label className="block font-bold text-black mb-1">
-                Lời nhắn gửi làng nghề
+              <label
+                htmlFor="community-donate-message"
+                className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+              >
+                {t('community.donateModal.messageLabel')}
               </label>
               <textarea
+                id="community-donate-message"
                 value={donatePayload.message}
                 onChange={(e) => setDonatePayload({ ...donatePayload, message: e.target.value })}
-                className="w-full px-3 py-2 text-xs text-[#1677ff] bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 h-16"
+                className={`${inputClass} h-16`}
               />
             </div>
 
@@ -745,10 +1027,10 @@ export const HeritageCommunityPage: React.FC = () => {
                 id="isAnonymous"
                 checked={donatePayload.isAnonymous}
                 onChange={(e) => setDonatePayload({ ...donatePayload, isAnonymous: e.target.checked })}
-                className="rounded text-amber-600 focus:ring-amber-500"
+                className="rounded border-heritage-border text-heritage-red"
               />
-              <label htmlFor="isAnonymous" className="text-stone-600 cursor-pointer">
-                Ủng hộ ẩn danh (không hiển thị tên trên bảng vinh danh)
+              <label htmlFor="isAnonymous" className="text-xs text-heritage-subtext cursor-pointer">
+                {t('community.donateModal.anonymousLabel')}
               </label>
             </div>
           </div>
@@ -758,13 +1040,12 @@ export const HeritageCommunityPage: React.FC = () => {
       {/* Modal Chi Tiết Tạp Chí */}
       <HeritageModal
         isOpen={isArticleModalOpen}
-        onClose={() => setIsArticleModalOpen(false)}
-        title="BHTT"
-        subtitle={selectedArticle?.title || 'Tạp Chí Di Sản'}
+        onClose={handleCloseArticleModal}
+        title={selectedArticle?.title || t('community.articleModal.defaultTitle')}
         maxWidth="2xl"
       >
         {selectedArticle && (
-          <div className="space-y-4 text-xs font-sans max-h-[70vh] overflow-y-auto pr-2">
+          <div className="space-y-4 text-sm font-sans">
             {selectedArticle.coverImageUrl && (
               <SmartImage
                 src={selectedArticle.coverImageUrl}
@@ -774,25 +1055,44 @@ export const HeritageCommunityPage: React.FC = () => {
               />
             )}
             <div className="space-y-2">
-              <h2 className="text-lg font-serif font-bold text-[#1A365D]">
+              <h2 className="text-xl font-heading font-bold text-heritage-indigo">
                 {selectedArticle.title}
               </h2>
-              <div className="text-[11px] text-stone-500">
-                {selectedArticle.publishedAt && new Date(selectedArticle.publishedAt).toLocaleDateString('vi-VN')}
-                {selectedArticle.craftVillage && ` • Làng nghề: ${selectedArticle.craftVillage.name}`}
-                {selectedArticle.artisan && ` • Nghệ nhân: ${selectedArticle.artisan.name}`}
+              <div className="text-xs text-heritage-subtext flex items-center gap-3 flex-wrap">
+                {selectedArticle.publishedAt && (
+                  <span className="tabular-nums">
+                    {new Date(selectedArticle.publishedAt).toLocaleDateString('vi-VN')}
+                  </span>
+                )}
+                {selectedArticle.craftVillage && (
+                  <span>
+                    {t('community.villagePrefix')} {selectedArticle.craftVillage.name}
+                  </span>
+                )}
+                {selectedArticle.artisan && (
+                  <span>
+                    {t('community.artisanPrefix')} {selectedArticle.artisan.name}
+                  </span>
+                )}
               </div>
             </div>
 
-            <div className="text-stone-700 leading-relaxed text-sm whitespace-pre-line border-t border-stone-100 pt-3">
+            <div className="text-heritage-ink leading-relaxed text-sm whitespace-pre-line border-t border-heritage-border pt-3">
               {selectedArticle.content}
             </div>
 
             {selectedArticle.videoInterviewUrl && (
-              <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-1">
-                <span className="font-bold text-stone-700">Video tư liệu nghệ nhân tại xưởng:</span>
-                <p className="text-[#1677ff] underline">
-                  <a href={selectedArticle.videoInterviewUrl} target="_blank" rel="noopener noreferrer">
+              <div className="p-3 bg-heritage-surface rounded-xl border border-heritage-border space-y-1">
+                <span className="font-bold text-heritage-indigo block text-xs">
+                  {t('community.videoDocLabel')}
+                </span>
+                <p className="text-sm">
+                  <a
+                    href={selectedArticle.videoInterviewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-heritage-red underline hover:text-heritage-hoverRed break-all"
+                  >
                     {selectedArticle.videoInterviewUrl}
                   </a>
                 </p>

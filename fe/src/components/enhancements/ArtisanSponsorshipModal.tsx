@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { 
-  X, Heart, Check, DollarSign, ShieldCheck, 
-  Calendar, Gift, Award, CheckCircle2
-} from 'lucide-react';
+import { Heart, Check, CheckCircle2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '../ui/Button';
+import { HeritageModal } from '../ui/HeritageModal';
 
 interface ArtisanSponsorshipModalProps {
   isOpen: boolean;
@@ -16,180 +15,145 @@ export const ArtisanSponsorshipModal: React.FC<ArtisanSponsorshipModalProps> = (
   isOpen,
   onClose,
   artisanName = 'Bùi Hoài Nam',
-  artisanVillage = 'Làng Gốm Bát Tràng'
+  artisanVillage = 'Làng Gốm Bát Tràng',
 }) => {
+  const { t } = useTranslation('portals');
   const [selectedTier, setSelectedTier] = useState<string>('tier2');
-  const [customAmount, setCustomAmount] = useState<string>('');
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
 
-  if (!isOpen) return null;
+  const getBenefits = (key: string): string[] => {
+    const val = t(key, { returnObjects: true });
+    return Array.isArray(val) ? (val as string[]) : [];
+  };
 
   const tiers = [
     {
       id: 'tier1',
-      name: 'Đồng Hành Cùng Nghệ Nhân',
-      price: '120.000 ₫ / tháng (~$5)',
-      benefits: [
-        'Nhận bản tin ký sự tạo tác hàng tháng',
-        'Huy hiệu Người Bảo Trợ trên hồ sơ di sản',
-        'Xem trước các tác phẩm sắp ra lò'
-      ]
+      name: t('sponsorship.tiers.tier1Name'),
+      price: t('sponsorship.tiers.tier1Price'),
+      benefits: getBenefits('sponsorship.tiers.tier1Benefits'),
     },
     {
       id: 'tier2',
-      name: 'Người Gìn Giữ Di Sản (Khuyên Dùng)',
-      price: '250.000 ₫ / tháng (~$10)',
+      name: t('sponsorship.tiers.tier2Name'),
+      price: t('sponsorship.tiers.tier2Price'),
       isPopular: true,
-      benefits: [
-        'Tất cả quyền lợi của gói Đồng Hành',
-        'Quà tặng mẫu gốm thử nghiệm có khắc chữ ký',
-        'Ưu tiên quyền sở hữu tác phẩm độc bản',
-        'Lời mời tham dự lễ đỏ lửa lò nung cổ'
-      ]
+      benefits: getBenefits('sponsorship.tiers.tier2Benefits'),
     },
     {
       id: 'tier3',
-      name: 'Bảo Trợ Tinh Hoa Cung Đình',
-      price: '600.000 ₫ / tháng (~$25)',
-      benefits: [
-        'Tất cả quyền lợi của gói Gìn Giữ Di Sản',
-        'Buổi trò chuyện riêng trực tiếp tại xưởng nghệ nhân',
-        'Khắc tên vinh danh trên bia kỷ niệm làng nghề',
-        'Giảm 15% khi đặt chế tác theo yêu cầu'
-      ]
-    }
+      name: t('sponsorship.tiers.tier3Name'),
+      price: t('sponsorship.tiers.tier3Price'),
+      benefits: getBenefits('sponsorship.tiers.tier3Benefits'),
+    },
   ];
 
-  const handleSupport = () => {
-    setIsSuccess(true);
+  const handleClose = () => {
+    setIsSuccess(false);
+    onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-xl bg-heritage-paper rounded-3xl border border-heritage-gold/60 shadow-2xl overflow-hidden flex flex-col my-auto">
-        {/* Header */}
-        <div className="bg-heritage-indigo text-white px-6 py-4 flex items-center justify-between border-b border-heritage-gold/30">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-heritage-red flex items-center justify-center text-heritage-gold shadow-inner">
-              <Heart className="w-4 h-4 fill-heritage-gold" />
-            </div>
-            <div>
-              <h3 className="font-heading font-bold text-sm tracking-wide text-white">
-                BHTT | BẢO TRỢ NGHỆ NHÂN • ARTISAN SPONSORSHIP
-              </h3>
-              <p className="text-[11px] text-white/70">
-                Góp phần bảo tồn nghề truyền thống cùng {artisanName}
+    <HeritageModal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={t('sponsorship.modalTitle')}
+      subtitle={t('sponsorship.modalSubtitle', { name: artisanName })}
+      maxWidth="xl"
+    >
+      <div className="space-y-6 font-sans">
+        {!isSuccess ? (
+          <>
+            <div className="text-center space-y-1.5">
+              <span className="text-xs text-heritage-red font-bold block">{artisanVillage}</span>
+              <h4 className="text-xl font-heading font-bold text-heritage-indigo">
+                {t('sponsorship.heading', { name: artisanName })}
+              </h4>
+              <p className="text-sm text-heritage-subtext max-w-md mx-auto leading-relaxed">
+                {t('sponsorship.description')}
               </p>
             </div>
-          </div>
 
-          <button
-            onClick={onClose}
-            className="p-1.5 text-white/70 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="p-6 space-y-6">
-          {!isSuccess ? (
-            <>
-              <div className="text-center space-y-1">
-                <span className="text-xs uppercase tracking-widest text-heritage-red font-bold">
-                  {artisanVillage}
-                </span>
-                <h4 className="text-xl font-heading font-bold text-heritage-indigo">
-                  Chung Tay Cùng Nghệ Nhân {artisanName}
-                </h4>
-                <p className="text-xs text-heritage-subtext max-w-md mx-auto">
-                  Khoản hỗ trợ hàng tháng của bạn giúp nghệ nhân duy trì lò nung củi truyền thống và truyền dạy kỹ nghệ cho thế hệ trẻ.
-                </p>
-              </div>
-
-              {/* Tiers List */}
-              <div className="space-y-3">
-                {tiers.map((t) => (
-                  <div
-                    key={t.id}
-                    onClick={() => setSelectedTier(t.id)}
-                    className={`p-4 rounded-2xl border-2 cursor-pointer transition-all ${
-                      selectedTier === t.id
-                        ? 'bg-heritage-surface border-heritage-red shadow-sm'
-                        : 'bg-white border-heritage-border hover:bg-stone-50'
+            <div className="space-y-3" role="radiogroup" aria-label={t('sponsorship.modalTitle')}>
+              {tiers.map((tier) => {
+                const isSelected = selectedTier === tier.id;
+                return (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => setSelectedTier(tier.id)}
+                    className={`w-full text-left p-4 rounded-xl border-2 cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'bg-heritage-surface border-heritage-red'
+                        : 'bg-heritage-surfaceElevated border-heritage-border hover:bg-heritage-paper'
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <strong className="text-sm font-bold text-heritage-indigo">{t.name}</strong>
-                        {t.isPopular && (
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-heritage-red text-white uppercase">
-                            Được chọn nhiều
+                    <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <strong className="text-sm font-bold text-heritage-indigo">{tier.name}</strong>
+                        {tier.isPopular && (
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-heritage-red text-heritage-paper">
+                            {t('sponsorship.popularTag')}
                           </span>
                         )}
                       </div>
-                      <span className="text-xs font-bold font-mono text-heritage-red">{t.price}</span>
+                      <span className="text-sm font-bold text-heritage-red tabular-nums">{tier.price}</span>
                     </div>
 
-                    <div className="space-y-1 text-xs text-heritage-subtext">
-                      {t.benefits.map((b, i) => (
+                    <div className="space-y-1.5 text-xs text-heritage-subtext">
+                      {tier.benefits.map((b, i) => (
                         <div key={i} className="flex items-center gap-2">
-                          <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <Check className="w-3.5 h-3.5 text-heritage-success shrink-0" aria-hidden="true" />
                           <span>{b}</span>
                         </div>
                       ))}
                     </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Action Buttons */}
-              <div className="pt-4 border-t border-heritage-border flex items-center justify-between">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={onClose}
-                  className="text-xs"
-                >
-                  THOÁT
-                </Button>
-                <Button
-                  variant="heritage"
-                  size="sm"
-                  onClick={handleSupport}
-                  className="text-xs shadow-sm gap-1.5"
-                >
-                  <Heart className="w-3.5 h-3.5 fill-white" />
-                  <span>XÁC NHẬN BẢO TRỢ</span>
-                </Button>
-              </div>
-            </>
-          ) : (
-            <div className="py-8 text-center space-y-4 animate-in fade-in duration-300">
-              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-md">
-                <CheckCircle2 className="w-8 h-8" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="font-heading font-bold text-xl text-heritage-indigo">
-                  Cảm Ơn Nghĩa Cử Cao Đẹp Của Quý Khách!
-                </h4>
-                <p className="text-xs text-heritage-subtext max-w-md mx-auto">
-                  Bạn đã trở thành Người Bảo Trợ chính thức của Nghệ nhân {artisanName}. Hệ thống đã gửi thư cảm tạ và kích hoạt huy hiệu Di sản trên tài khoản của bạn.
-                </p>
-              </div>
-              <div className="pt-4">
-                <Button
-                  variant="heritage"
-                  onClick={onClose}
-                  className="px-6 py-2.5 text-xs shadow-md"
-                >
-                  Hoàn Tất &amp; Trở Về
-                </Button>
-              </div>
+                  </button>
+                );
+              })}
             </div>
-          )}
-        </div>
+
+            <div className="pt-4 border-t border-heritage-border flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={handleClose}
+                className="px-5 py-2.5 rounded-lg border border-heritage-border text-base font-semibold text-heritage-inkDark bg-heritage-surfaceElevated hover:bg-heritage-surface transition-colors cursor-pointer"
+              >
+                {t('common.button.cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsSuccess(true)}
+                className="px-6 py-2.5 rounded-lg bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper text-base font-bold flex items-center gap-2 transition-colors cursor-pointer"
+              >
+                <Heart className="w-4 h-4 text-heritage-goldLight" aria-hidden="true" />
+                <span>{t('sponsorship.confirmButton')}</span>
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="py-8 text-center space-y-4">
+            <div className="w-16 h-16 rounded-full bg-heritage-success/15 text-heritage-success flex items-center justify-center mx-auto">
+              <CheckCircle2 className="w-8 h-8" aria-hidden="true" />
+            </div>
+            <div className="space-y-2">
+              <h4 className="font-heading font-bold text-xl text-heritage-indigo">
+                {t('sponsorship.successTitle')}
+              </h4>
+              <p className="text-sm text-heritage-subtext max-w-md mx-auto leading-relaxed">
+                {t('sponsorship.successDesc', { name: artisanName })}
+              </p>
+            </div>
+            <div className="pt-4">
+              <Button variant="heritage" onClick={handleClose} className="px-6 py-2.5 text-sm">
+                {t('sponsorship.doneButton')}
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
-    </div>
+    </HeritageModal>
   );
 };

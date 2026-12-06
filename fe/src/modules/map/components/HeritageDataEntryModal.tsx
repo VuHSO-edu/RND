@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { Save, AlertCircle, Layers, Landmark } from 'lucide-react';
+import React, { useState, useEffect, useRef, useId } from 'react';
+import { useTranslation } from 'react-i18next';
+import { AlertCircle, Layers, Landmark } from 'lucide-react';
 import { CraftVillage, createVillage, createProduct } from '../../../services/heritageApi';
 import { uploadImageToMinio } from '../../../services/storageApi';
 import { HeritageModal } from '../../../components/ui/HeritageModal';
 import { ImageUploadDropzone } from '../../../components/ui/ImageUploadDropzone';
 import { Input } from '../../../components/ui/Input';
-import { Button } from '../../../components/ui/Button';
 import { MapCoordinatePicker } from './MapCoordinatePicker';
 
 interface HeritageDataEntryModalProps {
@@ -21,14 +21,20 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
   onClose,
   onSuccess,
   villages,
-  initialMode = 'PRODUCT'
+  initialMode = 'PRODUCT',
 }) => {
+  const { t } = useTranslation('discovery');
+  const formRef = useRef<HTMLFormElement>(null);
+  const villageSelectId = useId();
+  const prodDescId = useId();
+  const regionSelectId = useId();
+  const vHistoryId = useId();
+
   const [mode, setMode] = useState<'PRODUCT' | 'VILLAGE'>(initialMode);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isDirty, setIsDirty] = useState(false);
 
-  // Fields cho Tác phẩm (PRODUCT)
   const [prodName, setProdName] = useState('');
   const [prodSlug, setProdSlug] = useState('');
   const [villageId, setVillageId] = useState<number>(villages[0]?.id || 1);
@@ -38,7 +44,6 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('/images/luc-binh-men-ran-bat-trang.jpg');
 
-  // Fields cho Làng nghề (VILLAGE)
   const [vName, setVName] = useState('');
   const [vSlug, setVSlug] = useState('');
   const [region, setRegion] = useState('Bac_Bo');
@@ -48,7 +53,6 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
   const [lng, setLng] = useState('105.9125');
   const [vHistory, setVHistory] = useState('');
 
-  // Upload ảnh state
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
 
@@ -74,8 +78,8 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
         setUploadPercent(percent);
       });
       setImageUrl(res.fileUrl);
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Lỗi khi tải ảnh lên máy chủ MinIO');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : t('dataEntryModal.errUpload'));
     } finally {
       setUploadingImage(false);
       setUploadPercent(null);
@@ -91,38 +95,41 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
 
       if (mode === 'PRODUCT') {
         const cleanName = prodName.trim();
-        const cleanSlug = prodSlug.trim().toLowerCase() || cleanName.toLowerCase().replace(/[^a-z0-9]/g, '-');
+        const cleanSlug =
+          prodSlug.trim().toLowerCase() || cleanName.toLowerCase().replace(/[^a-z0-9]/g, '-');
         if (!cleanName) {
-          setErrorMsg('Vui lòng nhập Tên tác phẩm di sản');
+          setErrorMsg(t('dataEntryModal.errProdName'));
           return;
         }
 
         await createProduct({
           name: cleanName,
           slug: cleanSlug,
+          villageId,
           price: parseFloat(price) || 0,
           materialInfo: material.trim(),
           dimensions: dimensions.trim(),
           description: description.trim(),
           imageUrl: imageUrl.trim(),
-          categoryId: 1
+          categoryId: 1,
         });
       } else {
         const cleanVName = vName.trim();
-        const cleanVSlug = vSlug.trim().toLowerCase() || cleanVName.toLowerCase().replace(/[^a-z0-9]/g, '-');
+        const cleanVSlug =
+          vSlug.trim().toLowerCase() || cleanVName.toLowerCase().replace(/[^a-z0-9]/g, '-');
         if (!cleanVName) {
-          setErrorMsg('Vui lòng nhập Tên làng nghề di sản');
+          setErrorMsg(t('dataEntryModal.errVName'));
           return;
         }
 
         const latNum = parseFloat(lat);
         const lngNum = parseFloat(lng);
-        if (isNaN(latNum) || latNum < -90 || latNum > 90) {
-          setErrorMsg('Vĩ độ phải nằm trong khoảng [-90..90]');
+        if (Number.isNaN(latNum) || latNum < -90 || latNum > 90) {
+          setErrorMsg(t('dataEntryModal.errLat'));
           return;
         }
-        if (isNaN(lngNum) || lngNum < -180 || lngNum > 180) {
-          setErrorMsg('Kinh độ phải nằm trong khoảng [-180..180]');
+        if (Number.isNaN(lngNum) || lngNum < -180 || lngNum > 180) {
+          setErrorMsg(t('dataEntryModal.errLng'));
           return;
         }
 
@@ -131,18 +138,18 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
           slug: cleanVSlug,
           region,
           province: province.trim(),
-          foundingYearEstimate: parseInt(foundingYear) || 1200,
+          foundingYearEstimate: parseInt(foundingYear, 10) || 1200,
           latitude: latNum,
           longitude: lngNum,
-          historicalSummary: vHistory.trim()
+          historicalSummary: vHistory.trim(),
         });
       }
 
       setIsDirty(false);
       onSuccess();
       onClose();
-    } catch (err: any) {
-      setErrorMsg(err.response?.data?.message || err.message || 'Lỗi khi lưu dữ liệu');
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : t('dataEntryModal.errSave'));
     } finally {
       setLoading(false);
     }
@@ -152,28 +159,34 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
     <HeritageModal
       isOpen={isOpen}
       onClose={onClose}
-      title={mode === 'PRODUCT' ? 'THÊM MỚI TÁC PHẨM DI SẢN' : 'THÊM MỚI LÀNG NGHỀ TRUYỀN THỐNG'}
-      subtitle={mode === 'PRODUCT' ? 'Số hóa kiệt tác thủ công mỹ nghệ vào kho di sản' : 'Bổ sung nôi văn hóa làng nghề truyền thống vào bản đồ số'}
+      title={mode === 'PRODUCT' ? t('dataEntryModal.productTitle') : t('dataEntryModal.villageTitle')}
+      subtitle={
+        mode === 'PRODUCT'
+          ? t('dataEntryModal.productSubtitle')
+          : t('dataEntryModal.villageSubtitle')
+      }
       isDirty={isDirty}
       maxWidth="2xl"
+      showFooter
+      saveLoading={loading || uploadingImage}
+      onSave={() => formRef.current?.requestSubmit()}
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
-        {/* Thanh chọn Tab kiểu Tân Di Sản Đông Dương */}
-        <div className="flex items-center gap-2 p-1.5 bg-[#F0EBE1] rounded-lg border border-[#E5DCCB] shadow-inner">
+      <form ref={formRef} onSubmit={handleSubmit} className="space-y-5">
+        <div className="flex items-center gap-2 p-1.5 bg-heritage-surface rounded-lg border border-heritage-border">
           <button
             type="button"
             onClick={() => {
               setMode('PRODUCT');
               setErrorMsg('');
             }}
-            className={`flex-1 py-2 px-4 rounded-md text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 ${
+            className={`flex-1 py-2 px-4 rounded-md text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer ${
               mode === 'PRODUCT'
-                ? 'bg-[#1A365D] text-white shadow-sm'
-                : 'text-[#1A365D] hover:bg-white/60'
+                ? 'bg-heritage-indigo text-heritage-paper'
+                : 'text-heritage-indigo hover:bg-heritage-surfaceElevated'
             }`}
           >
-            <Layers className="w-3.5 h-3.5 text-[#B7791F]" />
-            <span>Nhập Tác Phẩm Di Sản</span>
+            <Layers className="w-3.5 h-3.5 text-heritage-bronze" aria-hidden="true" />
+            <span>{t('dataEntryModal.tabProduct')}</span>
           </button>
 
           <button
@@ -182,21 +195,23 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
               setMode('VILLAGE');
               setErrorMsg('');
             }}
-            className={`flex-1 py-2 px-4 rounded-md text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 ${
+            className={`flex-1 py-2 px-4 rounded-md text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer ${
               mode === 'VILLAGE'
-                ? 'bg-[#1A365D] text-white shadow-sm'
-                : 'text-[#1A365D] hover:bg-white/60'
+                ? 'bg-heritage-indigo text-heritage-paper'
+                : 'text-heritage-indigo hover:bg-heritage-surfaceElevated'
             }`}
           >
-            <Landmark className="w-3.5 h-3.5 text-[#B7791F]" />
-            <span>Nhập Làng Nghề Mới</span>
+            <Landmark className="w-3.5 h-3.5 text-heritage-bronze" aria-hidden="true" />
+            <span>{t('dataEntryModal.tabVillage')}</span>
           </button>
         </div>
 
-        {/* Thông báo lỗi */}
         {errorMsg && (
-          <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-center gap-2.5 animate-in fade-in">
-            <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+          <div
+            role="alert"
+            className="p-3.5 bg-heritage-dangerTint border border-heritage-dangerBorder rounded-lg text-heritage-danger text-xs flex items-center gap-2.5"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="font-medium">{errorMsg}</span>
           </div>
         )}
@@ -205,9 +220,9 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="Tên tác phẩm di sản"
+                label={t('dataEntryModal.prodName')}
                 required
-                placeholder="VD: Lục Bình Men Rạn Bát Tràng"
+                placeholder={t('dataEntryModal.prodNamePlaceholder')}
                 value={prodName}
                 onChange={(e) => {
                   setProdName(e.target.value);
@@ -217,9 +232,9 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
               />
 
               <Input
-                label="Mã / Slug định danh"
+                label={t('dataEntryModal.prodSlug')}
                 required
-                placeholder="VD: luc-binh-men-ran"
+                placeholder={t('dataEntryModal.prodSlugPlaceholder')}
                 value={prodSlug}
                 onChange={(e) => {
                   setProdSlug(e.target.value);
@@ -230,16 +245,20 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-[13px] font-sans font-semibold text-heritage-indigo">
-                  Làng nghề chế tác
+                <label
+                  htmlFor={villageSelectId}
+                  className="text-[13px] font-sans font-bold text-heritage-inkDark block"
+                >
+                  {t('dataEntryModal.villageSelect')}
                 </label>
                 <select
+                  id={villageSelectId}
                   value={villageId}
                   onChange={(e) => {
-                    setVillageId(parseInt(e.target.value));
+                    setVillageId(parseInt(e.target.value, 10));
                     setIsDirty(true);
                   }}
-                  className="w-full px-3.5 py-2.5 text-[13px] font-sans rounded-lg border border-heritage-border bg-white text-heritage-indigo focus:border-heritage-red focus:ring-2 focus:ring-heritage-red/15 transition-all shadow-sm"
+                  className="w-full px-3.5 py-2.5 text-[13px] font-sans font-semibold rounded-lg border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo focus:border-heritage-indigo transition-colors"
                 >
                   {villages.map((v) => (
                     <option key={v.id} value={v.id}>
@@ -250,22 +269,21 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
               </div>
 
               <Input
-                label="Giá tác phẩm (VNĐ)"
+                label={t('dataEntryModal.priceLabel')}
                 type="number"
                 value={price}
                 onChange={(e) => {
                   setPrice(e.target.value);
                   setIsDirty(true);
                 }}
-                className="text-right"
+                className="text-right tabular-nums"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="Chất liệu chế tác"
+                label={t('dataEntryModal.materialLabel')}
                 value={material}
-                placeholder="VD: Đất sét Trúc Thôn, men tro trấu"
                 onChange={(e) => {
                   setMaterial(e.target.value);
                   setIsDirty(true);
@@ -273,9 +291,8 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
               />
 
               <Input
-                label="Kích thước tác phẩm"
+                label={t('dataEntryModal.dimensionsLabel')}
                 value={dimensions}
-                placeholder="VD: Cao 68cm x Đường kính 28cm"
                 onChange={(e) => {
                   setDimensions(e.target.value);
                   setIsDirty(true);
@@ -283,7 +300,6 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
               />
             </div>
 
-            {/* Tải ảnh MinIO tích hợp nén ảnh tối ưu 2000 CCU */}
             <ImageUploadDropzone
               onFileReady={handleDropzoneFileReady}
               previewUrl={imageUrl}
@@ -293,23 +309,27 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
                 setImageUrl('');
                 setIsDirty(true);
               }}
-              label="Hình ảnh tác phẩm (Lưu trữ MinIO S3)"
-              helperText="Kéo thả hình ảnh tác phẩm vào đây hoặc bấm để chọn tệp"
+              label={t('dataEntryModal.imageLabel')}
+              helperText={t('dataEntryModal.imageHelper')}
             />
 
             <div className="space-y-1.5">
-              <label className="text-[13px] font-sans font-semibold text-heritage-indigo">
-                Hồn cốt & Mô tả tác phẩm
+              <label
+                htmlFor={prodDescId}
+                className="text-[13px] font-sans font-bold text-heritage-inkDark block"
+              >
+                {t('dataEntryModal.descLabel')}
               </label>
               <textarea
+                id={prodDescId}
                 rows={3}
                 value={description}
                 onChange={(e) => {
                   setDescription(e.target.value);
                   setIsDirty(true);
                 }}
-                placeholder="Nét bút men chàm cổ truyền, ý niệm nghệ thuật của nghệ nhân..."
-                className="w-full px-3.5 py-2.5 text-[13px] font-sans rounded-lg border border-heritage-border bg-white text-heritage-indigo focus:border-heritage-red focus:ring-2 focus:ring-heritage-red/15 transition-all shadow-sm"
+                placeholder={t('dataEntryModal.descPlaceholder')}
+                className="w-full px-3.5 py-2.5 text-[13px] font-sans font-semibold rounded-lg border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo focus:border-heritage-indigo transition-colors"
               />
             </div>
           </div>
@@ -317,9 +337,8 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="Tên làng nghề"
+                label={t('dataEntryModal.vName')}
                 required
-                placeholder="VD: Làng Gốm Bát Tràng"
                 value={vName}
                 onChange={(e) => {
                   setVName(e.target.value);
@@ -329,9 +348,8 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
               />
 
               <Input
-                label="Mã / Slug làng nghề"
+                label={t('dataEntryModal.vSlug')}
                 required
-                placeholder="VD: lang-gom-bat-trang"
                 value={vSlug}
                 onChange={(e) => {
                   setVSlug(e.target.value);
@@ -342,28 +360,31 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
-                <label className="text-[13px] font-sans font-semibold text-heritage-indigo">
-                  Vùng miền
+                <label
+                  htmlFor={regionSelectId}
+                  className="text-[13px] font-sans font-bold text-heritage-inkDark block"
+                >
+                  {t('dataEntryModal.region')}
                 </label>
                 <select
+                  id={regionSelectId}
                   value={region}
                   onChange={(e) => {
                     setRegion(e.target.value);
                     setIsDirty(true);
                   }}
-                  className="w-full px-3.5 py-2.5 text-[13px] font-sans rounded-lg border border-heritage-border bg-white text-heritage-indigo focus:border-heritage-red focus:ring-2 focus:ring-heritage-red/15 transition-all shadow-sm"
+                  className="w-full px-3.5 py-2.5 text-[13px] font-sans font-semibold rounded-lg border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo focus:border-heritage-indigo transition-colors"
                 >
-                  <option value="Bac_Bo">Đồng Bằng Bắc Bộ</option>
-                  <option value="Trung_Bo">Duyên Hải Miền Trung</option>
-                  <option value="Tay_Nguyen">Tây Nguyên</option>
-                  <option value="Nam_Bo">Nam Bộ</option>
+                  <option value="Bac_Bo">{t('map.regionNames.Bac_Bo')}</option>
+                  <option value="Trung_Bo">{t('map.regionNames.Trung_Bo')}</option>
+                  <option value="Tay_Nguyen">{t('map.regionNames.Tay_Nguyen')}</option>
+                  <option value="Nam_Bo">{t('map.regionNames.Nam_Bo')}</option>
                 </select>
               </div>
 
               <Input
-                label="Tỉnh / Thành phố"
+                label={t('dataEntryModal.province')}
                 value={province}
-                placeholder="VD: Hà Nội"
                 onChange={(e) => {
                   setProvince(e.target.value);
                   setIsDirty(true);
@@ -371,18 +392,17 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
               />
 
               <Input
-                label="Năm ước tính lập làng"
+                label={t('dataEntryModal.foundingYear')}
                 type="number"
                 value={foundingYear}
                 onChange={(e) => {
                   setFoundingYear(e.target.value);
                   setIsDirty(true);
                 }}
-                className="text-right"
+                className="text-right tabular-nums"
               />
             </div>
 
-            {/* Chọn vị trí trực quan trên bản đồ để lấy Lat, Long */}
             <MapCoordinatePicker
               latitude={lat}
               longitude={lng}
@@ -391,47 +411,31 @@ export const HeritageDataEntryModal: React.FC<HeritageDataEntryModalProps> = ({
                 setLng(String(newLng));
                 setIsDirty(true);
               }}
-              label="Chọn Vị Trí Làng Nghề Trên Bản Đồ"
-              helperText="Nhấp chuột vào bản đồ nhỏ hoặc kéo ghim đỏ để cập nhật Vĩ độ và Kinh độ"
+              label={t('dataEntryModal.coordLabel')}
+              helperText={t('dataEntryModal.coordHelper')}
             />
 
             <div className="space-y-1.5">
-              <label className="text-[13px] font-sans font-semibold text-heritage-indigo">
-                Lịch sử khởi dựng & Di sản làng nghề
+              <label
+                htmlFor={vHistoryId}
+                className="text-[13px] font-sans font-bold text-heritage-inkDark block"
+              >
+                {t('dataEntryModal.vHistory')}
               </label>
               <textarea
+                id={vHistoryId}
                 rows={3}
                 value={vHistory}
                 onChange={(e) => {
                   setVHistory(e.target.value);
                   setIsDirty(true);
                 }}
-                placeholder="Lịch sử lập làng, truyền tích các bậc tiền hiền khai sáng..."
-                className="w-full px-3.5 py-2.5 text-[13px] font-sans rounded-lg border border-heritage-border bg-white text-heritage-indigo focus:border-heritage-red focus:ring-2 focus:ring-heritage-red/15 transition-all shadow-sm"
+                placeholder={t('dataEntryModal.vHistoryPlaceholder')}
+                className="w-full px-3.5 py-2.5 text-[13px] font-sans font-semibold rounded-lg border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo focus:border-heritage-indigo transition-colors"
               />
             </div>
           </div>
         )}
-
-        {/* Thanh nút bấm hành động chuẩn: LƯU DỮ LIỆU và THOÁT */}
-        <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-2.5 rounded-lg border border-[#E5DCCB] text-[13px] font-bold text-[#1F2937] bg-white hover:bg-[#F5EFE6] transition-all active:scale-95 cursor-pointer uppercase"
-          >
-            THOÁT
-          </button>
-
-          <button
-            type="submit"
-            disabled={loading || uploadingImage}
-            className="px-6 py-2.5 rounded-lg bg-[#1677ff] hover:bg-blue-600 active:scale-95 text-white text-[13px] font-bold flex items-center gap-2 shadow-sm transition-all disabled:opacity-50 uppercase cursor-pointer"
-          >
-            <Save className="w-4 h-4 text-white" />
-            <span>{loading ? 'ĐANG LƯU...' : 'LƯU DỮ LIỆU'}</span>
-          </button>
-        </div>
       </form>
     </HeritageModal>
   );

@@ -1,322 +1,459 @@
-import React, { useState } from 'react';
-import { 
-  X, Check, ChevronRight, ChevronLeft, 
-  Video, Mic, MicOff, CheckCircle2, Award,
-  ShieldCheck, Camera
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Check,
+  ChevronRight,
+  ChevronLeft,
+  Video,
+  Mic,
+  MicOff,
+  CheckCircle2,
+  ShieldCheck,
+  Camera,
+  AlertCircle,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '../../../components/ui/Button';
-import { VIETNAM_HERITAGE_VIDEOS } from '../../../constants/vietnamHeritageMedia';
+import { HeritageModal } from '../../../components/ui/HeritageModal';
+import { ImageUploadDropzone } from '../../../components/ui/ImageUploadDropzone';
+import { VIETNAM_HERITAGE_VIDEOS, VIETNAM_PRODUCT_IMAGES } from '../../../constants/vietnamHeritageMedia';
+import { useMediaLifecycle, useSpeechLifecycle } from '../../../hooks/useMediaLifecycle';
+import { compressImageClientSide } from '../../../utils/imageCompressor';
+
+export interface CreatedWizardProduct {
+  name: string;
+  price: number;
+  imageUrl: string;
+}
 
 interface CreatePassportWizardModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (newProduct: any) => void;
+  onSuccess: (newProduct: CreatedWizardProduct) => void;
 }
+
+const DEFAULT_PRODUCT_NAME = 'Lục Bình Men Rạn Tích Cá Chép';
+const DEFAULT_PRODUCT_PRICE = '25000000';
+const DEFAULT_STORY =
+  'Mỗi nếp rạn trên thân bình là một vết nứt thời gian, được nuôi dưỡng bởi hồn đất và tâm huyết của người thợ Bát Tràng.';
+const DEFAULT_MATERIAL = 'Đất sét cao lanh non, men tro rạn tam hợp, mực chàm tự nhiên';
+const DEFAULT_DIMENSIONS = 'Cao 1m68 x ĐK thân 48cm';
+const DEFAULT_FIRING = '1.280°C (Lò củi liên tục 36 giờ)';
 
 export const CreatePassportWizardModal: React.FC<CreatePassportWizardModalProps> = ({
   isOpen,
   onClose,
-  onSuccess
+  onSuccess,
 }) => {
+  const { t } = useTranslation('portals');
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [isPublished, setIsPublished] = useState<boolean>(false);
-  const [isListening, setIsListening] = useState<boolean>(false);
+  const [isCompressingCamera, setIsCompressingCamera] = useState<boolean>(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
 
-  // Form states
-  const [productName, setProductName] = useState<string>('Lục Bình Men Rạn Tích Cá Chép');
-  const [productPrice, setProductPrice] = useState<string>('25000000');
-  const [photoUrl, setPhotoUrl] = useState<string>('/images/luc-binh-men-ran-bat-trang.jpg');
+  const [productName, setProductName] = useState<string>(DEFAULT_PRODUCT_NAME);
+  const [productPrice, setProductPrice] = useState<string>(DEFAULT_PRODUCT_PRICE);
+  const [photoUrl, setPhotoUrl] = useState<string>(VIETNAM_PRODUCT_IMAGES.BINH_GOM_MEN_LAM);
   const [videoUrl, setVideoUrl] = useState<string>(VIETNAM_HERITAGE_VIDEOS.BAT_TRANG_POTTERY);
-  const [artisanStory, setArtisanStory] = useState<string>('Mỗi nếp rạn trên thân bình là một vết nứt thời gian, được nuôi dưỡng bởi hồn đất và tâm huyết của người thợ Bát Tràng.');
-  const [material, setMaterial] = useState<string>('Đất sét cao lanh non, men tro rạn tam hợp, mực chàm tự nhiên');
-  const [dimensions, setDimensions] = useState<string>('Cao 1m68 x ĐK thân 48cm');
-  const [firingTemp, setFiringTemp] = useState<string>('1.280°C (Lò củi liên tục 36 giờ)');
+  const [artisanStory, setArtisanStory] = useState<string>(DEFAULT_STORY);
+  const [material, setMaterial] = useState<string>(DEFAULT_MATERIAL);
+  const [dimensions, setDimensions] = useState<string>(DEFAULT_DIMENSIONS);
+  const [firingTemp, setFiringTemp] = useState<string>(DEFAULT_FIRING);
 
-  if (!isOpen) return null;
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const { createManagedUrl, revokeUrl } = useMediaLifecycle();
 
-  const toggleSpeech = () => {
-    setIsListening(!isListening);
-    if (!isListening) {
-      setTimeout(() => {
-        setArtisanStory((prev) => prev + ' Tác phẩm được vuốt tay hoàn toàn trên bàn xoay đồng trục và nung củi liên tục.');
-        setIsListening(false);
-      }, 2500);
+  const { isSupported, isListening, error: speechError, clearError, toggleSpeech, triggerHaptic } =
+    useSpeechLifecycle({
+      onResult: (transcript) => {
+        setArtisanStory((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      },
+    });
+
+  useEffect(() => {
+    if (!isOpen) {
+      setCurrentStep(1);
+      setIsPublishing(false);
+      setIsPublished(false);
+      setCameraError(null);
+      clearError();
+    }
+  }, [isOpen, clearError]);
+
+  const rawSteps = t('passportWizard.steps', { returnObjects: true });
+  const resolvedSteps =
+    Array.isArray(rawSteps) && rawSteps.length === 7
+      ? (rawSteps as string[])
+      : ['Thông tin', 'Ảnh chụp', 'Video ký sự', 'Câu chuyện', 'Chất liệu', 'Xem trước', 'Phát hành'];
+
+  const isDirty =
+    !isPublished &&
+    (currentStep > 1 ||
+      productName !== DEFAULT_PRODUCT_NAME ||
+      productPrice !== DEFAULT_PRODUCT_PRICE ||
+      artisanStory !== DEFAULT_STORY ||
+      material !== DEFAULT_MATERIAL ||
+      dimensions !== DEFAULT_DIMENSIONS ||
+      firingTemp !== DEFAULT_FIRING);
+
+  const handleCameraInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setCameraError(null);
+    setIsCompressingCamera(true);
+    try {
+      const compressed = await compressImageClientSide(file, 1.5, 1920);
+      const nextUrl = createManagedUrl(compressed);
+      revokeUrl(photoUrl);
+      setPhotoUrl(nextUrl);
+      triggerHaptic([40, 80]);
+    } catch (err: unknown) {
+      const msg = err instanceof Error && err.message ? err.message : t('passportWizard.cameraError');
+      setCameraError(msg);
+    } finally {
+      setIsCompressingCamera(false);
     }
   };
 
   const handleNext = () => {
-    if (currentStep < 7) setCurrentStep(prev => prev + 1);
+    if (currentStep < 7) setCurrentStep((prev) => prev + 1);
   };
 
   const handleBack = () => {
-    if (currentStep > 1) setCurrentStep(prev => prev - 1);
+    if (currentStep > 1) setCurrentStep((prev) => prev - 1);
   };
 
   const handlePublish = () => {
     setIsPublishing(true);
-    setTimeout(() => {
+    window.setTimeout(() => {
       setIsPublishing(false);
       setIsPublished(true);
       onSuccess({
-        name: productName,
-        price: Number(productPrice),
-        imageUrl: photoUrl
+        name: productName.trim(),
+        price: Number(productPrice) || 0,
+        imageUrl: photoUrl,
       });
-    }, 2000);
+    }, 600);
   };
 
-  const steps = [
-    'Thông Tin', 'Ảnh Chụp', 'Video Ký Sự', 
-    'Câu Chuyện', 'Chất Liệu', 'Xem Trước', 'Phát Hành'
-  ];
+  const inputClass =
+    'w-full px-4 py-2.5 rounded-xl border border-heritage-border text-base text-heritage-indigo bg-heritage-surfaceElevated focus:outline-none focus:border-heritage-indigo font-semibold';
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
-      <div className="relative w-full max-w-3xl bg-heritage-paper rounded-lg border border-heritage-gold/50 shadow-2xl overflow-hidden flex flex-col my-auto">
-        {/* Header Title BHTT */}
-        <div className="bg-heritage-indigo text-white px-6 py-4 flex items-center justify-between border-b border-heritage-gold/30">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-heritage-red flex items-center justify-center text-heritage-gold shadow-inner">
-              <Award className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-heading font-bold text-sm tracking-wide text-white">BHTT</span>
-                <span className="text-[10px] bg-heritage-gold/20 text-heritage-gold px-2 py-0.5 rounded-full font-bold">
-                  WIZARD 7 BƯỚC
-                </span>
-              </div>
-              <p className="text-[11px] text-white/70">
-                Tạo Hộ Chiếu Di Sản Số Cho Tác Phẩm Mới (Heritage Passport Creation)
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="p-1.5 text-white/70 hover:text-white rounded-lg hover:bg-white/10 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* 7-Step Progress Stepper */}
-        <div className="bg-heritage-surface border-b border-heritage-border px-6 py-3">
-          <div className="flex items-center justify-between relative">
-            {steps.map((st, idx) => {
+    <HeritageModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('passportWizard.modalTitle')}
+      subtitle={t('passportWizard.modalSubtitle')}
+      isDirty={isDirty}
+      maxWidth="3xl"
+    >
+      <div className="space-y-6 font-sans">
+        <div className="bg-heritage-surface border border-heritage-border rounded-xl px-4 py-3">
+          <div className="flex items-center justify-between relative gap-1">
+            {resolvedSteps.map((st, idx) => {
               const num = idx + 1;
               const isCurrent = currentStep === num;
               const isPast = currentStep > num;
 
               return (
-                <div key={st} className="flex flex-col items-center relative z-10">
+                <div key={st} className="flex flex-col items-center relative z-10 min-w-0">
                   <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
+                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-colors tabular-nums ${
                       isCurrent
-                        ? 'bg-heritage-red text-white ring-2 ring-heritage-gold shadow-sm'
+                        ? 'bg-heritage-red text-heritage-paper ring-2 ring-heritage-gold'
                         : isPast
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-white text-heritage-subtext border border-heritage-border'
+                        ? 'bg-heritage-success text-heritage-paper'
+                        : 'bg-heritage-surfaceElevated text-heritage-subtext border border-heritage-border'
                     }`}
-                    style={isCurrent ? { backgroundColor: '#8B1E1E' } : undefined}
                   >
-                    {isPast ? <Check className="w-3.5 h-3.5" /> : num}
+                    {isPast ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : num}
                   </div>
-                  <span className="text-[8px] sm:text-[9px] font-bold text-heritage-subtext mt-1 text-center">
+                  <span className="text-xs font-semibold text-heritage-subtext mt-1 text-center hidden sm:block truncate max-w-[76px]">
                     {st}
                   </span>
                 </div>
               );
             })}
-            <div className="absolute top-3.5 left-4 right-4 h-0.5 bg-heritage-border -z-0" />
+            <div className="absolute top-3.5 left-4 right-4 h-0.5 bg-heritage-border -z-0" aria-hidden="true" />
           </div>
         </div>
 
-        {/* Body Wizard Content */}
-        <div className="p-6 md:p-8 min-h-[340px] flex flex-col justify-between">
+        <div className="min-h-[300px] flex flex-col justify-between gap-6">
           {!isPublished ? (
             <>
-              {/* STEP 1: THÔNG TIN SẢN PHẨM */}
               {currentStep === 1 && (
-                <div className="space-y-4 animate-in fade-in duration-200">
+                <div className="space-y-4">
                   <div className="space-y-1">
-                    <span className="text-xs uppercase tracking-widest text-heritage-red font-bold">Bước 1 / 7</span>
+                    <span className="text-xs text-heritage-red font-bold tabular-nums">
+                      {t('passportWizard.stepProgress', { step: 1 })}
+                    </span>
                     <h4 className="text-lg font-heading font-bold text-heritage-indigo">
-                      Thông Tin Cơ Bản Của Tác Phẩm
+                      {t('passportWizard.step1Heading')}
                     </h4>
-                    <p className="text-xs text-heritage-subtext">
-                      Nhập tên tác phẩm độc bản và mức giá niêm yết bảo chứng.
-                    </p>
+                    <p className="text-xs text-heritage-subtext">{t('passportWizard.step1Desc')}</p>
                   </div>
 
-                  <div className="space-y-3 pt-2">
+                  <div className="space-y-3 pt-1">
                     <div>
-                      <label className="text-xs font-bold text-black block mb-1">
-                        Tên tác phẩm di sản <span className="text-red-600">*</span>
+                      <label
+                        htmlFor="wizard-product-name"
+                        className="text-base font-bold text-heritage-inkDark block mb-1"
+                      >
+                        {t('passportWizard.nameLabel')} <span className="text-heritage-danger">*</span>
                       </label>
                       <input
+                        id="wizard-product-name"
                         type="text"
                         value={productName}
                         onChange={(e) => setProductName(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-xl border border-heritage-border text-xs text-heritage-indigo bg-white focus:outline-none focus:ring-2 focus:ring-heritage-indigo font-bold"
+                        className={inputClass}
                       />
                     </div>
 
                     <div>
-                      <label className="text-xs font-bold text-black block mb-1">
-                        Giá bảo chứng (VNĐ) <span className="text-red-600">*</span>
+                      <label
+                        htmlFor="wizard-product-price"
+                        className="text-base font-bold text-heritage-inkDark block mb-1"
+                      >
+                        {t('passportWizard.priceLabel')} <span className="text-heritage-danger">*</span>
                       </label>
                       <input
+                        id="wizard-product-price"
                         type="number"
                         value={productPrice}
                         onChange={(e) => setProductPrice(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-xl border border-heritage-border text-xs text-heritage-indigo bg-white focus:outline-none focus:ring-2 focus:ring-heritage-indigo font-mono font-bold"
+                        className={`${inputClass} tabular-nums`}
                       />
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* STEP 2: TẢI ẢNH CHỤP TÁC PHẨM */}
               {currentStep === 2 && (
-                <div className="space-y-4 animate-in fade-in duration-200">
+                <div className="space-y-4">
                   <div className="space-y-1">
-                    <span className="text-xs uppercase tracking-widest text-heritage-red font-bold">Bước 2 / 7</span>
+                    <span className="text-xs text-heritage-red font-bold tabular-nums">
+                      {t('passportWizard.stepProgress', { step: 2 })}
+                    </span>
                     <h4 className="text-lg font-heading font-bold text-heritage-indigo">
-                      Tải Lên Ảnh Chụp Tại Xưởng Lò
+                      {t('passportWizard.step2Heading')}
                     </h4>
-                    <p className="text-xs text-heritage-subtext">
-                      Ảnh chụp trực tiếp từ camera sẽ được tự động nén dung lượng ≤ 1.5MB.
-                    </p>
+                    <p className="text-xs text-heritage-subtext">{t('passportWizard.step2Desc')}</p>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row items-center gap-6 pt-2">
-                    <div className="w-36 h-36 rounded-2xl overflow-hidden border-2 border-heritage-gold shadow-md shrink-0 bg-stone-100">
-                      <img src={photoUrl} alt="Preview" className="w-full h-full object-cover" />
+                  {cameraError && (
+                    <div
+                      role="alert"
+                      className="p-3 rounded-xl bg-heritage-danger/10 border border-heritage-danger/30 text-xs text-heritage-danger flex items-center gap-2"
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{cameraError}</span>
                     </div>
+                  )}
 
-                    <div className="space-y-2 flex-1 w-full">
-                      <div className="p-6 border-2 border-dashed border-heritage-border rounded-2xl text-center bg-heritage-surface hover:bg-stone-100 transition-colors cursor-pointer">
-                        <Camera className="w-6 h-6 text-heritage-red mx-auto mb-1" />
-                        <span className="text-xs font-bold text-heritage-indigo block">Chụp ảnh từ Camera</span>
-                        <span className="text-[10px] text-heritage-subtext">Hỗ trợ tự động nén ảnh Web Worker</span>
-                      </div>
-                    </div>
+                  <ImageUploadDropzone
+                    onFileReady={(compressedFile) => {
+                      setCameraError(null);
+                      const nextUrl = createManagedUrl(compressedFile);
+                      revokeUrl(photoUrl);
+                      setPhotoUrl(nextUrl);
+                    }}
+                    previewUrl={photoUrl}
+                    onClearPreview={() => {
+                      revokeUrl(photoUrl);
+                      setPhotoUrl('');
+                    }}
+                    label={t('passportWizard.dropzoneLabel')}
+                  />
+
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => cameraInputRef.current?.click()}
+                      disabled={isCompressingCamera}
+                      className="min-h-[48px] px-4 py-2.5 rounded-xl border border-heritage-border bg-heritage-surfaceElevated hover:bg-heritage-surface text-heritage-indigo font-bold text-base inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <Camera className="w-4 h-4 text-heritage-red" aria-hidden="true" />
+                      <span>
+                        {isCompressingCamera
+                          ? t('passportWizard.compressing')
+                          : t('passportWizard.cameraButton')}
+                      </span>
+                    </button>
+                    <input
+                      ref={cameraInputRef}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      className="hidden"
+                      onChange={handleCameraInputChange}
+                    />
                   </div>
                 </div>
               )}
 
-              {/* STEP 3: VIDEO KÝ SỰ CHẾ TÁC */}
               {currentStep === 3 && (
-                <div className="space-y-4 animate-in fade-in duration-200">
+                <div className="space-y-4">
                   <div className="space-y-1">
-                    <span className="text-xs uppercase tracking-widest text-heritage-red font-bold">Bước 3 / 7</span>
+                    <span className="text-xs text-heritage-red font-bold tabular-nums">
+                      {t('passportWizard.stepProgress', { step: 3 })}
+                    </span>
                     <h4 className="text-lg font-heading font-bold text-heritage-indigo">
-                      Video Ký Sự Quy Trình Chế Tác
+                      {t('passportWizard.step3Heading')}
                     </h4>
-                    <p className="text-xs text-heritage-subtext">
-                      Liên kết video tư liệu quay lại quá trình tạo hình trên bàn xoay hoặc nung củi.
-                    </p>
+                    <p className="text-xs text-heritage-subtext">{t('passportWizard.step3Desc')}</p>
                   </div>
 
-                  <div className="space-y-3 pt-2">
-                    <label className="text-xs font-bold text-black block">
-                      Liên kết Video Youtube / S3 Storage:
+                  <div className="space-y-3 pt-1">
+                    <label
+                      htmlFor="wizard-video-url"
+                      className="text-base font-bold text-heritage-inkDark block"
+                    >
+                      {t('passportWizard.videoLabel')}
                     </label>
                     <input
+                      id="wizard-video-url"
                       type="text"
                       value={videoUrl}
                       onChange={(e) => setVideoUrl(e.target.value)}
-                      className="w-full px-4 py-2.5 rounded-xl border border-heritage-border text-xs text-heritage-indigo bg-white focus:outline-none focus:ring-2 focus:ring-heritage-indigo font-mono"
+                      className={`${inputClass} font-mono`}
                     />
-                    <div className="p-3 bg-heritage-surface rounded-xl text-xs text-heritage-subtext flex items-center gap-2">
-                      <Video className="w-4 h-4 text-heritage-red" />
-                      <span>Video tài liệu sẽ được nhúng trực tiếp vào Hộ Chiếu Di Sản của tác phẩm.</span>
+                    <div className="p-3 bg-heritage-surface rounded-xl text-xs text-heritage-subtext flex items-center gap-2 border border-heritage-border">
+                      <Video className="w-4 h-4 text-heritage-red shrink-0" aria-hidden="true" />
+                      <span>{t('passportWizard.videoHint')}</span>
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* STEP 4: CÂU CHUYỆN NGHỆ NHÂN (VOICE-TO-TEXT) */}
               {currentStep === 4 && (
-                <div className="space-y-4 animate-in fade-in duration-200">
-                  <div className="flex items-center justify-between">
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="space-y-1">
-                      <span className="text-xs uppercase tracking-widest text-heritage-red font-bold">Bước 4 / 7</span>
+                      <span className="text-xs text-heritage-red font-bold tabular-nums">
+                        {t('passportWizard.stepProgress', { step: 4 })}
+                      </span>
                       <h4 className="text-lg font-heading font-bold text-heritage-indigo">
-                        Câu Chuyện &amp; Tâm Huyết Của Nghệ Nhân
+                        {t('passportWizard.step4Heading')}
                       </h4>
                     </div>
 
                     <button
+                      type="button"
                       onClick={toggleSpeech}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm ${
-                        isListening 
-                          ? 'bg-red-600 text-white animate-pulse' 
-                          : 'bg-heritage-red text-white hover:brightness-110'
+                      className={`min-h-[48px] px-4 py-2 rounded-xl text-base font-bold flex items-center gap-2 transition-colors cursor-pointer ${
+                        isListening
+                          ? 'bg-heritage-danger text-heritage-paper'
+                          : 'bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper'
                       }`}
-                      style={{ backgroundColor: isListening ? '#DC2626' : '#8B1E1E' }}
                     >
-                      {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4 text-heritage-gold" />}
-                      <span>{isListening ? 'Đang Nghe...' : 'Nói Qua Micro'}</span>
+                      {isListening ? (
+                        <MicOff className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <Mic className="w-4 h-4 text-heritage-goldLight" aria-hidden="true" />
+                      )}
+                      <span>{isListening ? t('artisanStudio.voiceListen') : t('artisanStudio.voiceInput')}</span>
                     </button>
                   </div>
 
-                  <p className="text-xs text-heritage-subtext">
-                    Nghệ nhân có thể nói trực tiếp qua micro, hệ thống tự động chuyển giọng nói thành văn bản.
-                  </p>
+                  {!isSupported && (
+                    <div
+                      role="status"
+                      className="p-3 rounded-xl bg-heritage-surface border border-heritage-border text-xs text-heritage-subtext flex items-center gap-2"
+                    >
+                      <AlertCircle className="w-4 h-4 text-heritage-bronze shrink-0" aria-hidden="true" />
+                      <span>{t('artisanStudio.speechUnsupportedHint')}</span>
+                    </div>
+                  )}
+
+                  {speechError && (
+                    <div
+                      role="alert"
+                      className="p-3 rounded-xl bg-heritage-danger/10 border border-heritage-danger/30 text-xs text-heritage-danger flex items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>{t(speechError.messageKey)}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={clearError}
+                        className="text-xs font-bold underline cursor-pointer shrink-0"
+                      >
+                        {t('artisanStudio.dismiss')}
+                      </button>
+                    </div>
+                  )}
 
                   <textarea
+                    aria-label={t('passportWizard.storyAriaLabel')}
                     rows={4}
                     value={artisanStory}
                     onChange={(e) => setArtisanStory(e.target.value)}
-                    className="w-full p-4 rounded-2xl border border-heritage-border text-xs text-heritage-indigo focus:outline-none focus:ring-2 focus:ring-heritage-indigo bg-white shadow-inner font-serif leading-relaxed"
+                    className="w-full p-4 rounded-xl border border-heritage-border text-base text-heritage-indigo focus:outline-none focus:border-heritage-indigo bg-heritage-surfaceElevated leading-relaxed"
                   />
                 </div>
               )}
 
-              {/* STEP 5: CHẤT LIỆU & QUY CÁCH */}
               {currentStep === 5 && (
-                <div className="space-y-4 animate-in fade-in duration-200">
+                <div className="space-y-4">
                   <div className="space-y-1">
-                    <span className="text-xs uppercase tracking-widest text-heritage-red font-bold">Bước 5 / 7</span>
+                    <span className="text-xs text-heritage-red font-bold tabular-nums">
+                      {t('passportWizard.stepProgress', { step: 5 })}
+                    </span>
                     <h4 className="text-lg font-heading font-bold text-heritage-indigo">
-                      Chất Liệu &amp; Kỹ Thuật Độc Bản
+                      {t('passportWizard.step5Heading')}
                     </h4>
-                    <p className="text-xs text-heritage-subtext">
-                      Ghi rõ loại đất, chất men và nhiệt độ lò nung.
-                    </p>
+                    <p className="text-xs text-heritage-subtext">{t('passportWizard.step5Desc')}</p>
                   </div>
 
-                  <div className="space-y-3 pt-2">
+                  <div className="space-y-3 pt-1">
                     <div>
-                      <label className="text-xs font-bold text-black block mb-1">Chất liệu tự nhiên:</label>
+                      <label
+                        htmlFor="wizard-material"
+                        className="text-base font-bold text-heritage-inkDark block mb-1"
+                      >
+                        {t('passportWizard.materialLabel')}
+                      </label>
                       <input
+                        id="wizard-material"
                         type="text"
                         value={material}
                         onChange={(e) => setMaterial(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-xl border border-heritage-border text-xs text-heritage-indigo bg-white focus:outline-none font-bold"
+                        className={inputClass}
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-xs font-bold text-black block mb-1">Kích thước quy cách:</label>
+                        <label
+                          htmlFor="wizard-dimensions"
+                          className="text-base font-bold text-heritage-inkDark block mb-1"
+                        >
+                          {t('passportWizard.dimensionsLabel')}
+                        </label>
                         <input
+                          id="wizard-dimensions"
                           type="text"
                           value={dimensions}
                           onChange={(e) => setDimensions(e.target.value)}
-                          className="w-full px-4 py-2.5 rounded-xl border border-heritage-border text-xs text-heritage-indigo bg-white focus:outline-none font-bold"
+                          className={inputClass}
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-black block mb-1">Nhiệt độ nung:</label>
+                        <label
+                          htmlFor="wizard-firing"
+                          className="text-base font-bold text-heritage-inkDark block mb-1"
+                        >
+                          {t('passportWizard.firingLabel')}
+                        </label>
                         <input
+                          id="wizard-firing"
                           type="text"
                           value={firingTemp}
                           onChange={(e) => setFiringTemp(e.target.value)}
-                          className="w-full px-4 py-2.5 rounded-xl border border-heritage-border text-xs text-heritage-indigo bg-white focus:outline-none font-bold"
+                          className={inputClass}
                         />
                       </div>
                     </div>
@@ -324,135 +461,125 @@ export const CreatePassportWizardModal: React.FC<CreatePassportWizardModalProps>
                 </div>
               )}
 
-              {/* STEP 6: XEM TRƯỚC HỘ CHIẾU SỐ */}
               {currentStep === 6 && (
-                <div className="space-y-4 animate-in fade-in duration-200">
+                <div className="space-y-4">
                   <div className="space-y-1">
-                    <span className="text-xs uppercase tracking-widest text-heritage-red font-bold">Bước 6 / 7</span>
+                    <span className="text-xs text-heritage-red font-bold tabular-nums">
+                      {t('passportWizard.stepProgress', { step: 6 })}
+                    </span>
                     <h4 className="text-lg font-heading font-bold text-heritage-indigo">
-                      Xem Trước Hộ Chiếu Di Sản (Passport Preview)
+                      {t('passportWizard.step6Heading')}
                     </h4>
-                    <p className="text-xs text-heritage-subtext">
-                      Kiểm tra hình ảnh và các thông số trước khi băm Merkle Root lên Blockchain.
-                    </p>
+                    <p className="text-xs text-heritage-subtext">{t('passportWizard.step6Desc')}</p>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-heritage-surface border border-heritage-gold/50 flex flex-col sm:flex-row gap-4 items-center">
-                    <img src={photoUrl} alt="Thumbnail" className="w-24 h-24 rounded-xl object-cover border border-heritage-gold shadow-sm shrink-0" />
-                    <div className="space-y-1.5 text-xs flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-heading font-bold text-sm text-heritage-indigo">{productName}</span>
-                        <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Độc Bản</span>
+                  <div className="p-4 rounded-xl bg-heritage-surface border border-heritage-border flex flex-col sm:flex-row gap-4 items-center">
+                    <img
+                      src={photoUrl || VIETNAM_PRODUCT_IMAGES.BINH_GOM_MEN_LAM}
+                      alt={t('passportWizard.photoAlt', { name: productName })}
+                      className="w-24 h-24 rounded-xl object-cover border border-heritage-bronze shrink-0"
+                    />
+                    <div className="space-y-1.5 text-sm flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-heading font-bold text-base text-heritage-indigo">
+                          {productName}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded bg-heritage-success/10 text-heritage-success text-xs font-bold">
+                          {t('passportWizard.uniqueBadge')}
+                        </span>
                       </div>
-                      <p className="text-heritage-subtext line-clamp-1 italic font-serif">"{artisanStory}"</p>
-                      <div className="flex items-center gap-4 text-[11px] font-mono">
-                        <span>Giá: <strong className="text-heritage-red">{Number(productPrice).toLocaleString('vi-VN')} ₫</strong></span>
-                        <span>Quy cách: <strong>{dimensions}</strong></span>
+                      <p className="text-heritage-subtext line-clamp-2 italic text-xs">“{artisanStory}”</p>
+                      <div className="flex items-center gap-4 text-xs flex-wrap tabular-nums">
+                        <span>
+                          {t('passportWizard.previewPrice')}{' '}
+                          <strong className="text-heritage-red">
+                            {Number(productPrice || 0).toLocaleString('vi-VN')} ₫
+                          </strong>
+                        </span>
+                        <span>
+                          {t('passportWizard.previewSpecs')} <strong>{dimensions}</strong>
+                        </span>
                       </div>
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* STEP 7: PHÁT HÀNH BLOCKCHAIN */}
               {currentStep === 7 && (
-                <div className="space-y-4 text-center py-6 animate-in fade-in duration-200">
-                  <div className="w-16 h-16 rounded-full bg-heritage-surface border-2 border-heritage-gold flex items-center justify-center mx-auto text-heritage-gold shadow-md">
-                    <ShieldCheck className="w-8 h-8 text-heritage-red" />
+                <div className="space-y-4 text-center py-4">
+                  <div className="w-16 h-16 rounded-full bg-heritage-surface border-2 border-heritage-gold flex items-center justify-center mx-auto">
+                    <ShieldCheck className="w-8 h-8 text-heritage-red" aria-hidden="true" />
                   </div>
 
-                  <div className="space-y-1 max-w-md mx-auto">
+                  <div className="space-y-1.5 max-w-md mx-auto">
                     <h4 className="font-heading font-bold text-xl text-heritage-indigo">
-                      Sẵn Sàng Phát Hành Hộ Chiếu Di Sản Số
+                      {t('passportWizard.step7Heading')}
                     </h4>
-                    <p className="text-xs text-heritage-subtext">
-                      Khi bác nhấn nút xác nhận, hệ thống sẽ gom hash Merkle Root và gửi transaction on-chain bất đồng bộ lên sổ cái Blockchain.
+                    <p className="text-xs text-heritage-subtext leading-relaxed">
+                      {t('passportWizard.step7Desc')}
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-black/5 text-xs font-mono text-heritage-indigo max-w-sm mx-auto">
-                    <span>Mã dự kiến: </span>
-                    <strong className="text-heritage-red">VN-BT{Math.floor(100000 + Math.random() * 900000)}</strong>
+                  <div className="p-4 rounded-xl bg-heritage-surface border border-heritage-border text-xs text-heritage-indigo max-w-md mx-auto font-semibold">
+                    {t('passportWizard.pendingCodeLabel')}
                   </div>
                 </div>
               )}
             </>
           ) : (
-            /* TRẠNG THÁI PHÁT HÀNH THÀNH CÔNG */
-            <div className="py-8 text-center space-y-4 animate-in fade-in duration-300">
-              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-md">
-                <CheckCircle2 className="w-8 h-8" />
+            <div className="py-8 text-center space-y-4">
+              <div className="w-16 h-16 rounded-full bg-heritage-success/15 text-heritage-success flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-8 h-8" aria-hidden="true" />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <h4 className="font-heading font-bold text-xl text-heritage-indigo">
-                  Chúc Mừng Bác Nghệ Nhân!
+                  {t('passportWizard.successTitle')}
                 </h4>
-                <p className="text-xs text-heritage-subtext max-w-md mx-auto">
-                  Hộ Chiếu Di Sản Số của tác phẩm <strong>{productName}</strong> đã được khởi tạo thành công và gửi tới Ban Quản Lý Làng thẩm định.
+                <p className="text-sm text-heritage-subtext max-w-md mx-auto">
+                  {t('passportWizard.successDesc', { name: productName })}
                 </p>
               </div>
 
-              <div className="pt-4 flex justify-center gap-3">
-                <Button
-                  variant="heritage"
-                  onClick={onClose}
-                  className="px-6 py-2.5 text-xs shadow-md"
-                >
-                  Xong &amp; Về Studio
+              <div className="pt-4 flex justify-center">
+                <Button variant="heritage" onClick={onClose}>
+                  {t('passportWizard.doneButton')}
                 </Button>
               </div>
             </div>
           )}
 
-          {/* Action Footer Buttons */}
           {!isPublished && (
-            <div className="pt-6 border-t border-heritage-border flex items-center justify-between">
+            <div className="pt-4 border-t border-heritage-border flex items-center justify-between gap-3">
               {currentStep > 1 ? (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleBack}
-                  className="text-xs"
-                >
-                  <ChevronLeft className="w-4 h-4 mr-1" />
-                  Quay Lại
+                <Button variant="secondary" onClick={handleBack} className="min-h-[48px] text-base">
+                  <ChevronLeft className="w-4 h-4 mr-1" aria-hidden="true" />
+                  <span>{t('passportWizard.back')}</span>
                 </Button>
               ) : (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={onClose}
-                  className="text-xs"
-                >
-                  THOÁT
+                <Button variant="secondary" onClick={onClose} className="min-h-[48px] text-base">
+                  {t('common.exit')}
                 </Button>
               )}
 
               {currentStep < 7 ? (
-                <Button
-                  variant="heritage"
-                  size="sm"
-                  onClick={handleNext}
-                  className="text-xs shadow-sm"
-                >
-                  <span>Tiếp Tục</span>
-                  <ChevronRight className="w-4 h-4 ml-1" />
+                <Button variant="heritage" onClick={handleNext} className="min-h-[48px] text-base">
+                  <span>{t('passportWizard.next')}</span>
+                  <ChevronRight className="w-4 h-4 ml-1" aria-hidden="true" />
                 </Button>
               ) : (
                 <Button
-                  variant="heritage"
-                  size="sm"
+                  variant="primary"
                   onClick={handlePublish}
                   disabled={isPublishing}
-                  className="text-xs shadow-md bg-emerald-700 hover:bg-emerald-800"
+                  className="min-h-[48px] text-base"
                 >
-                  {isPublishing ? 'Đang phát hành on-chain...' : 'LƯU DỮ LIỆU & PHÁT HÀNH'}
+                  {isPublishing ? t('passportWizard.publishing') : t('passportWizard.publish')}
                 </Button>
               )}
             </div>
           )}
         </div>
       </div>
-    </div>
+    </HeritageModal>
   );
 };

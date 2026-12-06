@@ -1,10 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Package, ShieldCheck, Clock, CheckCircle2, AlertTriangle, 
-  RotateCcw, ExternalLink, QrCode, XCircle, Truck, RefreshCw
+import React, { useState, useEffect, useId, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import {
+  Package,
+  ShieldCheck,
+  Clock,
+  CheckCircle2,
+  AlertTriangle,
+  RotateCcw,
+  QrCode,
+  XCircle,
+  Truck,
+  RefreshCw,
 } from 'lucide-react';
 import { HeritageModal } from '../ui/HeritageModal';
-import { Button } from '../ui/Button';
 import { orderApi, OrderDto } from '../../services/orderApi';
 
 interface OrderHistoryModalProps {
@@ -16,72 +25,96 @@ interface OrderHistoryModalProps {
 export const OrderHistoryModal: React.FC<OrderHistoryModalProps> = ({
   isOpen,
   onClose,
-  onViewQr
+  onViewQr,
 }) => {
+  const { t } = useTranslation('commerce');
+  const disputeReasonId = useId();
+  const evidenceUrlId = useId();
+  const cancelReasonId = useId();
+
   const [orders, setOrders] = useState<OrderDto[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<OrderDto | null>(null);
 
   // Dispute modal sub-state
   const [isDisputeOpen, setIsDisputeOpen] = useState(false);
   const [disputeReason, setDisputeReason] = useState('');
   const [evidenceUrl, setEvidenceUrl] = useState('');
+  const [disputeError, setDisputeError] = useState<string | null>(null);
   const [isSubmittingDispute, setIsSubmittingDispute] = useState(false);
 
   // Cancel order modal sub-state
   const [isCancelOpen, setIsCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const [isSubmittingCancel, setIsSubmittingCancel] = useState(false);
 
   // VietQR modal sub-state
   const [qrModalOrder, setQrModalOrder] = useState<OrderDto | null>(null);
 
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
     setIsLoading(true);
+    setFetchError(null);
     try {
       const data = await orderApi.getMyOrders();
-      setOrders(data);
-    } catch (err) {
-      console.error('Lỗi tải danh sách đơn hàng:', err);
+      setOrders(Array.isArray(data) ? data : []);
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error && err.message ? err.message : t('orderHistory.emptyDesc');
+      setFetchError(msg);
+      setOrders([]);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
     if (isOpen) {
-      fetchOrders();
+      void fetchOrders();
     }
-  }, [isOpen]);
+  }, [isOpen, fetchOrders]);
 
   const handleOpenDispute = (order: OrderDto) => {
     setSelectedOrder(order);
     setDisputeReason('');
     setEvidenceUrl('');
+    setDisputeError(null);
     setIsDisputeOpen(true);
   };
 
   const handleOpenCancel = (order: OrderDto) => {
     setSelectedOrder(order);
     setCancelReason('');
+    setCancelError(null);
     setIsCancelOpen(true);
   };
 
   const handleSubmitDispute = async () => {
     if (!selectedOrder) return;
     if (!disputeReason.trim()) {
-      alert('Vui lòng nhập lý do khiếu nại.');
+      const msg = t('validation.required', { field: t('orderHistory.disputeReasonLabel') });
+      setDisputeError(msg);
+      toast.error(msg);
       return;
     }
 
+    setDisputeError(null);
     setIsSubmittingDispute(true);
     try {
-      await orderApi.disputeEscrow(selectedOrder.id, disputeReason.trim(), evidenceUrl.trim() || undefined);
-      alert('Đã gửi khiếu nại thành công! Tiền ký quỹ Escrow được tạm khóa để bảo vệ bạn.');
+      await orderApi.disputeEscrow(
+        selectedOrder.id,
+        disputeReason.trim(),
+        evidenceUrl.trim() || undefined
+      );
+      toast.success(t('orderHistory.disputeSuccess'));
       setIsDisputeOpen(false);
-      fetchOrders();
-    } catch (err: any) {
-      alert(err.message || 'Lỗi gửi khiếu nại ký quỹ.');
+      void fetchOrders();
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error && err.message ? err.message : t('orderHistory.disputeError');
+      setDisputeError(message);
+      toast.error(message);
     } finally {
       setIsSubmittingDispute(false);
     }
@@ -90,18 +123,24 @@ export const OrderHistoryModal: React.FC<OrderHistoryModalProps> = ({
   const handleSubmitCancel = async () => {
     if (!selectedOrder) return;
     if (!cancelReason.trim()) {
-      alert('Vui lòng nhập lý do hủy đơn.');
+      const msg = t('validation.required', { field: t('orderHistory.cancelReasonLabel') });
+      setCancelError(msg);
+      toast.error(msg);
       return;
     }
 
+    setCancelError(null);
     setIsSubmittingCancel(true);
     try {
       await orderApi.cancelOrder(selectedOrder.id, cancelReason.trim());
-      alert('Đã hủy đơn hàng thành công!');
+      toast.success(t('orderHistory.cancelSuccess'));
       setIsCancelOpen(false);
-      fetchOrders();
-    } catch (err: any) {
-      alert(err.message || 'Lỗi hủy đơn hàng.');
+      void fetchOrders();
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error && err.message ? err.message : t('orderHistory.cancelError');
+      setCancelError(message);
+      toast.error(message);
     } finally {
       setIsSubmittingCancel(false);
     }
@@ -111,57 +150,65 @@ export const OrderHistoryModal: React.FC<OrderHistoryModalProps> = ({
     switch (status) {
       case 'PREPARING':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-            <Clock className="w-3.5 h-3.5" /> Chờ Chuẩn Bị
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-heritage-bronze/10 text-heritage-bronze border border-heritage-bronze/35">
+            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t('orderHistory.shipping.PREPARING')}</span>
           </span>
         );
       case 'CRAFTING':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-            <RotateCcw className="w-3.5 h-3.5 animate-spin" /> Đang Chế Tác
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-heritage-indigo/10 text-heritage-indigo border border-heritage-indigo/25">
+            <RotateCcw className="w-3.5 h-3.5 motion-safe:animate-spin" aria-hidden="true" />
+            <span>{t('orderHistory.shipping.CRAFTING')}</span>
           </span>
         );
       case 'SHIPPED':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-            <Truck className="w-3.5 h-3.5" /> Đang Giao Hàng
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-heritage-celadon/10 text-heritage-celadon border border-heritage-celadon/30">
+            <Truck className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t('orderHistory.shipping.SHIPPED')}</span>
           </span>
         );
       case 'DELIVERED':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Giao Thành Công
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-heritage-success/10 text-heritage-success border border-heritage-success/30">
+            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t('orderHistory.shipping.DELIVERED')}</span>
           </span>
         );
       case 'CANCELLED':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-100 text-stone-600 border border-stone-200">
-            <XCircle className="w-3.5 h-3.5" /> Đã Hủy
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-heritage-surface text-heritage-subtext border border-heritage-border">
+            <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t('orderHistory.shipping.CANCELLED')}</span>
           </span>
         );
       default:
-        return <span className="text-xs text-stone-500">{status}</span>;
+        return <span className="text-xs text-heritage-subtext">{status}</span>;
     }
   };
 
   const getEscrowBadge = (escrowStatus: string, isDisputed?: boolean) => {
     if (isDisputed || escrowStatus === 'DISPUTED') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-300">
-          <AlertTriangle className="w-3.5 h-3.5 text-rose-600" /> Ký Quỹ Đang Khiếu Nại
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-heritage-danger/10 text-heritage-danger border border-heritage-danger/30">
+          <AlertTriangle className="w-3.5 h-3.5 text-heritage-danger" aria-hidden="true" />
+          <span>{t('orderHistory.escrow.DISPUTED')}</span>
         </span>
       );
     }
     if (escrowStatus === 'RELEASED') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-300">
-          <ShieldCheck className="w-3.5 h-3.5 text-teal-600" /> Đã Giải Ngân Cho Nghệ Nhân
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-heritage-celadon/10 text-heritage-celadon border border-heritage-celadon/30">
+          <ShieldCheck className="w-3.5 h-3.5 text-heritage-celadon" aria-hidden="true" />
+          <span>{t('orderHistory.escrow.RELEASED')}</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300">
-        <ShieldCheck className="w-3.5 h-3.5 text-amber-600" /> Ký Quỹ Bảo Vệ 7 Ngày
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-heritage-bronze/10 text-heritage-bronze border border-heritage-bronze/35">
+        <ShieldCheck className="w-3.5 h-3.5 text-heritage-bronze" aria-hidden="true" />
+        <span>{t('orderHistory.escrow.HOLDING')}</span>
       </span>
     );
   };
@@ -171,57 +218,90 @@ export const OrderHistoryModal: React.FC<OrderHistoryModalProps> = ({
       <HeritageModal
         isOpen={isOpen}
         onClose={onClose}
-        title="BHTT"
-        subtitle="Lịch Sử Đơn Hàng & Bảo Vệ Ký Quỹ Escrow"
+        title={t('orderHistory.title')}
+        subtitle={t('orderHistory.subtitle')}
         maxWidth="3xl"
       >
         <div className="space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-stone-200">
-            <span className="text-xs font-bold text-stone-600 uppercase tracking-wider">
-              Danh sách đơn đặt hàng của bạn ({orders.length})
+          <div className="flex items-center justify-between pb-2 border-b border-heritage-border">
+            <span className="text-xs font-bold text-heritage-subtext tabular-nums">
+              {t('orderHistory.listCount', { count: orders.length })}
             </span>
             <button
-              onClick={fetchOrders}
-              className="p-1.5 text-stone-500 hover:text-stone-800 rounded-lg hover:bg-stone-100 transition-colors"
-              title="Làm mới danh sách"
+              type="button"
+              onClick={() => void fetchOrders()}
+              aria-label={t('orderHistory.refreshAria')}
+              title={t('orderHistory.refreshAria')}
+              className="p-1.5 text-heritage-subtext hover:text-heritage-indigo rounded-lg hover:bg-heritage-surface transition-colors cursor-pointer"
             >
-              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+              <RefreshCw
+                className={`w-4 h-4 ${isLoading ? 'motion-safe:animate-spin' : ''}`}
+                aria-hidden="true"
+              />
             </button>
           </div>
 
+          {fetchError && (
+            <div
+              role="alert"
+              className="p-3 rounded-lg bg-heritage-dangerTint border border-heritage-dangerBorder text-xs font-semibold text-heritage-danger flex items-center justify-between gap-3"
+            >
+              <span>{fetchError}</span>
+              <button
+                type="button"
+                onClick={() => void fetchOrders()}
+                className="px-2.5 py-1 rounded bg-heritage-surfaceElevated border border-heritage-border text-heritage-indigo text-xs font-bold cursor-pointer"
+              >
+                {t('orderHistory.refreshAria')}
+              </button>
+            </div>
+          )}
+
           {isLoading ? (
-            <div className="py-12 text-center text-stone-500 text-sm">
-              Đang tải danh sách đơn hàng...
+            <div role="status" className="py-12 text-center text-heritage-subtext text-sm">
+              {t('orderHistory.loading')}
             </div>
           ) : orders.length === 0 ? (
             <div className="py-12 text-center space-y-3">
-              <Package className="w-12 h-12 text-stone-300 mx-auto" />
-              <p className="text-sm font-semibold text-stone-600">Bạn chưa có đơn đặt hàng nào.</p>
-              <p className="text-xs text-stone-400">Các tác phẩm bạn đặt mua sẽ hiển thị kèm mã theo dõi và trạng thái ký quỹ tại đây.</p>
+              <Package className="w-12 h-12 text-heritage-borderStrong mx-auto" aria-hidden="true" />
+              <p className="text-sm font-semibold text-heritage-indigo">
+                {t('orderHistory.emptyTitle')}
+              </p>
+              <p className="text-xs text-heritage-subtext max-w-md mx-auto">
+                {t('orderHistory.emptyDesc')}
+              </p>
             </div>
           ) : (
             <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
               {orders.map((order) => (
                 <div
                   key={order.id}
-                  className="bg-stone-50 border border-stone-200 rounded-xl p-4 space-y-3 hover:border-amber-400/50 transition-all shadow-sm"
+                  className="bg-heritage-surfaceElevated border border-heritage-border rounded-xl p-4 space-y-3 hover:border-heritage-borderStrong transition-colors"
                 >
                   {/* Header đơn hàng */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-stone-200/80">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-heritage-border">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-sm text-[#1C2D37]">
+                        <span className="font-mono font-bold text-sm text-heritage-inkDark tabular-nums">
                           {order.orderCode}
                         </span>
-                        <span className="text-xs text-stone-400">
+                        <span className="text-xs text-heritage-subtext tabular-nums">
                           ({new Date(order.createdAt).toLocaleDateString('vi-VN')})
                         </span>
                       </div>
-                      <div className="text-xs text-stone-500 mt-0.5">
-                        Người nhận: <span className="font-semibold text-stone-700">{order.customerName}</span> • {order.shippingAddress}
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-heritage-subtext mt-0.5">
+                        <span>
+                          {t('orderHistory.recipientLabel')}{' '}
+                          <span className="font-semibold text-heritage-indigo">
+                            {order.customerName}
+                          </span>
+                        </span>
+                        <span className="border-l border-heritage-border pl-2">
+                          {order.shippingAddress}
+                        </span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {getShippingBadge(order.shippingStatus)}
                       {getEscrowBadge(order.escrowStatus, order.isDisputed)}
                     </div>
@@ -230,31 +310,47 @@ export const OrderHistoryModal: React.FC<OrderHistoryModalProps> = ({
                   {/* Danh sách mặt hàng */}
                   <div className="space-y-2">
                     {order.items?.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between text-xs py-1">
-                        <div className="flex items-center gap-2">
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 text-xs py-1"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
                           {item.productImageUrl ? (
                             <img
                               src={item.productImageUrl}
                               alt={item.productName}
-                              className="w-10 h-10 object-cover rounded-lg border border-stone-200"
+                              className="w-10 h-10 object-cover rounded-lg border border-heritage-border shrink-0"
                             />
                           ) : (
-                            <div className="w-10 h-10 bg-stone-200 rounded-lg flex items-center justify-center text-stone-400">
-                              <Package className="w-5 h-5" />
+                            <div className="w-10 h-10 bg-heritage-surface rounded-lg flex items-center justify-center text-heritage-subtext shrink-0 border border-heritage-border">
+                              <Package className="w-5 h-5" aria-hidden="true" />
                             </div>
                           )}
-                          <div>
-                            <p className="font-semibold text-stone-800">{item.productName}</p>
-                            <p className="text-[11px] text-stone-400">
-                              {item.skuCode && `SKU: ${item.skuCode}`}
-                              {item.artisanName && ` • Nghệ nhân: ${item.artisanName}`}
+                          <div className="min-w-0">
+                            <p className="font-semibold text-heritage-indigo truncate">
+                              {item.productName}
                             </p>
+                            <div className="flex flex-wrap items-center gap-2 text-xs text-heritage-subtext">
+                              {item.skuCode && (
+                                <span className="font-mono">
+                                  {t('orderHistory.skuPrefix', { sku: item.skuCode })}
+                                </span>
+                              )}
+                              {item.artisanName && (
+                                <span className="border-l border-heritage-border pl-2">
+                                  {t('orderHistory.artisanPrefix', { name: item.artisanName })}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <span className="text-stone-500">x{item.quantity}</span>
-                          <span className="ml-3 font-semibold text-[#8B1E1E]">
-                            {(item.subtotal || item.unitPrice * item.quantity).toLocaleString('vi-VN')} đ
+                        <div className="text-right shrink-0 tabular-nums">
+                          <span className="text-heritage-subtext">x{item.quantity}</span>
+                          <span className="ml-3 font-semibold text-heritage-red">
+                            {(item.subtotal || item.unitPrice * item.quantity).toLocaleString(
+                              'vi-VN'
+                            )}{' '}
+                            ₫
                           </span>
                         </div>
                       </div>
@@ -262,18 +358,19 @@ export const OrderHistoryModal: React.FC<OrderHistoryModalProps> = ({
                   </div>
 
                   {/* Footer & Actions */}
-                  <div className="pt-2 border-t border-stone-200/80 flex flex-wrap items-center justify-between gap-3">
+                  <div className="pt-2 border-t border-heritage-border flex flex-wrap items-center justify-between gap-3">
                     <div className="text-xs">
-                      <span className="text-stone-500">Tổng thanh toán: </span>
-                      <span className="font-bold text-sm text-[#8B1E1E]">
-                        {(order.finalAmount || order.totalAmount).toLocaleString('vi-VN')} đ
+                      <span className="text-heritage-subtext">{t('orderHistory.totalLabel')} </span>
+                      <span className="font-bold text-sm text-heritage-red tabular-nums">
+                        {(order.finalAmount || order.totalAmount).toLocaleString('vi-VN')} ₫
                       </span>
-                      <span className="text-stone-400 ml-2">({order.paymentMethod})</span>
+                      <span className="text-heritage-subtext ml-2">({order.paymentMethod})</span>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {order.paymentMethod === 'VIETQR' && (
                         <button
+                          type="button"
                           onClick={() => {
                             if (onViewQr) {
                               onViewQr(order);
@@ -281,27 +378,31 @@ export const OrderHistoryModal: React.FC<OrderHistoryModalProps> = ({
                               setQrModalOrder(order);
                             }
                           }}
-                          className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-stone-200 text-stone-700 hover:bg-stone-300 transition-colors flex items-center gap-1.5"
+                          className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-heritage-surface text-heritage-indigo hover:bg-heritage-border/60 transition-colors flex items-center gap-1.5 cursor-pointer"
                         >
-                          <QrCode className="w-3.5 h-3.5 text-heritage-red" /> Mã VietQR
+                          <QrCode className="w-3.5 h-3.5 text-heritage-red" aria-hidden="true" />
+                          <span>{t('orderHistory.viewVietQr')}</span>
                         </button>
                       )}
 
                       {order.shippingStatus === 'PREPARING' && (
                         <button
+                          type="button"
                           onClick={() => handleOpenCancel(order)}
-                          className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-rose-300 text-rose-700 hover:bg-rose-50 transition-colors"
+                          className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-heritage-danger/40 text-heritage-danger hover:bg-heritage-dangerTint transition-colors cursor-pointer"
                         >
-                          Hủy Đơn Hàng
+                          {t('orderHistory.cancelOrderBtn')}
                         </button>
                       )}
 
                       {order.escrowStatus === 'HOLDING' && !order.isDisputed && (
                         <button
+                          type="button"
                           onClick={() => handleOpenDispute(order)}
-                          className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition-colors flex items-center gap-1"
+                          className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-heritage-bronze text-heritage-paper hover:bg-heritage-goldHover transition-colors flex items-center gap-1 cursor-pointer"
                         >
-                          <AlertTriangle className="w-3.5 h-3.5" /> Khiếu Nại Ký Quỹ
+                          <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{t('orderHistory.disputeEscrowBtn')}</span>
                         </button>
                       )}
                     </div>
@@ -317,47 +418,65 @@ export const OrderHistoryModal: React.FC<OrderHistoryModalProps> = ({
       <HeritageModal
         isOpen={isDisputeOpen}
         onClose={() => setIsDisputeOpen(false)}
-        title="BHTT"
-        subtitle={`Khiếu Nại Ký Quỹ Đơn Hàng ${selectedOrder?.orderCode || ''}`}
+        title={t('orderHistory.disputeModalTitle', { code: selectedOrder?.orderCode || '' })}
+        isDirty={Boolean(disputeReason.trim() || evidenceUrl.trim())}
         maxWidth="md"
         showFooter
-        onSave={handleSubmitDispute}
-        saveLabel="LƯU DỮ LIỆU"
-        cancelLabel="THOÁT"
+        onSave={() => void handleSubmitDispute()}
+        saveLabel={t('common.button.save')}
+        cancelLabel={t('common.button.cancel')}
         saveLoading={isSubmittingDispute}
       >
         <div className="space-y-4 text-xs font-sans">
-          <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 space-y-1">
+          {disputeError && (
+            <div
+              role="alert"
+              className="p-3 rounded-lg bg-heritage-dangerTint border border-heritage-dangerBorder text-xs font-semibold text-heritage-danger"
+            >
+              {disputeError}
+            </div>
+          )}
+          <div className="p-3 bg-heritage-bronze/10 border border-heritage-bronze/35 rounded-xl text-heritage-inkDark space-y-1">
             <p className="font-bold flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-amber-600" /> Chính Sách Bảo Vệ Người Mua Di Sản
+              <ShieldCheck className="w-4 h-4 text-heritage-bronze shrink-0" aria-hidden="true" />
+              <span>{t('orderHistory.disputePolicyTitle')}</span>
             </p>
-            <p className="text-[11px] leading-relaxed">
-              Khi bạn gửi khiếu nại, tiền ký quỹ sẽ được đóng băng ngay lập tức. Nghệ nhân và Ban Quản Lý Làng Nghề sẽ cùng đối soát giải quyết thỏa đáng hoặc hoàn tiền 100% cho bạn.
+            <p className="text-xs leading-relaxed text-heritage-ink">
+              {t('orderHistory.disputePolicyDesc')}
             </p>
           </div>
 
           <div>
-            <label className="block font-bold text-black mb-1">
-              Lý do khiếu nại <span className="text-red-500">*</span>
+            <label
+              htmlFor={disputeReasonId}
+              className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+            >
+              {t('orderHistory.disputeReasonLabel')}{' '}
+              <span className="text-heritage-danger" aria-hidden="true">*</span>
             </label>
             <textarea
+              id={disputeReasonId}
               value={disputeReason}
               onChange={(e) => setDisputeReason(e.target.value)}
-              placeholder="Mô tả chi tiết tình trạng sản phẩm (sai mẫu, vỡ nứt do vận chuyển, không đúng chứng nhận...)"
-              className="w-full px-3 py-2 text-xs text-[#1677ff] bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500 h-24"
+              placeholder={t('orderHistory.disputeReasonPlaceholder')}
+              className="w-full px-3 py-2 text-sm text-heritage-indigo bg-heritage-surfaceElevated border border-heritage-border rounded-lg focus:outline-none focus:border-heritage-indigo h-24"
             />
           </div>
 
           <div>
-            <label className="block font-bold text-black mb-1">
-              Link ảnh minh chứng (nếu có)
+            <label
+              htmlFor={evidenceUrlId}
+              className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+            >
+              {t('orderHistory.disputeEvidenceLabel')}
             </label>
             <input
+              id={evidenceUrlId}
               type="text"
               value={evidenceUrl}
               onChange={(e) => setEvidenceUrl(e.target.value)}
               placeholder="https://..."
-              className="w-full px-3 py-2 text-xs text-[#1677ff] bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="w-full px-3 py-2 text-sm text-heritage-indigo bg-heritage-surfaceElevated border border-heritage-border rounded-lg focus:outline-none focus:border-heritage-indigo"
             />
           </div>
         </div>
@@ -367,30 +486,43 @@ export const OrderHistoryModal: React.FC<OrderHistoryModalProps> = ({
       <HeritageModal
         isOpen={isCancelOpen}
         onClose={() => setIsCancelOpen(false)}
-        title="BHTT"
-        subtitle={`Xác Nhận Hủy Đơn Hàng ${selectedOrder?.orderCode || ''}`}
+        title={t('orderHistory.cancelModalTitle', { code: selectedOrder?.orderCode || '' })}
+        isDirty={Boolean(cancelReason.trim())}
         maxWidth="md"
         showFooter
-        onSave={handleSubmitCancel}
-        saveLabel="LƯU DỮ LIỆU"
-        cancelLabel="THOÁT"
+        onSave={() => void handleSubmitCancel()}
+        saveLabel={t('common.button.save')}
+        cancelLabel={t('common.button.cancel')}
         saveLoading={isSubmittingCancel}
       >
         <div className="space-y-4 text-xs font-sans">
-          <div className="p-3 bg-stone-100 border border-stone-200 rounded-xl text-stone-700">
-            Bạn có chắc chắn muốn hủy đơn hàng này không? Hành động này sẽ hủy yêu cầu chế tác tại xưởng nghệ nhân.
+          {cancelError && (
+            <div
+              role="alert"
+              className="p-3 rounded-lg bg-heritage-dangerTint border border-heritage-dangerBorder text-xs font-semibold text-heritage-danger"
+            >
+              {cancelError}
+            </div>
+          )}
+          <div className="p-3 bg-heritage-surface border border-heritage-border rounded-xl text-heritage-inkDark">
+            {t('orderHistory.cancelWarning')}
           </div>
 
           <div>
-            <label className="block font-bold text-black mb-1">
-              Lý do hủy đơn <span className="text-red-500">*</span>
+            <label
+              htmlFor={cancelReasonId}
+              className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+            >
+              {t('orderHistory.cancelReasonLabel')}{' '}
+              <span className="text-heritage-danger" aria-hidden="true">*</span>
             </label>
             <input
+              id={cancelReasonId}
               type="text"
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
-              placeholder="VD: Thay đổi nhu cầu, đặt nhầm địa chỉ..."
-              className="w-full px-3 py-2 text-xs text-[#1677ff] bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+              placeholder={t('orderHistory.cancelReasonPlaceholder')}
+              className="w-full px-3 py-2 text-sm text-heritage-indigo bg-heritage-surfaceElevated border border-heritage-border rounded-lg focus:outline-none focus:border-heritage-indigo"
             />
           </div>
         </div>
@@ -400,39 +532,60 @@ export const OrderHistoryModal: React.FC<OrderHistoryModalProps> = ({
       <HeritageModal
         isOpen={!!qrModalOrder}
         onClose={() => setQrModalOrder(null)}
-        title="BHTT"
-        subtitle={`Thanh Toán VietQR Cho Đơn Hàng ${qrModalOrder?.orderCode || ''}`}
+        title={t('orderHistory.qrModalTitle', { code: qrModalOrder?.orderCode || '' })}
         maxWidth="md"
-        showFooter
-        cancelLabel="THOÁT"
       >
         {qrModalOrder && (
           <div className="space-y-4 text-center font-sans text-xs">
-            <div className="p-4 bg-stone-50 rounded-2xl border border-stone-200 space-y-3">
-              <span className="text-xs font-bold text-heritage-indigo block">Quét Mã VietQR Để Chuyển Khoản:</span>
+            <div className="p-4 bg-heritage-surface rounded-xl border border-heritage-border space-y-3">
+              <span className="text-xs font-bold text-heritage-indigo block">
+                {t('orderHistory.qrScanPrompt')}
+              </span>
               <img
-                src={qrModalOrder.vietQrImageUrl || `https://api.vietqr.io/image/970436-1028741920-compact2.jpg?amount=${qrModalOrder.finalAmount || qrModalOrder.totalAmount}&addInfo=${qrModalOrder.orderCode}&accountName=QUY%20DI%20SAN%20LANG%20NGHE`}
-                alt="Mã QR Chuyển khoản"
-                className="w-48 h-48 mx-auto rounded-xl border border-stone-300 shadow-sm bg-white p-2"
+                src={
+                  qrModalOrder.vietQrImageUrl ||
+                  `https://api.vietqr.io/image/970436-1028741920-compact2.jpg?amount=${qrModalOrder.finalAmount || qrModalOrder.totalAmount}&addInfo=${qrModalOrder.orderCode}&accountName=QUY%20DI%20SAN%20LANG%20NGHE`
+                }
+                alt={t('orderHistory.qrAlt')}
+                className="w-48 h-48 mx-auto rounded-lg border border-heritage-border bg-heritage-surfaceElevated p-2"
               />
-              <div className="text-left space-y-1.5 pt-2 border-t border-stone-200 text-xs">
+              <div className="text-left space-y-1.5 pt-2 border-t border-heritage-border text-xs">
                 <div className="flex justify-between">
-                  <span className="text-stone-500">Mã đơn hàng:</span>
-                  <span className="font-mono font-bold text-heritage-red">{qrModalOrder.orderCode}</span>
+                  <span className="text-heritage-subtext">{t('orderHistory.qrOrderCode')}</span>
+                  <span className="font-mono font-bold text-heritage-red tabular-nums">
+                    {qrModalOrder.orderCode}
+                  </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-stone-500">Số tiền thanh toán:</span>
-                  <span className="font-bold text-heritage-indigo">{(qrModalOrder.finalAmount || qrModalOrder.totalAmount).toLocaleString('vi-VN')} ₫</span>
+                  <span className="text-heritage-subtext">{t('orderHistory.qrAmount')}</span>
+                  <span className="font-bold text-heritage-indigo tabular-nums">
+                    {(qrModalOrder.finalAmount || qrModalOrder.totalAmount).toLocaleString('vi-VN')}{' '}
+                    ₫
+                  </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-stone-500">Ngân hàng thụ hưởng:</span>
-                  <span className="font-semibold text-stone-700">Vietcombank - 1028741920</span>
+                  <span className="text-heritage-subtext">{t('orderHistory.qrBank')}</span>
+                  <span className="font-semibold text-heritage-inkDark">
+                    {t('orderHistory.qrBankValue')}
+                  </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-stone-500">Chủ tài khoản:</span>
-                  <span className="font-semibold text-stone-700">QUY DI SAN LANG NGHE</span>
+                  <span className="text-heritage-subtext">{t('orderHistory.qrOwner')}</span>
+                  <span className="font-semibold text-heritage-inkDark">
+                    {t('orderHistory.qrOwnerValue')}
+                  </span>
                 </div>
               </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setQrModalOrder(null)}
+                className="px-5 py-2.5 rounded-lg border border-heritage-border bg-heritage-surfaceElevated hover:bg-heritage-surface text-heritage-inkDark text-base font-semibold transition-colors cursor-pointer"
+              >
+                {t('common.button.cancel')}
+              </button>
             </div>
           </div>
         )}

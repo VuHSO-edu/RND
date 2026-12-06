@@ -1,7 +1,34 @@
-import React, { useState, useEffect } from 'react';
-import { ShieldCheck, ShieldAlert, MapPin, Clock, AlertTriangle, RefreshCw, Crosshair, Wifi } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Modal } from 'antd';
+import {
+  ShieldCheck,
+  ShieldAlert,
+  MapPin,
+  AlertTriangle,
+  RefreshCw,
+  Crosshair,
+  Wifi,
+  FlaskConical,
+  CheckCircle2,
+} from 'lucide-react';
 import { Button } from '../ui/Button';
 import { apiClient } from '../../services/apiClient';
+
+interface AuditLogEntry {
+  id: number;
+  city?: string;
+  country?: string;
+  accuracyLevel?: string;
+  accuracyMeters?: number;
+  warningNote?: string;
+  isAnomaly?: boolean;
+  scannedAt: string;
+}
+
+interface ScanApiResult {
+  status?: string;
+}
 
 interface AntiCounterfeitTesterProps {
   passportCode: string;
@@ -10,71 +37,117 @@ interface AntiCounterfeitTesterProps {
   onScanCompleted: () => void;
 }
 
+type AlertSeverity = 'danger' | 'warning' | 'success';
+
 export const AntiCounterfeitTester: React.FC<AntiCounterfeitTesterProps> = ({
   passportCode,
   currentStatus,
   scanCount,
-  onScanCompleted
+  onScanCompleted,
 }) => {
-  const [logs, setLogs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [simulating, setSimulating] = useState(false);
-  const [alertMessage, setAlertMessage] = useState<string | null>(null);
+  const { t, i18n } = useTranslation('discovery');
+  const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
 
-  const fetchLogs = async () => {
+  const [logs, setLogs] = useState<AuditLogEntry[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [logsError, setLogsError] = useState<string | null>(null);
+  const [simulating, setSimulating] = useState(false);
+  const [alertState, setAlertState] = useState<{ severity: AlertSeverity; message: string } | null>(null);
+
+  const fetchLogs = useCallback(async () => {
     try {
       setLoading(true);
-      const res: any = await apiClient.get(`/public/passports/${passportCode}/audit-logs`);
-      setLogs(res.data || []);
-    } catch (e) {
-      console.error(e);
+      setLogsError(null);
+      const res = await apiClient.get<unknown, { data?: AuditLogEntry[] }>(
+        `/public/passports/${passportCode}/audit-logs`
+      );
+      setLogs(Array.isArray(res?.data) ? res.data : []);
+    } catch {
+      setLogsError(t('antiCounterfeit.logsError'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [passportCode, t]);
 
   useEffect(() => {
     fetchLogs();
-  }, [passportCode, scanCount]);
+  }, [fetchLogs, scanCount]);
 
-  const handleScan = async (city: string, lat: number, lon: number, country: string, accuracyLevel: string, accuracyMeters?: number) => {
+  const handleScan = async (
+    city: string,
+    lat: number,
+    lon: number,
+    country: string,
+    accuracyLevel: string,
+    accuracyMeters?: number
+  ) => {
     try {
       setSimulating(true);
-      setAlertMessage(null);
-      const res: any = await apiClient.post(`/public/passports/${passportCode}/scan`, {
-        passportCode,
-        city,
-        latitude: lat,
-        longitude: lon,
-        country,
-        accuracyLevel,
-        accuracyMeters
-      });
-
-      if (res.data?.status === 'BLOCKED_COUNTERFEIT' || res.data?.status === 'FLAGGED_ANOMALY') {
-        setAlertMessage(`🚨 CẢNH BÁO ĐỎ: Phát hiện 2 lần quét liên tiếp có GPS chính xác cao với tốc độ bất khả thi tại ${city}! Hệ thống đã TỰ ĐỘNG KHÓA THẺ để chống nhân bản mã định danh QR.`);
-      } else {
-        const latestLog = logs[0];
-        if (latestLog?.warningNote) {
-          setAlertMessage(`⚠️ CẢNH BÁO PHÂN TẦNG: Vị trí quét tại ${city} có sai lệch nhưng xuất phát từ GeoIP mạng 4G/ISP. Hệ thống KHÔNG khóa thẻ của nghệ nhân.`);
-        } else {
-          setAlertMessage(`✅ Lượt quét hợp lệ tại ${city}. Hộ chiếu di sản hoạt động bình thường.`);
+      setAlertState(null);
+      const res = await apiClient.post<unknown, { data?: ScanApiResult }>(
+        `/public/passports/${passportCode}/scan`,
+        {
+          passportCode,
+          city,
+          latitude: lat,
+          longitude: lon,
+          country,
+          accuracyLevel,
+          accuracyMeters,
         }
+      );
+
+      if (res?.data?.status === 'BLOCKED_COUNTERFEIT' || res?.data?.status === 'FLAGGED_ANOMALY') {
+        setAlertState({
+          severity: 'danger',
+          message: t('antiCounterfeit.msgBlocked', { city }),
+        });
+      } else if (accuracyLevel === 'GEOIP_LOW_ACCURACY') {
+        setAlertState({
+          severity: 'warning',
+          message: t('antiCounterfeit.msgWarn', { city }),
+        });
+      } else {
+        setAlertState({
+          severity: 'success',
+          message: t('antiCounterfeit.msgOk', { city }),
+        });
       }
 
       onScanCompleted();
       fetchLogs();
-    } catch (err: any) {
-      alert(err.message || 'Lỗi kiểm định vị trí quét');
+    } catch (err: unknown) {
+      Modal.error({
+        title: 'BHTT',
+        zIndex: 10010,
+        okButtonProps: {
+          style: {
+            backgroundColor: 'var(--color-primary)',
+            borderColor: 'var(--color-primary)',
+            color: 'var(--color-ink-inverse)',
+          },
+        },
+        content: err instanceof Error ? err.message : t('antiCounterfeit.scanError'),
+      });
     } finally {
       setSimulating(false);
     }
   };
 
-  // Quét vị trí GPS thực tế của người dùng
   const handleRealGpsScan = () => {
     if (!navigator.geolocation) {
-      alert('Trình duyệt không hỗ trợ Geolocation');
+      Modal.warning({
+        title: 'BHTT',
+        zIndex: 10010,
+        okButtonProps: {
+          style: {
+            backgroundColor: 'var(--color-primary)',
+            borderColor: 'var(--color-primary)',
+            color: 'var(--color-ink-inverse)',
+          },
+        },
+        content: t('antiCounterfeit.gpsUnsupported'),
+      });
       return;
     }
     setSimulating(true);
@@ -91,147 +164,207 @@ export const AntiCounterfeitTester: React.FC<AntiCounterfeitTesterProps> = ({
       },
       (err) => {
         setSimulating(false);
-        alert('Không thể lấy tọa độ GPS: ' + err.message);
+        Modal.error({
+          title: 'BHTT',
+          zIndex: 10010,
+          okButtonProps: {
+            style: {
+              backgroundColor: 'var(--color-primary)',
+              borderColor: 'var(--color-primary)',
+              color: 'var(--color-ink-inverse)',
+            },
+          },
+          content: t('antiCounterfeit.gpsError', { message: err.message }),
+        });
       },
       { enableHighAccuracy: true }
     );
   };
 
   return (
-    <div className="bg-white p-6 rounded-2xl border border-heritage-indigo/10 shadow-sm space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
-        <div>
-          <span className="text-xs uppercase font-bold text-heritage-terracotta tracking-wider">Hệ Thống Kiểm Định An Ninh</span>
-          <h3 className="text-lg font-heritage font-bold text-heritage-indigo flex items-center gap-2">
-            {currentStatus === 'ACTIVE' ? (
-              <ShieldCheck className="w-5 h-5 text-emerald-600" />
-            ) : (
-              <ShieldAlert className="w-5 h-5 text-red-600 animate-bounce" />
-            )}
-            <span>Thuật Toán Giám Sát Quét Mã Chống Hàng Giả (Tiered Geo-Velocity Guard)</span>
+    <div className="bg-heritage-surfaceElevated p-6 rounded-2xl border border-heritage-border shadow-heritage-card space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-heritage-border">
+        <div className="flex items-center gap-2.5">
+          {currentStatus === 'ACTIVE' ? (
+            <ShieldCheck className="w-5 h-5 text-heritage-success shrink-0" aria-hidden="true" />
+          ) : (
+            <ShieldAlert className="w-5 h-5 text-heritage-danger shrink-0" aria-hidden="true" />
+          )}
+          <h3 className="text-lg font-heading font-bold text-heritage-indigo">
+            {t('antiCounterfeit.heading')}
           </h3>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-gray-500 font-sans">
-            Tổng lượt quét: <strong className="text-heritage-indigo">{scanCount}</strong>
+          <span className="text-xs text-heritage-subtext font-sans tabular-nums">
+            {t('antiCounterfeit.totalScans')}{' '}
+            <strong className="text-heritage-indigo">{scanCount}</strong>
           </span>
           <Button variant="secondary" size="sm" onClick={fetchLogs} disabled={loading}>
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />
           </Button>
         </div>
       </div>
 
-      {/* Banner thông báo kết quả quét */}
-      {alertMessage && (
-        <div className={`p-4 rounded-xl text-xs font-sans font-medium flex items-center gap-3 ${
-          alertMessage.includes('CẢNH BÁO ĐỎ')
-            ? 'bg-red-50 text-red-800 border border-red-300 animate-pulse'
-            : alertMessage.includes('CẢNH BÁO PHÂN TẦNG')
-            ? 'bg-amber-50 text-amber-900 border border-amber-300'
-            : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-        }`}>
-          <AlertTriangle className="w-5 h-5 shrink-0" />
-          <span>{alertMessage}</span>
+      {alertState && (
+        <div
+          role="status"
+          className={`p-4 rounded-xl text-xs font-sans font-medium flex items-center gap-3 border ${
+            alertState.severity === 'danger'
+              ? 'bg-heritage-dangerTint text-heritage-danger border-heritage-dangerBorder'
+              : alertState.severity === 'warning'
+                ? 'bg-heritage-bronze/10 text-heritage-inkDark border-heritage-bronze/40'
+                : 'bg-heritage-success/10 text-heritage-success border-heritage-success/30'
+          }`}
+        >
+          {alertState.severity === 'danger' ? (
+            <ShieldAlert className="w-5 h-5 shrink-0 text-heritage-danger" aria-hidden="true" />
+          ) : alertState.severity === 'warning' ? (
+            <AlertTriangle className="w-5 h-5 shrink-0 text-heritage-bronze" aria-hidden="true" />
+          ) : (
+            <CheckCircle2 className="w-5 h-5 shrink-0 text-heritage-success" aria-hidden="true" />
+          )}
+          <span>{alertState.message}</span>
         </div>
       )}
 
-      {/* Khu vực nút Test Giả Lập & Quét GPS Thực Tế */}
-      <div className="p-4 bg-stone-50 rounded-xl border border-stone-200 space-y-3">
-        <span className="text-xs font-bold text-gray-700 block">
-          🧪 Thử Nghiệm Thuật Toán Phân Tầng Chống Giả (GPS vs GeoIP):
+      <div className="p-4 bg-heritage-paperWarm rounded-xl border border-heritage-border space-y-3">
+        <span className="text-xs font-bold text-heritage-inkDark flex items-center gap-1.5">
+          <FlaskConical className="w-4 h-4 text-heritage-red shrink-0" aria-hidden="true" />
+          <span>{t('antiCounterfeit.testTitle')}</span>
         </span>
         <div className="flex flex-wrap gap-2">
-          {/* Nút Quét GPS thực tế */}
           <Button
             variant="heritage"
             size="sm"
             disabled={simulating}
             onClick={handleRealGpsScan}
-            className="text-xs gap-1.5 shadow-sm"
+            className="text-xs gap-1.5"
           >
-            <Crosshair className="w-3.5 h-3.5 text-emerald-400" />
-            Quét GPS Thiết Bị Thực Tế
+            <Crosshair className="w-3.5 h-3.5 text-heritage-goldLight" aria-hidden="true" />
+            <span>{t('antiCounterfeit.realGpsBtn')}</span>
           </Button>
 
-          {/* Test Case 1: GPS chuẩn tại làng nghề */}
           <Button
             variant="secondary"
             size="sm"
             disabled={simulating}
-            onClick={() => handleScan('Làng Bát Tràng (Hà Nội)', 20.9781, 105.9125, 'VN', 'GPS_HIGH_ACCURACY', 15)}
+            onClick={() =>
+              handleScan('Làng Bát Tràng (Hà Nội)', 20.9781, 105.9125, 'VN', 'GPS_HIGH_ACCURACY', 15)
+            }
             className="text-xs gap-1.5"
           >
-            <MapPin className="w-3.5 h-3.5 text-emerald-600" />
-            1. GPS Chuẩn Tại Xưởng
+            <MapPin className="w-3.5 h-3.5 text-heritage-success" aria-hidden="true" />
+            <span>{t('antiCounterfeit.case1Btn')}</span>
           </Button>
 
-          {/* Test Case 2: 2 lần GPS chính xác cao ở 2 miền trong 1 giây -> Khóa đỏ */}
           <Button
             variant="danger"
             size="sm"
             disabled={simulating}
-            onClick={() => handleScan('TP. Hồ Chí Minh (Cách 1.150 km)', 10.8231, 106.6297, 'VN', 'GPS_HIGH_ACCURACY', 20)}
+            onClick={() =>
+              handleScan('TP. Hồ Chí Minh (Cách 1.150 km)', 10.8231, 106.6297, 'VN', 'GPS_HIGH_ACCURACY', 20)
+            }
             className="text-xs gap-1.5"
           >
-            <ShieldAlert className="w-3.5 h-3.5 text-yellow-300" />
-            2. GPS Bất Khả Thi (Khóa Thẻ)
+            <ShieldAlert className="w-3.5 h-3.5 text-heritage-goldLight" aria-hidden="true" />
+            <span>{t('antiCounterfeit.case2Btn')}</span>
           </Button>
 
-          {/* Test Case 3: GeoIP lệch do trạm phát 4G/VPN -> Cảnh báo nhưng KHÔNG khóa */}
           <Button
             variant="secondary"
             size="sm"
             disabled={simulating}
-            onClick={() => handleScan('Trạm BTS 4G Viettel (Đà Nẵng)', 16.0544, 108.2022, 'VN', 'GEOIP_LOW_ACCURACY', 50000)}
-            className="text-xs gap-1.5 text-amber-700 border-amber-300 bg-amber-50 hover:bg-amber-100"
+            onClick={() =>
+              handleScan('Trạm BTS 4G Viettel (Đà Nẵng)', 16.0544, 108.2022, 'VN', 'GEOIP_LOW_ACCURACY', 50000)
+            }
+            className="text-xs gap-1.5 text-heritage-bronze border-heritage-bronze/40 bg-heritage-bronze/10 hover:bg-heritage-bronze/20"
           >
-            <Wifi className="w-3.5 h-3.5 text-amber-600" />
-            3. GeoIP Lệch (Chỉ Cảnh Báo, Không Khóa)
+            <Wifi className="w-3.5 h-3.5 text-heritage-bronze" aria-hidden="true" />
+            <span>{t('antiCounterfeit.case3Btn')}</span>
           </Button>
         </div>
       </div>
 
-      {/* Lịch sử vết quét (Audit Trail Table) */}
       <div className="space-y-2">
-        <span className="text-xs font-semibold text-gray-500 block uppercase tracking-wider">
-          Nhật ký vết quét định danh phân tầng (Audit Logs):
+        <span className="text-xs font-semibold text-heritage-subtext block">
+          {t('antiCounterfeit.logsHeading')}
         </span>
-        <div className="divide-y divide-gray-100 max-h-56 overflow-y-auto pr-1 text-xs">
-          {logs.map((log) => (
-            <div key={log.id} className="py-2.5 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <MapPin className={`w-4 h-4 ${log.isAnomaly ? 'text-red-500' : 'text-emerald-600'}`} />
-                <div>
-                  <span className="font-semibold text-gray-800">{log.city || 'Việt Nam'} ({log.country})</span>
-                  <div className="text-gray-400 text-[11px] font-mono flex items-center gap-2">
-                    <span>Độ chính xác: <strong>{log.accuracyLevel || 'GPS_HIGH_ACCURACY'}</strong></span>
-                    {log.accuracyMeters && <span>(±{Math.round(log.accuracyMeters)}m)</span>}
-                  </div>
-                  {log.warningNote && (
-                    <span className="text-[10px] text-amber-700 font-bold block mt-0.5">
-                      ⚠️ {log.warningNote}
+
+        {logsError && (
+          <div
+            role="alert"
+            className="p-3 rounded-lg bg-heritage-dangerTint border border-heritage-dangerBorder text-xs text-heritage-danger"
+          >
+            {logsError}
+          </div>
+        )}
+
+        {logs.length === 0 && !logsError ? (
+          <div className="p-4 rounded-xl bg-heritage-paperWarm border border-heritage-border text-xs text-heritage-subtext">
+            {t('antiCounterfeit.logsEmpty')}
+          </div>
+        ) : (
+          <div className="divide-y divide-heritage-border max-h-56 overflow-y-auto pr-1 text-xs">
+            {logs.map((log) => (
+              <div key={log.id} className="py-2.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <MapPin
+                    className={`w-4 h-4 shrink-0 ${
+                      log.isAnomaly ? 'text-heritage-danger' : 'text-heritage-success'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <span className="font-semibold text-heritage-inkDark block">
+                      {log.city || 'Việt Nam'} ({log.country || 'VN'})
                     </span>
-                  )}
+                    <div className="text-heritage-subtext text-xs flex flex-wrap items-center gap-2">
+                      <span>
+                        {t('antiCounterfeit.accuracyLabel')}{' '}
+                        <strong className="font-mono text-[11px]">
+                          {log.accuracyLevel || 'GPS_HIGH_ACCURACY'}
+                        </strong>
+                      </span>
+                      {log.accuracyMeters && (
+                        <span className="font-mono text-[11px] tabular-nums">
+                          (±{Math.round(log.accuracyMeters)}m)
+                        </span>
+                      )}
+                    </div>
+                    {log.warningNote && (
+                      <span className="text-xs text-heritage-bronze font-semibold flex items-center gap-1 mt-0.5">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>{log.warningNote}</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="text-right shrink-0">
+                  <span
+                    className={`inline-block px-2 py-0.5 rounded-full text-xs font-bold ${
+                      log.isAnomaly
+                        ? 'bg-heritage-dangerTint text-heritage-danger'
+                        : log.warningNote
+                          ? 'bg-heritage-bronze/15 text-heritage-bronze'
+                          : 'bg-heritage-success/15 text-heritage-success'
+                    }`}
+                  >
+                    {log.isAnomaly
+                      ? t('antiCounterfeit.statusBlocked')
+                      : log.warningNote
+                        ? t('antiCounterfeit.statusWarn')
+                        : t('antiCounterfeit.statusValid')}
+                  </span>
+                  <span className="text-[11px] text-heritage-subtext block mt-0.5 font-mono tabular-nums">
+                    {new Date(log.scannedAt).toLocaleTimeString(locale)}{' '}
+                    {new Date(log.scannedAt).toLocaleDateString(locale)}
+                  </span>
                 </div>
               </div>
-              <div className="text-right">
-                <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                  log.isAnomaly 
-                    ? 'bg-red-100 text-red-800' 
-                    : log.warningNote 
-                    ? 'bg-amber-100 text-amber-800' 
-                    : 'bg-emerald-100 text-emerald-800'
-                }`}>
-                  {log.isAnomaly ? 'Đã Khóa Giả Mạo' : log.warningNote ? 'Nghi vấn GeoIP' : 'Hợp Lệ'}
-                </span>
-                <span className="text-[10px] text-gray-400 block mt-0.5 font-mono">
-                  {new Date(log.scannedAt).toLocaleTimeString('vi-VN')} {new Date(log.scannedAt).toLocaleDateString('vi-VN')}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

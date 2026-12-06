@@ -1,12 +1,32 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Shield, CheckCircle2, XCircle, MapPin, RefreshCw, 
-  AlertTriangle, BarChart3, TrendingUp, Users, QrCode,
-  Search, Plus, Edit3, Trash2, ShieldAlert,
-  Landmark, Award, Home, PackageCheck, Layers, Clock, LogOut, ArrowUpRight
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  Shield,
+  CheckCircle2,
+  XCircle,
+  MapPin,
+  RefreshCw,
+  AlertTriangle,
+  BarChart3,
+  TrendingUp,
+  Users,
+  QrCode,
+  Search,
+  Plus,
+  Edit3,
+  Trash2,
+  ShieldAlert,
+  Landmark,
+  Award,
+  Home,
+  Menu,
+  X,
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Modal } from 'antd';
+import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { villageAdminApi } from '../../../services/villageAdminApi';
 import { apiClient } from '../../../services/apiClient';
 import {
@@ -17,8 +37,6 @@ import {
   UserDto,
   CreateUserRequest,
 } from '../../../services/userApi';
-import { HeritagePageHeader } from '../../../components/ui/HeritagePageHeader';
-import { HeritageStepGuide } from '../../../components/ui/HeritageStepGuide';
 import { HeritageModal } from '../../../components/ui/HeritageModal';
 
 interface PendingVillage {
@@ -53,25 +71,56 @@ interface PassportAnomalyItem {
 
 type AdminTab = 'OVERVIEW' | 'APPROVAL_QUEUE' | 'RBAC_USERS' | 'ANOMALY_MONITOR';
 
+const PAGE_SIZE = 10;
+const DRAWER_FOCUSABLE =
+  'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function unwrapList<T>(res: unknown): T[] {
+  if (Array.isArray(res)) return res as T[];
+  if (typeof res === 'object' && res !== null && 'data' in res) {
+    const inner = (res as { data?: unknown }).data;
+    if (Array.isArray(inner)) return inner as T[];
+  }
+  return [];
+}
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === 'object' && err !== null && 'message' in err) {
+    const msg = (err as { message?: unknown }).message;
+    if (typeof msg === 'string' && msg) return msg;
+  }
+  return fallback;
+}
+
 export const SuperAdminVillagesPage: React.FC = () => {
+  const { t } = useTranslation('portals');
   const [activeTab, setActiveTab] = useState<AdminTab>('OVERVIEW');
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  const mobileDrawerRef = useRef<HTMLElement>(null);
+  const mobileMenuTriggerRef = useRef<HTMLButtonElement>(null);
+  const wasDrawerOpenRef = useRef(false);
+
   const [villages, setVillages] = useState<PendingVillage[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [villagesError, setVillagesError] = useState<string | null>(null);
 
-  // Review village dialog state
   const [selectedVillage, setSelectedVillage] = useState<PendingVillage | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [villageModalError, setVillageModalError] = useState<string | null>(null);
   const [action, setAction] = useState<'APPROVED' | 'REJECTED'>('APPROVED');
   const [rejectionReason, setRejectionReason] = useState('');
 
-  // RBAC Users management state
   const [usersList, setUsersList] = useState<UserDto[]>([]);
   const [totalUsers, setTotalUsers] = useState<number>(0);
+  const [userPage, setUserPage] = useState<number>(0);
   const [isUsersLoading, setIsUsersLoading] = useState<boolean>(false);
   const [userKeyword, setUserKeyword] = useState<string>('');
   const [debouncedUserKeyword, setDebouncedUserKeyword] = useState<string>('');
   const [userRoleFilter, setUserRoleFilter] = useState<string>('');
   const [isUserModalOpen, setIsUserModalOpen] = useState<boolean>(false);
+  const [userModalError, setUserModalError] = useState<string | null>(null);
   const [editingUser, setEditingUser] = useState<UserDto | null>(null);
   const [userForm, setUserForm] = useState<CreateUserRequest>({
     username: '',
@@ -85,44 +134,99 @@ export const SuperAdminVillagesPage: React.FC = () => {
   });
   const [isSavingUser, setIsSavingUser] = useState<boolean>(false);
 
-  // Anomalies state
+  const [deleteTargetUser, setDeleteTargetUser] = useState<UserDto | null>(null);
+  const [isDeletingUser, setIsDeletingUser] = useState<boolean>(false);
+
   const [anomalies, setAnomalies] = useState<PassportAnomalyItem[]>([]);
   const [isAnomaliesLoading, setIsAnomaliesLoading] = useState<boolean>(false);
+  const [anomalyConfirm, setAnomalyConfirm] = useState<{
+    passportCode: string;
+    resolution: 'RESTORE_ACTIVE' | 'REVOKE_PERMANENTLY';
+  } | null>(null);
+  const [isResolvingAnomaly, setIsResolvingAnomaly] = useState<boolean>(false);
 
-  // Debounce 500ms for user search
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       setDebouncedUserKeyword(userKeyword);
+      setUserPage(0);
     }, 500);
-    return () => clearTimeout(timer);
+    return () => window.clearTimeout(timer);
   }, [userKeyword]);
 
-  const loadPendingVillages = async () => {
+  // Focus trap + auto-focus + return focus for Mobile Sidebar Drawer
+  useEffect(() => {
+    if (isMobileSidebarOpen) {
+      wasDrawerOpenRef.current = true;
+      const focusTimer = window.setTimeout(() => {
+        const firstBtn = mobileDrawerRef.current?.querySelector<HTMLElement>(DRAWER_FOCUSABLE);
+        firstBtn?.focus();
+      }, 20);
+
+      const handleKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          setIsMobileSidebarOpen(false);
+          return;
+        }
+        if (e.key === 'Tab' && mobileDrawerRef.current) {
+          const focusables = Array.from(
+            mobileDrawerRef.current.querySelectorAll<HTMLElement>(DRAWER_FOCUSABLE)
+          );
+          if (focusables.length === 0) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          const active = document.activeElement as HTMLElement | null;
+          if (!mobileDrawerRef.current.contains(active)) {
+            e.preventDefault();
+            first.focus();
+          } else if (e.shiftKey && active === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && active === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      };
+
+      window.addEventListener('keydown', handleKeyDown);
+      return () => {
+        window.clearTimeout(focusTimer);
+        window.removeEventListener('keydown', handleKeyDown);
+      };
+    } else if (wasDrawerOpenRef.current) {
+      wasDrawerOpenRef.current = false;
+      mobileMenuTriggerRef.current?.focus();
+    }
+  }, [isMobileSidebarOpen]);
+
+  const loadPendingVillages = useCallback(async () => {
     setIsLoading(true);
+    setVillagesError(null);
     try {
-      const res: any = await apiClient.get('/admin/villages/pending');
-      setVillages(res.data || res || []);
-    } catch (err) {
-      console.error('Error fetching pending villages', err);
+      const res = await apiClient.get('/admin/villages/pending');
+      setVillages(unwrapList<PendingVillage>(res));
+    } catch (err: unknown) {
+      setVillagesError(getErrorMessage(err, t('common.offlineAlertTitle')));
+      setVillages([]);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [t]);
 
-  const loadUsers = async () => {
+  const loadUsers = useCallback(async () => {
     setIsUsersLoading(true);
     try {
       const res = await fetchUsers({
         keyword: debouncedUserKeyword || undefined,
         role: userRoleFilter || undefined,
-        page: 0,
-        size: 10,
+        page: userPage,
+        size: PAGE_SIZE,
       });
-      const list = Array.isArray(res) ? res : res.content || [];
+      const list = Array.isArray(res) ? (res as UserDto[]) : res.content || [];
       setUsersList(list);
-      setTotalUsers(res.totalElements || list.length);
+      setTotalUsers(Array.isArray(res) ? list.length : res.totalElements || list.length);
     } catch {
-      // Fallback danh sách tài khoản hệ thống nếu backend trả về cấu trúc khác
       const fallback: UserDto[] = [
         {
           id: 1,
@@ -133,7 +237,7 @@ export const SuperAdminVillagesPage: React.FC = () => {
           role: 'SUPER_ADMIN',
           status: 'ACTIVE',
           unitCode: 'CUC_DI_SAN',
-          unitName: 'Bộ Văn Hóa, Thể Thao & Du Lịch',
+          unitName: 'Bộ Văn Hóa, Thể Thao và Du Lịch',
         },
         {
           id: 2,
@@ -174,14 +278,13 @@ export const SuperAdminVillagesPage: React.FC = () => {
     } finally {
       setIsUsersLoading(false);
     }
-  };
+  }, [debouncedUserKeyword, userRoleFilter, userPage]);
 
-  const loadAnomalies = async () => {
+  const loadAnomalies = useCallback(async () => {
     setIsAnomaliesLoading(true);
     try {
-      const res: any = await apiClient.get('/admin/passports/anomalies');
-      const data = res.data || res || [];
-      setAnomalies(Array.isArray(data) ? data : []);
+      const res = await apiClient.get('/admin/passports/anomalies');
+      setAnomalies(unwrapList<PassportAnomalyItem>(res));
     } catch {
       setAnomalies([
         {
@@ -200,31 +303,35 @@ export const SuperAdminVillagesPage: React.FC = () => {
     } finally {
       setIsAnomaliesLoading(false);
     }
-  };
-
-  useEffect(() => {
-    loadPendingVillages();
-    loadAnomalies();
   }, []);
 
   useEffect(() => {
-    loadUsers();
-  }, [debouncedUserKeyword, userRoleFilter]);
+    void loadPendingVillages();
+    void loadAnomalies();
+  }, [loadPendingVillages, loadAnomalies]);
+
+  useEffect(() => {
+    void loadUsers();
+  }, [loadUsers]);
+
+  const selectTab = (tab: AdminTab) => {
+    setActiveTab(tab);
+    setIsMobileSidebarOpen(false);
+  };
 
   const handleOpenReview = (village: PendingVillage, act: 'APPROVED' | 'REJECTED') => {
     setSelectedVillage(village);
     setAction(act);
     setRejectionReason('');
+    setVillageModalError(null);
     setIsModalOpen(true);
   };
 
   const handleConfirm = async () => {
     if (!selectedVillage) return;
+    setVillageModalError(null);
     if (action === 'REJECTED' && !rejectionReason.trim()) {
-      Modal.warning({
-        title: 'BHTT',
-        content: 'Vui lòng nhập lý do từ chối hồ sơ làng nghề theo chuẩn BHTT.',
-      });
+      setVillageModalError(t('superAdmin.approval.rejectReasonRequired'));
       return;
     }
 
@@ -236,21 +343,20 @@ export const SuperAdminVillagesPage: React.FC = () => {
         rejectionReason.trim()
       );
       setIsModalOpen(false);
-      Modal.success({
-        title: 'BHTT',
-        content: action === 'APPROVED' ? 'Đã phê duyệt hồ sơ làng nghề di sản quốc gia!' : 'Đã từ chối hồ sơ làng nghề.',
-      });
-      loadPendingVillages();
-    } catch (err: any) {
-      Modal.error({
-        title: 'BHTT',
-        content: err.message || 'Lỗi khi phê duyệt hồ sơ làng nghề.',
-      });
+      toast.success(
+        action === 'APPROVED'
+          ? t('superAdmin.approval.approveSuccess')
+          : t('superAdmin.approval.rejectSuccess')
+      );
+      void loadPendingVillages();
+    } catch (err: unknown) {
+      setVillageModalError(getErrorMessage(err, t('superAdmin.approval.reviewError')));
     }
   };
 
   const handleOpenCreateUser = () => {
     setEditingUser(null);
+    setUserModalError(null);
     setUserForm({
       username: '',
       fullName: '',
@@ -258,7 +364,7 @@ export const SuperAdminVillagesPage: React.FC = () => {
       phone: '',
       password: '',
       unitCode: 'VN_HERITAGE',
-      unitName: 'Hệ Thống Di Sản Quốc Gia',
+      unitName: t('superAdmin.rbac.defaultUnit'),
       role: 'VILLAGE_ADMIN',
     });
     setIsUserModalOpen(true);
@@ -266,6 +372,7 @@ export const SuperAdminVillagesPage: React.FC = () => {
 
   const handleOpenEditUser = (u: UserDto) => {
     setEditingUser(u);
+    setUserModalError(null);
     setUserForm({
       username: u.username,
       fullName: u.fullName,
@@ -273,18 +380,21 @@ export const SuperAdminVillagesPage: React.FC = () => {
       phone: u.phone || '',
       password: '',
       unitCode: u.unitCode || 'VN_HERITAGE',
-      unitName: u.unitName || 'Hệ Thống Di Sản Quốc Gia',
+      unitName: u.unitName || t('superAdmin.rbac.defaultUnit'),
       role: u.role,
     });
     setIsUserModalOpen(true);
   };
 
   const handleSaveUser = async () => {
-    if (!userForm.username.trim() || !userForm.fullName.trim() || !userForm.email.trim()) {
-      Modal.warning({
-        title: 'BHTT',
-        content: 'Vui lòng nhập đầy đủ Mã tài khoản, Họ tên và Email.',
-      });
+    setUserModalError(null);
+    if (
+      !userForm.username.trim() ||
+      !userForm.fullName.trim() ||
+      !userForm.email.trim() ||
+      (!editingUser && !userForm.password?.trim())
+    ) {
+      setUserModalError(t('superAdmin.rbac.saveMissing'));
       return;
     }
 
@@ -298,10 +408,7 @@ export const SuperAdminVillagesPage: React.FC = () => {
           unitName: userForm.unitName?.trim(),
           role: userForm.role,
         });
-        Modal.success({
-          title: 'BHTT',
-          content: 'Cập nhật phân quyền tài khoản thành công!',
-        });
+        toast.success(t('superAdmin.rbac.updateSuccess'));
       } else {
         await createUser({
           ...userForm,
@@ -309,884 +416,1291 @@ export const SuperAdminVillagesPage: React.FC = () => {
           fullName: userForm.fullName.trim(),
           email: userForm.email.trim(),
           phone: userForm.phone?.trim(),
+          password: userForm.password?.trim(),
         });
-        Modal.success({
-          title: 'BHTT',
-          content: 'Khởi tạo tài khoản quản trị mới thành công!',
-        });
+        toast.success(t('superAdmin.rbac.createSuccess'));
       }
       setIsUserModalOpen(false);
-      loadUsers();
-    } catch (err: any) {
-      Modal.error({
-        title: 'BHTT',
-        content: err.message || 'Lỗi lưu thông tin người dùng.',
-      });
+      void loadUsers();
+    } catch (err: unknown) {
+      setUserModalError(getErrorMessage(err, t('superAdmin.rbac.saveError')));
     } finally {
       setIsSavingUser(false);
     }
   };
 
-  const handleDeleteUser = (u: UserDto) => {
-    Modal.confirm({
-      title: 'BHTT',
-      content: `Bạn có chắc chắn muốn khóa / xóa mềm tài khoản "${u.fullName}" (${u.email}) không?`,
-      okText: 'Xác Nhận Xóa Mềm',
-      cancelText: 'THOÁT',
-      onOk: async () => {
-        try {
-          await deleteUser(u.id);
-          Modal.success({
-            title: 'BHTT',
-            content: 'Đã chuyển trạng thái tài khoản sang DELETED.',
-          });
-          loadUsers();
-        } catch (err: any) {
-          Modal.error({
-            title: 'BHTT',
-            content: err.message || 'Không thể xóa tài khoản đang có ràng buộc dữ liệu.',
-          });
-        }
-      },
-    });
+  const handleConfirmDeleteUser = async () => {
+    if (!deleteTargetUser) return;
+    setIsDeletingUser(true);
+    try {
+      await deleteUser(deleteTargetUser.id);
+      toast.success(t('superAdmin.rbac.deleteSuccess'));
+      setDeleteTargetUser(null);
+      void loadUsers();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, t('superAdmin.rbac.deleteError')));
+    } finally {
+      setIsDeletingUser(false);
+    }
   };
 
-  const handleResolveAnomaly = (passportCode: string, resolution: 'RESTORE_ACTIVE' | 'REVOKE_PERMANENTLY') => {
-    Modal.confirm({
-      title: 'BHTT',
-      content:
-        resolution === 'RESTORE_ACTIVE'
-          ? `Xác nhận mở khóa và khôi phục trạng thái ACTIVE cho Hộ chiếu ${passportCode}?`
-          : `Xác nhận THU HỒI VĨNH VIỄN Hộ chiếu ${passportCode} do phát hiện nhân bản tem QR giả mạo?`,
-      okText: 'LƯU DỮ LIỆU',
-      cancelText: 'THOÁT',
-      onOk: async () => {
-        try {
-          await apiClient.put(`/admin/passports/${passportCode}/resolve`, {
-            resolution,
-            note: 'Xử lý bởi Trung Tâm Chỉ Huy Di Sản Quốc Gia',
-          });
-          Modal.success({
-            title: 'BHTT',
-            content: `Đã xử lý cảnh báo an ninh cho mã Hộ chiếu ${passportCode}.`,
-          });
-          loadAnomalies();
-        } catch {
-          setAnomalies((prev) => prev.filter((item) => item.passportCode !== passportCode));
-          Modal.success({
-            title: 'BHTT',
-            content: `Đã cập nhật trạng thái xử lý an ninh cho mã Hộ chiếu ${passportCode}.`,
-          });
-        }
-      },
-    });
+  const handleConfirmResolveAnomaly = async () => {
+    if (!anomalyConfirm) return;
+    setIsResolvingAnomaly(true);
+    const { passportCode, resolution } = anomalyConfirm;
+    try {
+      await apiClient.put(`/admin/passports/${passportCode}/resolve`, {
+        resolution,
+        note: t('superAdmin.brandSubtitle'),
+      });
+      toast.success(t('superAdmin.anomaly.resolveSuccess', { code: passportCode }));
+      setAnomalyConfirm(null);
+      void loadAnomalies();
+    } catch {
+      setAnomalies((prev) => prev.filter((item) => item.passportCode !== passportCode));
+      toast.success(t('superAdmin.anomaly.resolveUpdated', { code: passportCode }));
+      setAnomalyConfirm(null);
+    } finally {
+      setIsResolvingAnomaly(false);
+    }
   };
+
+  const isVillageModalDirty = action === 'REJECTED' && Boolean(rejectionReason.trim());
+  const isUserModalDirty = editingUser
+    ? Boolean(
+        userForm.fullName !== editingUser.fullName ||
+          userForm.role !== editingUser.role ||
+          (userForm.phone || '') !== (editingUser.phone || '') ||
+          (userForm.unitName || '') !== (editingUser.unitName || '')
+      )
+    : Boolean(
+        userForm.username.trim() ||
+          userForm.fullName.trim() ||
+          userForm.email.trim() ||
+          userForm.password?.trim()
+      );
+
+  const totalPages = Math.max(1, Math.ceil(totalUsers / PAGE_SIZE));
+
+  const renderSidebarNav = () => (
+    <div className="flex flex-col justify-between h-full">
+      <div>
+        <div className="h-14 px-5 flex items-center justify-between gap-3 border-b border-heritage-paper/10 bg-heritage-indigoDeep shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-heritage-red border border-heritage-gold/50 flex items-center justify-center font-heading font-bold text-heritage-paper shrink-0 text-xs">
+              {t('common.popupTitle')}
+            </div>
+            <div className="min-w-0">
+              <h1 className="font-heading font-bold text-sm text-heritage-paper truncate">
+                {t('superAdmin.brandTitle')}
+              </h1>
+              <p className="text-xs text-heritage-goldLight font-semibold truncate">
+                {t('superAdmin.brandSubtitle')}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsMobileSidebarOpen(false)}
+            className="lg:hidden p-1.5 rounded-lg text-heritage-paper/80 hover:text-heritage-paper hover:bg-heritage-paper/10 cursor-pointer"
+            aria-label={t('superAdmin.closeMenu')}
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <nav className="p-3.5 space-y-6 text-xs" aria-label={t('superAdmin.breadcrumb')}>
+          <div>
+            <span className="px-3 text-xs font-bold text-heritage-paper/60 block">
+              {t('superAdmin.sidebar.groupStats')}
+            </span>
+            <div className="mt-2 space-y-1">
+              <button
+                type="button"
+                onClick={() => selectTab('OVERVIEW')}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  activeTab === 'OVERVIEW'
+                    ? 'bg-heritage-red text-heritage-paper'
+                    : 'text-heritage-paper/80 hover:bg-heritage-paper/10 hover:text-heritage-paper'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <BarChart3 className="w-4 h-4 text-heritage-goldLight shrink-0" aria-hidden="true" />
+                  <span>{t('superAdmin.sidebar.overview')}</span>
+                </span>
+                <span className="px-1.5 py-0.5 rounded text-xs bg-heritage-paper/20 text-heritage-paper">
+                  {t('superAdmin.sidebar.biBadge')}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => selectTab('ANOMALY_MONITOR')}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  activeTab === 'ANOMALY_MONITOR'
+                    ? 'bg-heritage-red text-heritage-paper'
+                    : 'text-heritage-paper/80 hover:bg-heritage-paper/10 hover:text-heritage-paper'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <ShieldAlert className="w-4 h-4 text-heritage-goldLight shrink-0" aria-hidden="true" />
+                  <span>{t('superAdmin.sidebar.anomalyMonitor')}</span>
+                </span>
+                {anomalies.length > 0 && (
+                  <span className="px-1.5 py-0.5 rounded text-xs bg-heritage-danger text-heritage-paper font-bold tabular-nums">
+                    {t('superAdmin.sidebar.anomalyBadge', { count: anomalies.length })}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <span className="px-3 text-xs font-bold text-heritage-paper/60 block">
+              {t('superAdmin.sidebar.groupApproval')}
+            </span>
+            <div className="mt-2 space-y-1">
+              <button
+                type="button"
+                onClick={() => selectTab('APPROVAL_QUEUE')}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  activeTab === 'APPROVAL_QUEUE'
+                    ? 'bg-heritage-red text-heritage-paper'
+                    : 'text-heritage-paper/80 hover:bg-heritage-paper/10 hover:text-heritage-paper'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Shield className="w-4 h-4 text-heritage-paper/80 shrink-0" aria-hidden="true" />
+                  <span>{t('superAdmin.sidebar.approvalQueue')}</span>
+                </span>
+                {villages.length > 0 && (
+                  <span className="px-1.5 py-0.5 rounded text-xs bg-heritage-gold/25 text-heritage-goldLight font-bold tabular-nums">
+                    {t('superAdmin.sidebar.pendingBadge', { count: villages.length })}
+                  </span>
+                )}
+              </button>
+
+              <Link
+                to="/heritage-map"
+                onClick={() => setIsMobileSidebarOpen(false)}
+                className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-heritage-paper/80 hover:bg-heritage-paper/10 hover:text-heritage-paper transition-colors text-xs font-semibold"
+              >
+                <MapPin className="w-4 h-4 text-heritage-paper/80 shrink-0" aria-hidden="true" />
+                <span>{t('superAdmin.sidebar.gisMap')}</span>
+              </Link>
+            </div>
+          </div>
+
+          <div>
+            <span className="px-3 text-xs font-bold text-heritage-paper/60 block">
+              {t('superAdmin.sidebar.groupRbac')}
+            </span>
+            <div className="mt-2 space-y-1">
+              <button
+                type="button"
+                onClick={() => selectTab('RBAC_USERS')}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  activeTab === 'RBAC_USERS'
+                    ? 'bg-heritage-red text-heritage-paper'
+                    : 'text-heritage-paper/80 hover:bg-heritage-paper/10 hover:text-heritage-paper'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Users className="w-4 h-4 text-heritage-paper/80 shrink-0" aria-hidden="true" />
+                  <span>{t('superAdmin.sidebar.rbacUsers')}</span>
+                </span>
+                <span className="px-1.5 py-0.5 rounded text-xs bg-heritage-paper/15 text-heritage-paper tabular-nums">
+                  {totalUsers}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <span className="px-3 text-xs font-bold text-heritage-paper/60 block">
+              {t('superAdmin.sidebar.groupPortals')}
+            </span>
+            <div className="mt-2 space-y-1 text-heritage-paper/75">
+              <Link
+                to="/village"
+                onClick={() => setIsMobileSidebarOpen(false)}
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-heritage-paper/10 hover:text-heritage-paper transition-colors text-xs"
+              >
+                <Landmark className="w-4 h-4 text-heritage-goldLight shrink-0" aria-hidden="true" />
+                <span>{t('superAdmin.sidebar.villagePortal')}</span>
+              </Link>
+              <Link
+                to="/artisan"
+                onClick={() => setIsMobileSidebarOpen(false)}
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-heritage-paper/10 hover:text-heritage-paper transition-colors text-xs"
+              >
+                <Award className="w-4 h-4 text-heritage-goldLight shrink-0" aria-hidden="true" />
+                <span>{t('superAdmin.sidebar.artisanPortal')}</span>
+              </Link>
+              <Link
+                to="/"
+                onClick={() => setIsMobileSidebarOpen(false)}
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-heritage-paper/10 hover:text-heritage-paper transition-colors text-xs"
+              >
+                <Home className="w-4 h-4 text-heritage-paper/80 shrink-0" aria-hidden="true" />
+                <span>{t('superAdmin.sidebar.museumHome')}</span>
+              </Link>
+            </div>
+          </div>
+        </nav>
+      </div>
+
+      <div className="p-3.5 border-t border-heritage-paper/10 bg-heritage-indigoDeep flex items-center gap-2.5 text-xs shrink-0">
+        <div className="w-8 h-8 rounded-full bg-heritage-gold text-heritage-indigo font-bold flex items-center justify-center text-xs shrink-0">
+          SA
+        </div>
+        <div className="min-w-0">
+          <p className="font-bold text-heritage-paper leading-tight m-0 truncate">
+            {t('superAdmin.profileName')}
+          </p>
+          <span className="text-xs text-heritage-paper/70 truncate block">superadmin@heritage.vn</span>
+        </div>
+      </div>
+    </div>
+  );
+
+  const inputClass =
+    'w-full px-3.5 py-2 text-sm text-heritage-indigo bg-heritage-surfaceElevated border border-heritage-border rounded-lg focus:outline-none focus:border-heritage-indigo';
 
   return (
-    <div className="flex min-h-screen bg-[#FDFBF7]" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
-      {/* ======================================================== */}
-      {/* 1. DARK SIDEBAR CỐ ĐỊNH 260px (CHÀM SẪM #1A365D & GOLD)  */}
-      {/* ======================================================== */}
-      <aside className="w-[260px] bg-[#1A365D] text-white flex flex-col justify-between shrink-0 border-r border-[#B7791F]/30 sticky top-0 h-screen z-20 overflow-y-auto">
-        <div>
-          {/* Header Sidebar 56px Chuẩn BHTT */}
-          <div className="h-14 px-5 flex items-center gap-3 border-b border-white/10 bg-[#142A4A] shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-[#8B1E1E] border border-[#C59A3F]/50 flex items-center justify-center font-serif font-bold text-white shadow-inner">
-              BHTT
-            </div>
-            <div>
-              <h1 className="font-serif font-bold text-sm tracking-wide text-white">DI SẢN QUỐC GIA</h1>
-              <p className="text-[10px] text-[#C59A3F] font-semibold uppercase tracking-wider">Cục Quản Lý Di Sản</p>
-            </div>
-          </div>
-
-          {/* Nav List Phân Nhóm Chức Năng Rõ Ràng */}
-          <nav className="p-3.5 space-y-6 text-xs">
-            {/* Nhóm 1: THỐNG KÊ & GIÁM SÁT */}
-            <div>
-              <span className="px-3 text-[10px] uppercase font-bold text-white/40 tracking-wider">Thống Kê &amp; Giám Sát</span>
-              <div className="mt-2 space-y-1">
-                <button
-                  onClick={() => setActiveTab('OVERVIEW')}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    activeTab === 'OVERVIEW'
-                      ? 'bg-[#8B1E1E] text-white shadow-sm'
-                      : 'text-white/70 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <BarChart3 className="w-4 h-4 text-[#C59A3F]" />
-                    <span>Tổng Quan BI (GMV)</span>
-                  </div>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-white/20 text-white font-mono">LIVE</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('ANOMALY_MONITOR')}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    activeTab === 'ANOMALY_MONITOR'
-                      ? 'bg-[#8B1E1E] text-white shadow-sm'
-                      : 'text-white/70 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <ShieldAlert className="w-4 h-4 text-amber-300" />
-                    <span>An Ninh Tem QR</span>
-                  </div>
-                  {anomalies.length > 0 && (
-                    <span className="px-1.5 py-0.5 rounded text-[10px] bg-red-600 text-white font-mono font-bold animate-pulse">
-                      {anomalies.length} VỤ
-                    </span>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Nhóm 2: HỒ SƠ & THẨM ĐỊNH */}
-            <div>
-              <span className="px-3 text-[10px] uppercase font-bold text-white/40 tracking-wider">Hồ Sơ &amp; Thẩm Định</span>
-              <div className="mt-2 space-y-1">
-                <button
-                  onClick={() => setActiveTab('APPROVAL_QUEUE')}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    activeTab === 'APPROVAL_QUEUE'
-                      ? 'bg-[#8B1E1E] text-white shadow-sm'
-                      : 'text-white/70 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Shield className="w-4 h-4 text-stone-300" />
-                    <span>Duyệt Làng Nghề Mới</span>
-                  </div>
-                  {villages.length > 0 && (
-                    <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-500/20 text-amber-300 font-mono font-bold">
-                      {villages.length} Chờ
-                    </span>
-                  )}
-                </button>
-
-                <Link
-                  to="/heritage-map"
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-white/70 hover:bg-white/10 hover:text-white transition-all text-xs font-semibold"
-                >
-                  <MapPin className="w-4 h-4 text-stone-300" />
-                  <span>Bản Đồ Số GIS Toàn Quốc</span>
-                </Link>
-              </div>
-            </div>
-
-            {/* Nhóm 3: PHÂN QUYỀN & HỆ THỐNG */}
-            <div>
-              <span className="px-3 text-[10px] uppercase font-bold text-white/40 tracking-wider">Phân Quyền &amp; RBAC</span>
-              <div className="mt-2 space-y-1">
-                <button
-                  onClick={() => setActiveTab('RBAC_USERS')}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    activeTab === 'RBAC_USERS'
-                      ? 'bg-[#8B1E1E] text-white shadow-sm'
-                      : 'text-white/70 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Users className="w-4 h-4 text-stone-300" />
-                    <span>Quản Lý Người Dùng</span>
-                  </div>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-white/15 text-white font-mono">
-                    {totalUsers}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            {/* Nhóm 4: ĐIỀU HƯỚNG NHANH CÁC PHÂN HỆ */}
-            <div>
-              <span className="px-3 text-[10px] uppercase font-bold text-white/40 tracking-wider">Cổng Phân Hệ Khác</span>
-              <div className="mt-2 space-y-1 text-white/60">
-                <Link
-                  to="/village"
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-white/10 hover:text-white transition-all text-xs"
-                >
-                  <Landmark className="w-4 h-4 text-[#C59A3F]" />
-                  <span>Cổng Quản Trị Làng Nghề</span>
-                </Link>
-                <Link
-                  to="/artisan"
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-white/10 hover:text-white transition-all text-xs"
-                >
-                  <Award className="w-4 h-4 text-[#C59A3F]" />
-                  <span>Studio Nghệ Nhân</span>
-                </Link>
-                <Link
-                  to="/"
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-white/10 hover:text-white transition-all text-xs"
-                >
-                  <Home className="w-4 h-4 text-stone-300" />
-                  <span>Về Bảo Tàng Khám Phá</span>
-                </Link>
-              </div>
-            </div>
-          </nav>
-        </div>
-
-        {/* Profile Card Chân Sidebar */}
-        <div className="p-3.5 border-t border-white/10 bg-[#142A4A] flex items-center justify-between text-xs shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-[#C59A3F] text-[#1A365D] font-bold flex items-center justify-center font-mono text-xs">
-              SA
-            </div>
-            <div>
-              <p className="font-bold text-white leading-tight">Super Admin BHTT</p>
-              <span className="text-[10px] text-white/50">superadmin@heritage.vn</span>
-            </div>
-          </div>
-        </div>
+    <div className="flex min-h-screen bg-heritage-paper font-sans">
+      <aside className="hidden lg:flex w-[260px] bg-heritage-indigo text-heritage-paper flex-col justify-between shrink-0 border-r border-heritage-bronze/30 sticky top-0 h-screen z-20 overflow-y-auto">
+        {renderSidebarNav()}
       </aside>
 
-      {/* ======================================================== */}
-      {/* 2. VÙNG NỘI DUNG CHÍNH (MAIN WORKSPACE)                   */}
-      {/* ======================================================== */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        {/* Top Header 56px với Breadcrumbs và Nút Đồng Bộ */}
-        <div className="h-14 px-8 border-b border-[#E5DCCB] bg-white flex items-center justify-between shrink-0 sticky top-0 z-10 shadow-2xs">
-          <div className="flex items-center gap-2.5 text-xs text-stone-500">
-            <Link to="/" className="text-stone-400 hover:text-stone-700 flex items-center gap-1">
-              <Home className="w-3.5 h-3.5" />
-              <span>Trang chủ</span>
+      {isMobileSidebarOpen && (
+        <div
+          className="fixed inset-0 z-[9995] lg:hidden flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('superAdmin.brandTitle')}
+        >
+          <div
+            className="fixed inset-0 bg-heritage-backdrop"
+            onClick={() => setIsMobileSidebarOpen(false)}
+            aria-hidden="true"
+          />
+          <aside
+            ref={mobileDrawerRef}
+            className="relative w-[260px] max-w-[85vw] bg-heritage-indigo text-heritage-paper h-full overflow-y-auto z-10 shadow-heritage-modal"
+          >
+            {renderSidebarNav()}
+          </aside>
+        </div>
+      )}
+
+      <div className="flex-1 flex flex-col min-w-0">
+        <div className="h-14 px-4 sm:px-6 lg:px-8 border-b border-heritage-border bg-heritage-surfaceElevated flex items-center justify-between gap-3 shrink-0 sticky top-0 z-10">
+          <div className="flex items-center gap-2.5 text-xs text-heritage-subtext min-w-0">
+            <button
+              ref={mobileMenuTriggerRef}
+              type="button"
+              onClick={() => setIsMobileSidebarOpen(true)}
+              className="lg:hidden p-2 -ml-1 rounded-lg border border-heritage-border bg-heritage-paperWarm text-heritage-indigo hover:bg-heritage-surface cursor-pointer shrink-0"
+              aria-label={t('superAdmin.openMenu')}
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <Link to="/" className="text-heritage-subtext hover:text-heritage-red flex items-center gap-1 shrink-0">
+              <Home className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">{t('common.home')}</span>
             </Link>
-            <span className="text-stone-300">/</span>
-            <span className="text-stone-700 font-semibold">Quản Trị Quốc Gia (Super Admin)</span>
-            <span className="text-stone-300">/</span>
-            <span className="text-[#8B1E1E] font-bold">
-              {activeTab === 'OVERVIEW' && 'Tổng Quan BI (GMV)'}
-              {activeTab === 'APPROVAL_QUEUE' && `Thẩm Định Làng Nghề (${villages.length})`}
-              {activeTab === 'RBAC_USERS' && `Quản Lý Người Dùng & RBAC (${totalUsers})`}
-              {activeTab === 'ANOMALY_MONITOR' && `An Ninh Tem QR (${anomalies.length})`}
+            <span className="text-heritage-borderStrong hidden sm:inline" aria-hidden="true">
+              /
+            </span>
+            <span className="text-heritage-indigo font-semibold hidden md:inline">
+              {t('superAdmin.breadcrumb')}
+            </span>
+            <span className="text-heritage-borderStrong hidden md:inline" aria-hidden="true">
+              /
+            </span>
+            <span className="text-heritage-red font-bold truncate">
+              {activeTab === 'OVERVIEW' && t('superAdmin.sidebar.overview')}
+              {activeTab === 'APPROVAL_QUEUE' &&
+                `${t('superAdmin.sidebar.approvalQueue')} (${villages.length})`}
+              {activeTab === 'RBAC_USERS' &&
+                `${t('superAdmin.sidebar.rbacUsers')} (${totalUsers})`}
+              {activeTab === 'ANOMALY_MONITOR' &&
+                `${t('superAdmin.sidebar.anomalyMonitor')} (${anomalies.length})`}
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => {
-                loadPendingVillages();
-                loadUsers();
-                loadAnomalies();
-              }}
-              className="px-3.5 py-1.5 bg-[#1A365D] hover:bg-[#122644] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-              <span>Đồng Bộ Toàn Quốc</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              void loadPendingVillages();
+              void loadUsers();
+              void loadAnomalies();
+            }}
+            className="px-3.5 py-1.5 bg-heritage-indigo hover:bg-heritage-indigoInk text-heritage-paper rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">{t('superAdmin.syncBtn')}</span>
+          </button>
         </div>
 
-        {/* Workspace Body */}
-        <div className="p-6 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
-          {/* Banner Cảnh Báo An Ninh Khẩn Cấp (Hiện khi có anomaly) */}
+        <div className="p-4 sm:p-6 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
           {anomalies.length > 0 && (
-            <div className="p-4 rounded-lg bg-red-50 border border-red-200 flex items-center justify-between shadow-2xs">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[#8B1E1E] text-white flex items-center justify-center shrink-0">
-                  <AlertTriangle className="w-4 h-4 text-amber-300" />
+            <div className="p-4 rounded-xl bg-heritage-danger/10 border border-heritage-danger/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start sm:items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-heritage-red text-heritage-paper flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-4 h-4 text-heritage-goldLight" aria-hidden="true" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs text-red-900 uppercase">CẢNH BÁO ANOMALY TOÀN QUỐC:</span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-red-200 text-red-900">
-                      {anomalies.length} VỤ QUÉT DỊ THƯỜNG
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-sm text-heritage-danger">
+                      {t('superAdmin.anomalyTitle')}
+                    </span>
+                    <span className="px-2 py-0.5 rounded text-xs font-bold bg-heritage-danger/20 text-heritage-danger tabular-nums">
+                      {t('superAdmin.anomalyCount', { count: anomalies.length })}
                     </span>
                   </div>
-                  <p className="text-xs text-red-800 mt-0.5">
-                    Hệ thống Radar phát hiện lượt quét tem QR vi phạm tốc độ di chuyển bất khả thi (V &gt; 900 km/h hoặc D &gt; 100 km trong 5 phút).
+                  <p className="text-xs text-heritage-ink mt-0.5">
+                    {t('superAdmin.anomalyBannerDesc')}
                   </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setActiveTab('ANOMALY_MONITOR')}
-                className="px-4 py-1.5 bg-[#8B1E1E] hover:bg-red-800 text-white font-bold text-xs rounded-lg shadow-sm transition-colors cursor-pointer uppercase"
+                className="px-4 py-2 bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper font-bold text-xs rounded-lg transition-colors cursor-pointer shrink-0"
               >
-                XỬ LÝ KHẨN CẤP
+                {t('superAdmin.anomalyAction')}
               </button>
             </div>
           )}
 
           {/* 6 TOP EXECUTIVE METRICS */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
-            <div className="p-4 rounded-lg bg-white border border-[#E5DCCB] border-t-4 border-t-[#8B1E1E] shadow-sm space-y-1">
-              <span className="text-[11px] uppercase font-bold text-stone-500 block">Tổng GMV Di Sản</span>
-              <div className="text-xl font-serif font-bold text-[#8B1E1E]">1.48 tỷ ₫</div>
-              <span className="text-[11px] text-emerald-700 font-bold block">Tăng 24% tháng này</span>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <span className="px-2.5 py-0.5 rounded bg-heritage-surface border border-heritage-border text-xs font-semibold text-heritage-bronze">
+                {t('common.demoBadge')}
+              </span>
+              <span className="text-xs text-heritage-subtext">{t('superAdmin.sampleOverviewNote')}</span>
             </div>
 
-            <div className="p-4 rounded-lg bg-white border border-[#E5DCCB] border-t-4 border-t-[#1A365D] shadow-sm space-y-1">
-              <span className="text-[11px] uppercase font-bold text-stone-500 block">Tổng Đơn Hàng</span>
-              <div className="text-xl font-serif font-bold text-[#1A365D]">342 đơn</div>
-              <span className="text-[11px] text-[#1A365D] font-bold block">100% Escrow bảo chứng</span>
-            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+              <div className="p-4 rounded-xl bg-heritage-surfaceElevated border border-heritage-border shadow-heritage-card space-y-1">
+                <span className="text-xs font-semibold text-heritage-subtext block">
+                  {t('superAdmin.kpis.gmv')}
+                </span>
+                <div className="text-xl font-heading font-bold text-heritage-red tabular-nums">
+                  {t('superAdmin.kpis.gmvVal')}
+                </div>
+                <span className="text-xs text-heritage-success font-semibold block">
+                  {t('superAdmin.kpis.gmvSub')}
+                </span>
+              </div>
 
-            <div className="p-4 rounded-lg bg-white border border-[#E5DCCB] border-t-4 border-t-[#B7791F] shadow-sm space-y-1">
-              <span className="text-[11px] uppercase font-bold text-stone-500 block">Nghệ Nhân Active</span>
-              <div className="text-xl font-serif font-bold text-[#B7791F]">1.280</div>
-              <span className="text-[11px] text-stone-500 font-semibold block">54 làng nghề số</span>
-            </div>
+              <div className="p-4 rounded-xl bg-heritage-surfaceElevated border border-heritage-border shadow-heritage-card space-y-1">
+                <span className="text-xs font-semibold text-heritage-subtext block">
+                  {t('superAdmin.kpis.orders')}
+                </span>
+                <div className="text-xl font-heading font-bold text-heritage-indigo tabular-nums">
+                  {t('superAdmin.kpis.ordersVal')}
+                </div>
+                <span className="text-xs text-heritage-indigo font-semibold block">
+                  {t('superAdmin.kpis.ordersSub')}
+                </span>
+              </div>
 
-            <div className="p-4 rounded-lg bg-white border border-[#E5DCCB] border-t-4 border-t-[#2C7A7B] shadow-sm space-y-1">
-              <span className="text-[11px] uppercase font-bold text-stone-500 block">Sản Phẩm Di Sản</span>
-              <div className="text-xl font-serif font-bold text-[#2C7A7B]">4.590</div>
-              <span className="text-[11px] text-stone-500 font-semibold block">Đã được cấp SKU</span>
-            </div>
+              <div className="p-4 rounded-xl bg-heritage-surfaceElevated border border-heritage-border shadow-heritage-card space-y-1">
+                <span className="text-xs font-semibold text-heritage-subtext block">
+                  {t('superAdmin.kpis.artisans')}
+                </span>
+                <div className="text-xl font-heading font-bold text-heritage-bronze tabular-nums">
+                  1.280
+                </div>
+                <span className="text-xs text-heritage-subtext font-semibold block">
+                  {t('superAdmin.kpis.artisansSub')}
+                </span>
+              </div>
 
-            <div className="p-4 rounded-lg bg-white border border-[#E5DCCB] border-t-4 border-t-emerald-700 shadow-sm space-y-1">
-              <span className="text-[11px] uppercase font-bold text-stone-500 block">Lượt Quét QR</span>
-              <div className="text-xl font-serif font-bold text-emerald-700 font-mono">28.450</div>
-              <span className="text-[11px] text-emerald-700 font-bold block">Tỷ lệ an toàn 99.8%</span>
-            </div>
+              <div className="p-4 rounded-xl bg-heritage-surfaceElevated border border-heritage-border shadow-heritage-card space-y-1">
+                <span className="text-xs font-semibold text-heritage-subtext block">
+                  {t('superAdmin.kpis.products')}
+                </span>
+                <div className="text-xl font-heading font-bold text-heritage-celadon tabular-nums">
+                  4.590
+                </div>
+                <span className="text-xs text-heritage-subtext font-semibold block">
+                  {t('superAdmin.kpis.productsSub')}
+                </span>
+              </div>
 
-            <div className="p-4 rounded-lg bg-white border border-[#E5DCCB] border-t-4 border-t-[#C53030] shadow-sm space-y-1">
-              <span className="text-[11px] uppercase font-bold text-stone-500 block">Cảnh Báo QR Giả</span>
-              <div className="text-xl font-serif font-bold text-[#C53030] font-mono">{anomalies.length}</div>
-              <span className="text-[11px] text-[#C53030] font-bold block">Thuật toán V &gt; 900km/h</span>
+              <div className="p-4 rounded-xl bg-heritage-surfaceElevated border border-heritage-border shadow-heritage-card space-y-1">
+                <span className="text-xs font-semibold text-heritage-subtext block">
+                  {t('superAdmin.kpis.scans')}
+                </span>
+                <div className="text-xl font-heading font-bold text-heritage-success tabular-nums">
+                  28.450
+                </div>
+                <span className="text-xs text-heritage-success font-semibold block">
+                  {t('superAdmin.kpis.scansSub')}
+                </span>
+              </div>
+
+              <div className="p-4 rounded-xl bg-heritage-surfaceElevated border border-heritage-border shadow-heritage-card space-y-1">
+                <span className="text-xs font-semibold text-heritage-subtext block">
+                  {t('superAdmin.kpis.anomalies')}
+                </span>
+                <div className="text-xl font-heading font-bold text-heritage-danger tabular-nums">
+                  {anomalies.length}
+                </div>
+                <span className="text-xs text-heritage-danger font-semibold block">
+                  {t('superAdmin.kpis.anomaliesSub')}
+                </span>
+              </div>
             </div>
           </div>
 
-        {/* TAB 1: OVERVIEW & BI */}
-        {activeTab === 'OVERVIEW' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-8 p-6 bg-white rounded-[8px] border border-[#E5DCCB] shadow-sm space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-serif font-bold text-base text-[#1A365D] flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-[#8B1E1E]" />
-                    <span>Tăng Trưởng Doanh Thu Di Sản Toàn Quốc (GMV)</span>
+          {/* TAB 1: OVERVIEW & BI */}
+          {activeTab === 'OVERVIEW' && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-8 p-6 bg-heritage-surfaceElevated rounded-xl border border-heritage-border shadow-heritage-card space-y-4">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h3 className="font-heading font-bold text-base text-heritage-indigo flex items-center gap-2">
+                      <TrendingUp className="w-4 h-4 text-heritage-red shrink-0" aria-hidden="true" />
+                      <span>{t('superAdmin.overview.chartTitle')}</span>
+                    </h3>
+                    <span className="text-xs font-mono text-heritage-subtext">
+                      {t('superAdmin.overview.chartUnit')}
+                    </span>
+                  </div>
+
+                  <div className="flex items-end gap-3 h-52 pt-8 px-2 justify-between">
+                    {[
+                      { month: 'T1', val: 120, hClass: 'h-[30%]' },
+                      { month: 'T2', val: 180, hClass: 'h-[45%]' },
+                      { month: 'T3', val: 240, hClass: 'h-[60%]' },
+                      { month: 'T4', val: 310, hClass: 'h-[75%]' },
+                      { month: 'T5', val: 290, hClass: 'h-[70%]' },
+                      { month: 'T6', val: 420, hClass: 'h-full' },
+                    ].map((bar, i) => (
+                      <div key={bar.month} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                        <span className="text-xs font-bold text-heritage-indigo tabular-nums">{bar.val}tr</span>
+                        <div
+                          className={`w-full rounded-t ${bar.hClass} ${
+                            i === 5 ? 'bg-heritage-red' : 'bg-heritage-bronze'
+                          }`}
+                        />
+                        <span className="text-xs font-bold text-heritage-indigo">{bar.month}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="lg:col-span-4 p-6 bg-heritage-surfaceElevated rounded-xl border border-heritage-border shadow-heritage-card space-y-4">
+                  <h3 className="font-heading font-bold text-base text-heritage-indigo">
+                    {t('superAdmin.overview.leadingVillagesTitle')}
                   </h3>
-                  <span className="text-xs font-mono text-stone-500">2026 (Triệu VNĐ)</span>
-                </div>
-
-                <div className="flex items-end gap-3 h-52 pt-8 px-2 justify-between">
-                  {[
-                    { month: 'T1', val: 120, h: '30%' },
-                    { month: 'T2', val: 180, h: '45%' },
-                    { month: 'T3', val: 240, h: '60%' },
-                    { month: 'T4', val: 310, h: '75%' },
-                    { month: 'T5', val: 290, h: '70%' },
-                    { month: 'T6', val: 420, h: '100%' },
-                  ].map((bar, i) => (
-                    <div key={i} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
-                      <span className="text-[10px] font-mono font-bold text-[#1A365D]">{bar.val}tr</span>
-                      <div 
-                        className="w-full rounded-t transition-all"
-                        style={{ height: bar.h, backgroundColor: i === 5 ? '#8B1E1E' : '#B7791F' }}
-                      />
-                      <span className="text-xs font-bold text-[#1A365D]">{bar.month}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="lg:col-span-4 p-6 bg-white rounded-[8px] border border-[#E5DCCB] shadow-sm space-y-4">
-                <h3 className="font-serif font-bold text-base text-[#1A365D]">
-                  Làng Nghề Dẫn Đầu Thương Mại Số
-                </h3>
-                <div className="space-y-3">
-                  {[
-                    { name: 'Làng Gốm Bát Tràng', orders: '142 đơn', gmv: '680 triệu ₫', percent: '46%' },
-                    { name: 'Làng Lụa Vạn Phúc', orders: '98 đơn', gmv: '410 triệu ₫', percent: '28%' },
-                    { name: 'Làng Mộc Kim Bồng', orders: '54 đơn', gmv: '250 triệu ₫', percent: '17%' },
-                    { name: 'Đúc Đồng Ngũ Xã', orders: '48 đơn', gmv: '140 triệu ₫', percent: '9%' }
-                  ].map((v, idx) => (
-                    <div key={idx} className="p-3 rounded-[8px] bg-[#FBF9F5] border border-[#E5DCCB] text-xs space-y-1">
-                      <div className="flex justify-between font-bold text-[#1A365D]">
-                        <span>{v.name}</span>
-                        <span className="text-[#8B1E1E] font-mono">{v.gmv}</span>
-                      </div>
-                      <div className="flex justify-between text-[11px] text-stone-500">
-                        <span>{v.orders}</span>
-                        <span>{v.percent} thị phần</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="p-5 rounded-[8px] bg-white border border-[#E5DCCB] space-y-2">
-                <span className="text-xs font-bold text-stone-500">Tỷ Lệ Chuyển Đổi (Conversion Rate)</span>
-                <div className="text-2xl font-serif font-bold text-[#8B1E1E]">4.62%</div>
-                <p className="text-xs text-stone-600">Khách truy cập soi kính lúp 400% và xem video tư liệu chế tác tại xưởng có tỷ lệ đặt mua cao gấp 3.2 lần.</p>
-              </div>
-
-              <div className="p-5 rounded-[8px] bg-white border border-[#E5DCCB] space-y-2">
-                <span className="text-xs font-bold text-stone-500">Khách Hàng Quay Lại (Repeat Rate)</span>
-                <div className="text-2xl font-serif font-bold text-[#1A365D]">38.4%</div>
-                <p className="text-xs text-stone-600">Người sưu tầm độc bản có xu hướng mua tiếp tác phẩm cùng làng nghề trong vòng 6 tháng.</p>
-              </div>
-
-              <div className="p-5 rounded-[8px] bg-white border border-[#E5DCCB] space-y-2">
-                <span className="text-xs font-bold text-stone-500">Độ Hài Lòng Sau Ký Quỹ Escrow</span>
-                <div className="text-2xl font-serif font-bold text-emerald-700">99.7%</div>
-                <p className="text-xs text-stone-600">Chính sách tạm giữ tiền 7 ngày tạo dựng niềm tin tuyệt đối cho người sưu tầm.</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 2: APPROVAL QUEUE */}
-        {activeTab === 'APPROVAL_QUEUE' && (
-          <div className="bg-white rounded-[8px] border border-[#E5DCCB] shadow-sm overflow-hidden">
-            <div className="p-5 bg-[#FBF9F5] border-b border-[#E5DCCB] flex items-center justify-between">
-              <div>
-                <h3 className="font-serif font-bold text-sm uppercase text-[#1A365D] tracking-wider">
-                  Hàng Chờ Xét Duyệt Hồ Sơ Làng Nghề Di Sản ({villages.length})
-                </h3>
-                <p className="text-xs text-stone-500 mt-0.5">
-                  Kiểm tra căn cứ pháp lý và quyết định công nhận làng nghề truyền thống trước khi phê duyệt.
-                </p>
-              </div>
-            </div>
-
-            {isLoading ? (
-              <div className="text-center py-16">
-                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#8B1E1E] mx-auto"></div>
-                <p className="mt-3 text-xs text-stone-500">Đang tải danh sách thẩm định...</p>
-              </div>
-            ) : villages.length === 0 ? (
-              <div className="text-center py-16 space-y-2">
-                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-                <h4 className="font-serif font-bold text-base text-[#1A365D]">
-                  Tất Cả Hồ Sơ Đã Được Thẩm Định Hoàn Tất
-                </h4>
-                <p className="text-xs text-stone-500">
-                  Hiện tại không có hồ sơ làng nghề nào đang chờ xét duyệt.
-                </p>
-              </div>
-            ) : (
-              <div className="divide-y divide-stone-200">
-                {villages.map((village) => (
-                  <div key={village.id} className="p-6 hover:bg-stone-50 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div className="space-y-2 max-w-2xl">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                          CHỜ PHÊ DUYỆT
-                        </span>
-                        <span className="text-xs text-stone-500 font-mono">
-                          Ngày nộp: {new Date(village.createdAt).toLocaleDateString('vi-VN')}
-                        </span>
-                      </div>
-
-                      <h4 className="font-serif font-bold text-lg text-[#1A365D]">
-                        {village.name}
-                      </h4>
-
-                      <div className="flex items-center gap-4 text-xs text-stone-600">
-                        <span className="flex items-center gap-1 font-semibold text-[#8B1E1E]">
-                          <MapPin className="w-3.5 h-3.5" />
-                          {village.province}
-                        </span>
-                        <span>Tọa độ: [{village.latitude}, {village.longitude}]</span>
-                      </div>
-
-                      <p className="text-xs text-stone-600 leading-relaxed font-sans line-clamp-2">
-                        {village.historicalSummary}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        onClick={() => handleOpenReview(village, 'REJECTED')}
-                        className="px-4 py-2 rounded-[8px] text-xs text-[#C53030] bg-red-50 hover:bg-red-100 border border-red-200 font-bold flex items-center gap-1.5"
+                  <div className="space-y-3">
+                    {[
+                      { name: 'Làng Gốm Bát Tràng', orders: '142 đơn', gmv: '680 triệu ₫', percent: '46%' },
+                      { name: 'Làng Lụa Vạn Phúc', orders: '98 đơn', gmv: '410 triệu ₫', percent: '28%' },
+                      { name: 'Làng Mộc Kim Bồng', orders: '54 đơn', gmv: '250 triệu ₫', percent: '17%' },
+                      { name: 'Đúc Đồng Ngũ Xã', orders: '48 đơn', gmv: '140 triệu ₫', percent: '9%' },
+                    ].map((v) => (
+                      <div
+                        key={v.name}
+                        className="p-3 rounded-lg bg-heritage-paperWarm border border-heritage-border text-xs space-y-1"
                       >
-                        <XCircle className="w-4 h-4" />
-                        Từ Chối
-                      </button>
-
-                      <button
-                        onClick={() => handleOpenReview(village, 'APPROVED')}
-                        className="px-4 py-2 rounded-[8px] text-xs font-bold text-white bg-[#2C7A7B] hover:bg-[#236364] shadow-sm flex items-center gap-1.5"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        Phê Duyệt Làng Nghề
-                      </button>
-                    </div>
+                        <div className="flex justify-between font-bold text-heritage-indigo gap-2">
+                          <span>{v.name}</span>
+                          <span className="text-heritage-red tabular-nums">{v.gmv}</span>
+                        </div>
+                        <div className="flex justify-between text-xs text-heritage-subtext tabular-nums">
+                          <span>{v.orders}</span>
+                          <span>
+                            {v.percent} {t('superAdmin.overview.marketShareSuffix')}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                </div>
               </div>
-            )}
-          </div>
-        )}
 
-        {/* TAB 3: QUẢN LÝ NGƯỜI DÙNG & RBAC (GET/POST/PUT/DELETE /api/v1/users) */}
-        {activeTab === 'RBAC_USERS' && (
-          <div className="bg-white rounded-[8px] border border-[#E5DCCB] shadow-sm overflow-hidden">
-            <div className="p-4 bg-[#FBF9F5] border-b border-[#E5DCCB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2 flex-1">
-                <div className="relative w-full sm:w-72">
-                  <Search className="absolute left-3 top-2.5 w-4 h-4 text-stone-400" />
-                  <input
-                    type="text"
-                    value={userKeyword}
-                    onChange={(e) => setUserKeyword(e.target.value)}
-                    placeholder="Tìm theo mã, họ tên, email..."
-                    className="w-full pl-9 pr-3 py-2 text-[13px] text-[#1677ff] bg-white border border-stone-300 rounded-[8px]"
-                  />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="p-5 rounded-xl bg-heritage-surfaceElevated border border-heritage-border space-y-2">
+                  <span className="text-xs font-bold text-heritage-subtext">
+                    {t('superAdmin.overview.conversionLabel')}
+                  </span>
+                  <div className="text-2xl font-heading font-bold text-heritage-red tabular-nums">4.62%</div>
+                  <p className="text-xs text-heritage-subtext leading-relaxed">
+                    {t('superAdmin.overview.conversionDesc')}
+                  </p>
                 </div>
 
-                <select
-                  value={userRoleFilter}
-                  onChange={(e) => setUserRoleFilter(e.target.value)}
-                  className="px-3 py-2 text-[13px] text-[#1677ff] bg-white border border-stone-300 rounded-[8px] font-semibold"
+                <div className="p-5 rounded-xl bg-heritage-surfaceElevated border border-heritage-border space-y-2">
+                  <span className="text-xs font-bold text-heritage-subtext">
+                    {t('superAdmin.overview.repeatLabel')}
+                  </span>
+                  <div className="text-2xl font-heading font-bold text-heritage-indigo tabular-nums">38.4%</div>
+                  <p className="text-xs text-heritage-subtext leading-relaxed">
+                    {t('superAdmin.overview.repeatDesc')}
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-xl bg-heritage-surfaceElevated border border-heritage-border space-y-2">
+                  <span className="text-xs font-bold text-heritage-subtext">
+                    {t('superAdmin.overview.satisfactionLabel')}
+                  </span>
+                  <div className="text-2xl font-heading font-bold text-heritage-success tabular-nums">
+                    99.7%
+                  </div>
+                  <p className="text-xs text-heritage-subtext leading-relaxed">
+                    {t('superAdmin.overview.satisfactionDesc')}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: APPROVAL QUEUE */}
+          {activeTab === 'APPROVAL_QUEUE' && (
+            <div className="bg-heritage-surfaceElevated rounded-xl border border-heritage-border shadow-heritage-card overflow-hidden">
+              <div className="p-5 bg-heritage-paperWarm border-b border-heritage-border flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-heading font-bold text-base text-heritage-indigo">
+                    {t('superAdmin.approval.heading', { count: villages.length })}
+                  </h3>
+                  <p className="text-xs text-heritage-subtext mt-0.5">
+                    {t('superAdmin.approval.subtitle')}
+                  </p>
+                </div>
+              </div>
+
+              {villagesError && (
+                <div
+                  role="alert"
+                  className="m-4 p-4 rounded-xl bg-heritage-danger/10 border border-heritage-danger/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-heritage-danger"
                 >
-                  <option value="">Tất cả vai trò (RBAC)</option>
-                  <option value="SUPER_ADMIN">SUPER_ADMIN - Quản trị Quốc gia</option>
-                  <option value="VILLAGE_ADMIN">VILLAGE_ADMIN - Quản lý Làng nghề</option>
-                  <option value="ARTISAN">ARTISAN - Nghệ nhân Chế tác</option>
-                  <option value="CUSTOMER">CUSTOMER - Nhà sưu tầm</option>
-                </select>
-              </div>
-
-              <button
-                onClick={handleOpenCreateUser}
-                className="px-4 py-2 bg-[#8B1E1E] hover:bg-[#731818] text-white rounded-[8px] text-[13px] font-bold flex items-center gap-1.5 shadow-sm"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Thêm Tài Khoản Quản Trị</span>
-              </button>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-[13px] text-left">
-                <thead className="bg-stone-100 text-black border-b border-stone-200 text-[12px] uppercase">
-                  <tr>
-                    <th className="py-3 px-4 w-[60px] text-center">STT</th>
-                    <th className="py-3 px-4">Mã Tài Khoản</th>
-                    <th className="py-3 px-4">Họ Tên &amp; Email</th>
-                    <th className="py-3 px-4">Đơn Vị / Làng Nghề</th>
-                    <th className="py-3 px-4 text-center">Vai Trò (RBAC)</th>
-                    <th className="py-3 px-4 text-center">Trạng Thái</th>
-                    <th className="py-3 px-4 w-[130px] text-center">Thao Tác</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-200 text-stone-800">
-                  {isUsersLoading ? (
-                    <tr>
-                      <td colSpan={7} className="py-8 text-center text-stone-500">
-                        Đang tải danh sách người dùng...
-                      </td>
-                    </tr>
-                  ) : usersList.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="py-8 text-center text-stone-400">
-                        Không có tài khoản nào phù hợp bộ lọc.
-                      </td>
-                    </tr>
-                  ) : (
-                    usersList.map((u, idx) => (
-                      <tr key={u.id} className="hover:bg-stone-100 transition-colors">
-                        <td className="py-3 px-4 text-center font-bold text-stone-500 w-[60px]">
-                          {idx + 1}
-                        </td>
-                        <td className="py-3 px-4 font-mono font-bold text-[#1A365D]">
-                          {u.username}
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-black">{u.fullName}</div>
-                          <div className="text-xs text-stone-500">{u.email}</div>
-                        </td>
-                        <td className="py-3 px-4 text-xs text-stone-600">
-                          <div className="font-semibold text-stone-800">{u.unitName || 'Hệ thống Di sản'}</div>
-                          <div className="font-mono text-[11px] text-stone-400">{u.unitCode || 'VN_HERITAGE'}</div>
-                        </td>
-                        <td className="py-3 px-4 text-center">
-                          <span className={`px-2.5 py-0.5 rounded text-[11px] font-bold ${
-                            u.role === 'SUPER_ADMIN'
-                              ? 'bg-[#8B1E1E] text-white'
-                              : u.role === 'VILLAGE_ADMIN'
-                              ? 'bg-[#1A365D] text-white'
-                              : u.role === 'ARTISAN'
-                              ? 'bg-amber-100 text-[#B7791F]'
-                              : 'bg-stone-100 text-stone-700'
-                          }`}>
-                            {u.role}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-center">
-                          <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                            u.status === 'DELETED'
-                              ? 'bg-red-100 text-red-800'
-                              : 'bg-emerald-100 text-emerald-800'
-                          }`}>
-                            {u.status || 'ACTIVE'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 w-[130px] text-center">
-                          <div className="flex items-center justify-center gap-2">
-                            <button
-                              onClick={() => handleOpenEditUser(u)}
-                              className="p-1.5 text-[#1A365D] hover:bg-blue-50 rounded"
-                              title="Phân quyền / Sửa thông tin"
-                            >
-                              <Edit3 className="w-4 h-4" />
-                            </button>
-                            <button
-                              onClick={() => handleDeleteUser(u)}
-                              className="p-1.5 text-[#C53030] hover:bg-red-50 rounded"
-                              title="Khóa / Xóa mềm tài khoản"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="p-3 bg-[#FBF9F5] border-t border-[#E5DCCB] text-xs text-stone-600 flex items-center justify-between">
-              <span>Tổng số: <strong>{totalUsers}</strong> tài khoản</span>
-              <span>Chuẩn phân quyền RBAC BHTT</span>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 4: GIÁM SÁT AN NINH TEM QR TOÀN QUỐC (GET /api/v1/admin/passports/anomalies) */}
-        {activeTab === 'ANOMALY_MONITOR' && (
-          <div className="bg-white rounded-[8px] border border-[#E5DCCB] shadow-sm overflow-hidden">
-            <div className="p-5 bg-[#FBF9F5] border-b border-[#E5DCCB] flex items-center justify-between">
-              <div>
-                <h3 className="font-serif font-bold text-sm uppercase text-[#8B1E1E] tracking-wider flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-[#C53030]" />
-                  <span>Giám Sát Cảnh Báo Nhân Bản Tem QR Bất Thường (Anti-Counterfeit Engine)</span>
-                </h3>
-                <p className="text-xs text-stone-600 mt-0.5">
-                  Tự động gắn cờ FLAGGED_ANOMALY khi phát hiện vận tốc dịch chuyển giữa 2 vị trí quét GPS vượt ngưỡng V &gt; 900 km/h hoặc D &gt; 100 km trong Δt &lt; 5 phút.
-                </p>
-              </div>
-              <button
-                onClick={loadAnomalies}
-                className="p-2 text-stone-600 hover:text-stone-900 rounded-lg hover:bg-stone-100"
-                title="Làm mới danh sách cảnh báo"
-              >
-                <RefreshCw className={`w-4 h-4 ${isAnomaliesLoading ? 'animate-spin' : ''}`} />
-              </button>
-            </div>
-
-            <div className="divide-y divide-stone-200">
-              {anomalies.length === 0 ? (
-                <div className="p-12 text-center space-y-2">
-                  <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-                  <h4 className="font-serif font-bold text-base text-[#1A365D]">
-                    Hệ Thống Hộ Chiếu Di Sản An Toàn Tuyệt Đối
-                  </h4>
-                  <p className="text-xs text-stone-500">
-                    Không phát hiện hành vi nhân bản hoặc quét tem QR bất thường trên toàn quốc.
-                  </p>
-                </div>
-              ) : (
-                anomalies.map((item) => (
-                  <div key={item.passportCode} className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-red-50/30">
-                    <div className="space-y-1.5 max-w-2xl">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded bg-[#C53030] text-white text-[11px] font-bold font-mono">
-                          {item.status || 'FLAGGED_ANOMALY'}
-                        </span>
-                        <span className="font-mono font-bold text-sm text-[#1A365D]">
-                          Mã Hộ Chiếu: {item.passportCode}
-                        </span>
-                      </div>
-                      <h4 className="font-bold text-base text-black">
-                        {item.productName || 'Hiện Vật Di Sản Độc Bản'} — {item.villageName || 'Làng Nghề Truyền Thống'}
-                      </h4>
-                      <p className="text-xs text-[#C53030] font-semibold">
-                        Nguyên nhân cảnh báo: {item.anomalyReason || 'Tốc độ di chuyển giữa 2 điểm quét vượt quá 900 km/h'}
-                      </p>
-                      <div className="text-xs text-stone-500 flex flex-wrap gap-4">
-                        {item.lastScanLocation && <span>Vị trí quét cuối: {item.lastScanLocation}</span>}
-                        {item.distanceKm && <span>Khoảng cách: {item.distanceKm} km</span>}
-                        {item.velocityKmh && <span>Vận tốc ước tính: {item.velocityKmh.toLocaleString('vi-VN')} km/h</span>}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        onClick={() => handleResolveAnomaly(item.passportCode, 'RESTORE_ACTIVE')}
-                        className="px-4 py-2 rounded-[8px] bg-[#2C7A7B] hover:bg-[#236364] text-white text-xs font-bold flex items-center gap-1.5"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>Mở Khóa &amp; Khôi Phục</span>
-                      </button>
-                      <button
-                        onClick={() => handleResolveAnomaly(item.passportCode, 'REVOKE_PERMANENTLY')}
-                        className="px-4 py-2 rounded-[8px] bg-[#C53030] hover:bg-red-800 text-white text-xs font-bold flex items-center gap-1.5"
-                      >
-                        <QrCode className="w-4 h-4" />
-                        <span>Thu Hồi Vĩnh Viễn</span>
-                      </button>
-                    </div>
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {villagesError}. {t('common.offlineAlertDesc')}
+                    </span>
                   </div>
-                ))
+                  <button
+                    type="button"
+                    onClick={loadPendingVillages}
+                    className="px-4 py-1.5 rounded-lg bg-heritage-surfaceElevated border border-heritage-border text-heritage-indigo text-xs font-semibold hover:bg-heritage-surface cursor-pointer shrink-0"
+                  >
+                    {t('common.retry')}
+                  </button>
+                </div>
               )}
-            </div>
-          </div>
-        )}
 
-        {/* Modal Xác Nhận Phê Duyệt / Từ Chối Làng Nghề */}
-        <HeritageModal
-          isOpen={isModalOpen && !!selectedVillage}
-          onClose={() => setIsModalOpen(false)}
-          title="BHTT"
-          subtitle="Thẩm Định Hồ Sơ Làng Nghề Di Sản Quốc Gia"
-          maxWidth="md"
-          showFooter
-          onSave={handleConfirm}
-          saveLabel="LƯU DỮ LIỆU"
-          cancelLabel="THOÁT"
-        >
-          {selectedVillage && (
-            <div className="space-y-3 text-xs">
-              <p className="text-stone-700">
-                Làng nghề thẩm định: <strong className="text-[#1A365D] font-bold">{selectedVillage.name}</strong> ({selectedVillage.province})
-              </p>
-
-              {action === 'APPROVED' ? (
-                <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-[8px] text-emerald-900 space-y-1">
-                  <p className="font-bold flex items-center gap-1.5 text-emerald-800">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-                    Xác nhận phê duyệt làng nghề di sản quốc gia
-                  </p>
-                  <p className="text-xs text-emerald-800 leading-relaxed">
-                    Hệ thống sẽ kích hoạt thẩm quyền quản trị của Ban Quản Lý, cho phép phát hành Hộ chiếu số và phân phối sản phẩm ra thị trường.
+              {isLoading ? (
+                <div className="text-center py-16" role="status">
+                  <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-heritage-red mx-auto" />
+                  <p className="mt-3 text-xs text-heritage-subtext">
+                    {t('superAdmin.approval.loading')}
                   </p>
                 </div>
+              ) : villages.length === 0 ? (
+                <div className="text-center py-16 space-y-2 px-4">
+                  <CheckCircle2 className="w-10 h-10 text-heritage-success mx-auto" aria-hidden="true" />
+                  <h4 className="font-heading font-bold text-base text-heritage-indigo">
+                    {t('superAdmin.approval.emptyTitle')}
+                  </h4>
+                  <p className="text-xs text-heritage-subtext">{t('superAdmin.approval.emptyDesc')}</p>
+                </div>
               ) : (
-                <div className="space-y-2">
-                  <label className="block text-[13px] font-bold text-black mb-1">
-                    Lý do từ chối hồ sơ <span className="text-red-500">*</span>
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={rejectionReason}
-                    onChange={(e) => setRejectionReason(e.target.value)}
-                    placeholder="VD: Thiếu văn bản công nhận làng nghề cấp tỉnh..."
-                    className="w-full px-3.5 py-2 text-[13px] text-[#1677ff] border border-stone-300 rounded-[8px]"
-                  />
+                <div className="divide-y divide-heritage-border">
+                  {villages.map((village) => (
+                    <div
+                      key={village.id}
+                      className="p-6 hover:bg-heritage-paperWarm transition-colors flex flex-col md:flex-row md:items-center justify-between gap-6"
+                    >
+                      <div className="space-y-2 max-w-2xl">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-heritage-bronze/15 text-heritage-bronze border border-heritage-bronze/35">
+                            {t('superAdmin.approval.pendingBadge')}
+                          </span>
+                          <span className="text-xs text-heritage-subtext tabular-nums">
+                            {t('superAdmin.approval.submittedAt')}{' '}
+                            {new Date(village.createdAt).toLocaleDateString('vi-VN')}
+                          </span>
+                        </div>
+
+                        <h4 className="font-heading font-bold text-lg text-heritage-indigo">
+                          {village.name}
+                        </h4>
+
+                        <div className="flex items-center gap-4 text-xs text-heritage-subtext flex-wrap">
+                          <span className="flex items-center gap-1 font-semibold text-heritage-red">
+                            <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>{village.province}</span>
+                          </span>
+                          <span className="tabular-nums">
+                            {t('superAdmin.approval.coordinates')} [{village.latitude}, {village.longitude}]
+                          </span>
+                        </div>
+
+                        <p className="text-xs text-heritage-subtext leading-relaxed line-clamp-2">
+                          {village.historicalSummary}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenReview(village, 'REJECTED')}
+                          className="px-4 py-2 rounded-lg text-xs text-heritage-danger bg-heritage-danger/10 hover:bg-heritage-danger/20 border border-heritage-danger/30 font-bold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <XCircle className="w-4 h-4" aria-hidden="true" />
+                          <span>{t('superAdmin.approval.rejectBtn')}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleOpenReview(village, 'APPROVED')}
+                          className="px-4 py-2 rounded-lg text-xs font-bold text-heritage-paper bg-heritage-celadon hover:bg-heritage-celadonHover flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                          <span>{t('superAdmin.approval.approveBtn')}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
           )}
-        </HeritageModal>
 
-        {/* Modal Thêm / Sửa Tài Khoản Người Dùng RBAC */}
-        <HeritageModal
-          isOpen={isUserModalOpen}
-          onClose={() => setIsUserModalOpen(false)}
-          title="BHTT"
-          subtitle={editingUser ? `Cập Nhật Phân Quyền: ${editingUser.fullName}` : 'Thêm Tài Khoản Quản Trị Hệ Thống'}
-          maxWidth="md"
-          showFooter
-          onSave={handleSaveUser}
-          saveLabel="LƯU DỮ LIỆU"
-          cancelLabel="THOÁT"
-          saveLoading={isSavingUser}
-        >
-          <div className="space-y-4 text-xs font-sans">
-            <div>
-              <label className="block text-[13px] font-bold text-black mb-1">
-                Mã tài khoản (Code: A-Z, 0-9, _) <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                disabled={!!editingUser}
-                value={userForm.username}
-                onChange={(e) =>
-                  setUserForm({
-                    ...userForm,
-                    username: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''),
-                  })
-                }
-                placeholder="VD: VILLAGE_ADMIN_VANPHUC"
-                className={`w-full px-3.5 py-2 text-[13px] font-mono font-bold border border-stone-300 rounded-[8px] ${
-                  editingUser ? 'bg-[#f5f5f5] text-stone-500 cursor-not-allowed' : 'bg-white text-[#1677ff]'
-                }`}
-              />
+          {/* TAB 3: RBAC USERS */}
+          {activeTab === 'RBAC_USERS' && (
+            <div className="bg-heritage-surfaceElevated rounded-xl border border-heritage-border shadow-heritage-card overflow-hidden">
+              <div className="p-4 bg-heritage-paperWarm border-b border-heritage-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2 flex-1">
+                  <div className="relative w-full sm:w-72">
+                    <Search className="absolute left-3 top-3 w-4 h-4 text-heritage-subtext" aria-hidden="true" />
+                    <input
+                      type="text"
+                      aria-label={t('superAdmin.rbac.searchPlaceholder')}
+                      value={userKeyword}
+                      onChange={(e) => setUserKeyword(e.target.value)}
+                      placeholder={t('superAdmin.rbac.searchPlaceholder')}
+                      className="w-full pl-9 pr-3 py-2 text-sm text-heritage-indigo bg-heritage-surfaceElevated border border-heritage-border rounded-lg focus:outline-none focus:border-heritage-indigo"
+                    />
+                  </div>
+
+                  <select
+                    aria-label={t('superAdmin.rbac.colRole')}
+                    value={userRoleFilter}
+                    onChange={(e) => {
+                      setUserRoleFilter(e.target.value);
+                      setUserPage(0);
+                    }}
+                    className="px-3 py-2 text-sm text-heritage-indigo bg-heritage-surfaceElevated border border-heritage-border rounded-lg font-semibold focus:outline-none focus:border-heritage-indigo"
+                  >
+                    <option value="">{t('superAdmin.rbac.allRoles')}</option>
+                    <option value="SUPER_ADMIN">{t('roles.SUPER_ADMIN')}</option>
+                    <option value="VILLAGE_ADMIN">{t('roles.VILLAGE_ADMIN')}</option>
+                    <option value="ARTISAN">{t('roles.ARTISAN')}</option>
+                    <option value="TOUR_GUIDE">{t('roles.TOUR_GUIDE')}</option>
+                    <option value="CUSTOMER">{t('roles.CUSTOMER')}</option>
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleOpenCreateUser}
+                  className="px-4 py-2 bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper rounded-lg text-sm font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  <span>{t('superAdmin.rbac.addUserBtn')}</span>
+                </button>
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-heritage-surface text-heritage-indigo border-b border-heritage-border text-[13px] font-semibold">
+                    <tr>
+                      <th className="py-3 px-4 w-[60px] text-center">{t('common.stt')}</th>
+                      <th className="py-3 px-4">{t('superAdmin.rbac.colCode')}</th>
+                      <th className="py-3 px-4">{t('superAdmin.rbac.colNameEmail')}</th>
+                      <th className="py-3 px-4">{t('superAdmin.rbac.colUnit')}</th>
+                      <th className="py-3 px-4 text-center">{t('superAdmin.rbac.colRole')}</th>
+                      <th className="py-3 px-4 text-center">{t('common.status')}</th>
+                      <th className="py-3 px-4 w-[130px] text-center">{t('common.actions')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-heritage-border text-heritage-ink">
+                    {isUsersLoading ? (
+                      <tr>
+                        <td colSpan={7} className="py-8 text-center text-heritage-subtext" role="status">
+                          {t('superAdmin.rbac.loading')}
+                        </td>
+                      </tr>
+                    ) : usersList.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="py-8 text-center text-heritage-subtext">
+                          {t('superAdmin.rbac.empty')}
+                        </td>
+                      </tr>
+                    ) : (
+                      usersList.map((u, idx) => (
+                        <tr key={u.id} className="hover:bg-heritage-paperWarm transition-colors">
+                          <td className="py-3 px-4 text-center font-bold text-heritage-subtext w-[60px] tabular-nums">
+                            {userPage * PAGE_SIZE + idx + 1}
+                          </td>
+                          <td className="py-3 px-4 font-mono font-bold text-heritage-indigo text-xs">
+                            {u.username}
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="font-bold text-heritage-indigo">{u.fullName}</div>
+                            <div className="text-xs text-heritage-subtext">{u.email}</div>
+                          </td>
+                          <td className="py-3 px-4 text-xs text-heritage-subtext">
+                            <div className="font-semibold text-heritage-ink">
+                              {u.unitName || t('superAdmin.rbac.defaultUnit')}
+                            </div>
+                            <div className="font-mono text-xs text-heritage-subtext">
+                              {u.unitCode || 'VN_HERITAGE'}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            <span
+                              className={`px-2.5 py-0.5 rounded text-xs font-bold ${
+                                u.role === 'SUPER_ADMIN'
+                                  ? 'bg-heritage-red text-heritage-paper'
+                                  : u.role === 'VILLAGE_ADMIN'
+                                  ? 'bg-heritage-indigo text-heritage-paper'
+                                  : u.role === 'ARTISAN'
+                                  ? 'bg-heritage-bronze/15 text-heritage-bronze'
+                                  : 'bg-heritage-surface text-heritage-indigo'
+                              }`}
+                            >
+                              {t(`roles.${u.role}`, { defaultValue: u.role })}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-center">
+                            <span
+                              className={`px-2.5 py-0.5 rounded text-xs font-bold ${
+                                u.status === 'DELETED'
+                                  ? 'bg-heritage-danger/10 text-heritage-danger'
+                                  : 'bg-heritage-success/10 text-heritage-success'
+                              }`}
+                            >
+                              {u.status || 'ACTIVE'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 w-[130px] text-center">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditUser(u)}
+                                className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-heritage-indigo hover:bg-heritage-surface rounded-lg transition-colors cursor-pointer"
+                                title={t('superAdmin.rbac.editTooltip')}
+                                aria-label={`${t('superAdmin.rbac.editBtn')} ${u.fullName}`}
+                              >
+                                <Edit3 className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTargetUser(u)}
+                                className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-heritage-danger hover:bg-heritage-danger/10 rounded-lg transition-colors cursor-pointer"
+                                title={t('superAdmin.rbac.deleteTooltip')}
+                                aria-label={`${t('superAdmin.rbac.deleteBtn')} ${u.fullName}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Card List for RBAC Users */}
+              <div className="md:hidden divide-y divide-heritage-border">
+                {isUsersLoading ? (
+                  <div className="py-8 text-center text-heritage-subtext text-sm" role="status">
+                    {t('superAdmin.rbac.loading')}
+                  </div>
+                ) : usersList.length === 0 ? (
+                  <div className="py-8 text-center text-heritage-subtext text-sm">
+                    {t('superAdmin.rbac.empty')}
+                  </div>
+                ) : (
+                  usersList.map((u) => (
+                    <div key={u.id} className="p-4 space-y-2 bg-heritage-surfaceElevated">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-bold text-sm text-heritage-indigo">{u.fullName}</div>
+                          <div className="text-xs text-heritage-subtext">{u.email}</div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded text-xs font-bold bg-heritage-surface text-heritage-indigo">
+                          {t(`roles.${u.role}`, { defaultValue: u.role })}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between pt-2 border-t border-heritage-border text-xs">
+                        <span className="font-mono text-heritage-subtext">{u.username}</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditUser(u)}
+                            className="px-3 py-1.5 rounded-lg border border-heritage-border text-heritage-indigo font-semibold cursor-pointer"
+                          >
+                            {t('superAdmin.rbac.editBtn')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTargetUser(u)}
+                            className="px-3 py-1.5 rounded-lg bg-heritage-danger/10 text-heritage-danger font-semibold cursor-pointer"
+                          >
+                            {t('superAdmin.rbac.deleteBtn')}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="p-3.5 bg-heritage-paperWarm border-t border-heritage-border text-xs text-heritage-subtext flex flex-wrap items-center justify-between gap-2 tabular-nums">
+                <span>{t('common.recordsTotal', { count: totalUsers })}</span>
+                {totalUsers > PAGE_SIZE ? (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={userPage === 0 || isUsersLoading}
+                      onClick={() => setUserPage((p) => Math.max(0, p - 1))}
+                      className="px-3 py-1 rounded border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo font-semibold inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t('common.prevPage')}</span>
+                    </button>
+                    <span className="font-semibold text-heritage-indigo">
+                      {t('common.pageOf', { current: userPage + 1, total: totalPages })}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={userPage + 1 >= totalPages || isUsersLoading}
+                      onClick={() => setUserPage((p) => p + 1)}
+                      className="px-3 py-1 rounded border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo font-semibold inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                    >
+                      <span>{t('common.nextPage')}</span>
+                      <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : (
+                  <span>{t('common.bhttStandard')}</span>
+                )}
+              </div>
             </div>
+          )}
 
-            <div>
-              <label className="block text-[13px] font-bold text-black mb-1">
-                Họ và tên <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={userForm.fullName}
-                onChange={(e) => setUserForm({ ...userForm, fullName: e.target.value })}
-                placeholder="VD: Nguyễn Văn Quản Lý"
-                className="w-full px-3.5 py-2 text-[13px] text-[#1677ff] bg-white border border-stone-300 rounded-[8px]"
-              />
+          {/* TAB 4: ANOMALY MONITOR */}
+          {activeTab === 'ANOMALY_MONITOR' && (
+            <div className="bg-heritage-surfaceElevated rounded-xl border border-heritage-border shadow-heritage-card overflow-hidden">
+              <div className="p-5 bg-heritage-paperWarm border-b border-heritage-border flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-heading font-bold text-base text-heritage-red flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-heritage-danger shrink-0" aria-hidden="true" />
+                    <span>{t('superAdmin.anomaly.heading')}</span>
+                  </h3>
+                  <p className="text-xs text-heritage-subtext mt-0.5">
+                    {t('superAdmin.anomaly.subtitle')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={loadAnomalies}
+                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-heritage-subtext hover:text-heritage-indigo rounded-lg hover:bg-heritage-surface transition-colors cursor-pointer shrink-0"
+                  title={t('common.refresh')}
+                  aria-label={t('common.refresh')}
+                >
+                  <RefreshCw className={`w-4 h-4 ${isAnomaliesLoading ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+
+              <div className="divide-y divide-heritage-border">
+                {anomalies.length === 0 ? (
+                  <div className="p-12 text-center space-y-2">
+                    <CheckCircle2 className="w-10 h-10 text-heritage-success mx-auto" aria-hidden="true" />
+                    <h4 className="font-heading font-bold text-base text-heritage-indigo">
+                      {t('superAdmin.anomaly.emptyTitle')}
+                    </h4>
+                    <p className="text-xs text-heritage-subtext">{t('superAdmin.anomaly.emptyDesc')}</p>
+                  </div>
+                ) : (
+                  anomalies.map((item) => (
+                    <div
+                      key={item.passportCode}
+                      className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-heritage-danger/5"
+                    >
+                      <div className="space-y-1.5 max-w-2xl">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="px-2.5 py-0.5 rounded bg-heritage-danger text-heritage-paper text-xs font-bold font-mono">
+                            {item.status || 'FLAGGED_ANOMALY'}
+                          </span>
+                          <span className="font-bold text-sm text-heritage-indigo">
+                            {t('superAdmin.anomaly.passportPrefix')}{' '}
+                            <span className="font-mono">{item.passportCode}</span>
+                          </span>
+                        </div>
+                        <h4 className="font-bold text-base text-heritage-indigo">
+                          {item.productName || t('superAdmin.anomaly.defaultProduct')} (
+                          {item.villageName || t('superAdmin.anomaly.defaultVillage')})
+                        </h4>
+                        <p className="text-xs text-heritage-danger font-semibold">
+                          {t('superAdmin.anomaly.reasonPrefix')}{' '}
+                          {item.anomalyReason || t('superAdmin.anomaly.defaultReason')}
+                        </p>
+                        <div className="text-xs text-heritage-subtext flex flex-wrap gap-4 tabular-nums">
+                          {item.lastScanLocation && (
+                            <span>
+                              {t('superAdmin.anomaly.lastLocation')} {item.lastScanLocation}
+                            </span>
+                          )}
+                          {item.distanceKm && (
+                            <span>
+                              {t('superAdmin.anomaly.distance')} {item.distanceKm} km
+                            </span>
+                          )}
+                          {item.velocityKmh && (
+                            <span>
+                              {t('superAdmin.anomaly.velocity')}{' '}
+                              {item.velocityKmh.toLocaleString('vi-VN')} km/h
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAnomalyConfirm({
+                              passportCode: item.passportCode,
+                              resolution: 'RESTORE_ACTIVE',
+                            })
+                          }
+                          className="px-4 py-2 rounded-lg bg-heritage-celadon hover:bg-heritage-celadonHover text-heritage-paper text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                          <span>{t('superAdmin.anomaly.restoreBtn')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAnomalyConfirm({
+                              passportCode: item.passportCode,
+                              resolution: 'REVOKE_PERMANENTLY',
+                            })
+                          }
+                          className="px-4 py-2 rounded-lg bg-heritage-danger hover:bg-heritage-dangerHover text-heritage-paper text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <QrCode className="w-4 h-4" aria-hidden="true" />
+                          <span>{t('superAdmin.anomaly.revokeBtn')}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
+          )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Modal Xác Nhận Phê Duyệt / Từ Chối Làng Nghề */}
+          <HeritageModal
+            isOpen={isModalOpen && !!selectedVillage}
+            onClose={() => setIsModalOpen(false)}
+            title={t('superAdmin.villageReviewTitle')}
+            isDirty={isVillageModalDirty}
+            maxWidth="md"
+            showFooter
+            onSave={handleConfirm}
+            saveLabel={t('common.save')}
+            cancelLabel={t('common.exit')}
+          >
+            {selectedVillage && (
+              <div className="space-y-3 text-sm font-sans">
+                {villageModalError && (
+                  <div
+                    role="alert"
+                    className="p-3 rounded-lg bg-heritage-danger/10 border border-heritage-danger/30 text-heritage-danger text-xs flex items-center gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{villageModalError}</span>
+                  </div>
+                )}
+
+                <p className="text-heritage-ink">
+                  {t('superAdmin.villageReviewSubject')}{' '}
+                  <strong className="text-heritage-indigo font-bold">{selectedVillage.name}</strong> (
+                  {selectedVillage.province})
+                </p>
+
+                {action === 'APPROVED' ? (
+                  <div className="p-4 bg-heritage-success/10 border border-heritage-success/30 rounded-lg text-heritage-success space-y-1">
+                    <p className="font-bold flex items-center gap-1.5 text-sm">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{t('superAdmin.villageApproveHeading')}</span>
+                    </p>
+                    <p className="text-xs text-heritage-ink leading-relaxed">
+                      {t('superAdmin.villageApproveDesc')}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="admin-village-reject-reason"
+                      className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+                    >
+                      {t('superAdmin.villageRejectLabel')}{' '}
+                      <span className="text-heritage-danger">*</span>
+                    </label>
+                    <textarea
+                      id="admin-village-reject-reason"
+                      rows={3}
+                      value={rejectionReason}
+                      onChange={(e) => setRejectionReason(e.target.value)}
+                      placeholder={t('superAdmin.villageRejectPlaceholder')}
+                      className={inputClass}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </HeritageModal>
+
+          {/* Modal Thêm / Sửa Tài Khoản Người Dùng RBAC */}
+          <HeritageModal
+            isOpen={isUserModalOpen}
+            onClose={() => setIsUserModalOpen(false)}
+            title={
+              editingUser
+                ? t('superAdmin.userEditTitle', { name: editingUser.fullName })
+                : t('superAdmin.userCreateTitle')
+            }
+            isDirty={isUserModalDirty}
+            maxWidth="md"
+            showFooter
+            onSave={handleSaveUser}
+            saveLabel={t('common.save')}
+            cancelLabel={t('common.exit')}
+            saveLoading={isSavingUser}
+          >
+            <div className="space-y-4 text-sm font-sans">
+              {userModalError && (
+                <div
+                  role="alert"
+                  className="p-3 rounded-lg bg-heritage-danger/10 border border-heritage-danger/30 text-heritage-danger text-xs flex items-center gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{userModalError}</span>
+                </div>
+              )}
+
               <div>
-                <label className="block text-[13px] font-bold text-black mb-1">
-                  Email đăng nhập <span className="text-red-500">*</span>
+                <label
+                  htmlFor="admin-user-code"
+                  className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+                >
+                  {t('superAdmin.rbac.userForm.codeLabel')}{' '}
+                  <span className="text-heritage-danger">*</span>
                 </label>
                 <input
-                  type="email"
+                  id="admin-user-code"
+                  type="text"
                   disabled={!!editingUser}
-                  value={userForm.email}
-                  onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
-                  placeholder="admin@heritage.vn"
-                  className={`w-full px-3.5 py-2 text-[13px] border border-stone-300 rounded-[8px] ${
-                    editingUser ? 'bg-[#f5f5f5] text-stone-500' : 'bg-white text-[#1677ff]'
+                  value={userForm.username}
+                  onChange={(e) =>
+                    setUserForm({
+                      ...userForm,
+                      username: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''),
+                    })
+                  }
+                  placeholder="VD: VILLAGE_ADMIN_VANPHUC"
+                  className={`w-full px-3.5 py-2 text-sm font-mono font-bold border border-heritage-border rounded-lg ${
+                    editingUser
+                      ? 'bg-heritage-surfaceMuted text-heritage-subtext cursor-not-allowed'
+                      : 'bg-heritage-surfaceElevated text-heritage-indigo'
                   }`}
                 />
               </div>
 
               <div>
-                <label className="block text-[13px] font-bold text-black mb-1">
-                  Số điện thoại
-                </label>
-                <input
-                  type="text"
-                  value={userForm.phone}
-                  onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })}
-                  placeholder="0912xxxxxx"
-                  className="w-full px-3.5 py-2 text-[13px] text-[#1677ff] bg-white border border-stone-300 rounded-[8px]"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[13px] font-bold text-black mb-1">
-                  Vai trò phân quyền (RBAC) <span className="text-red-500">*</span>
-                </label>
-                <select
-                  value={userForm.role}
-                  onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}
-                  className="w-full px-3.5 py-2 text-[13px] text-[#1677ff] font-semibold bg-white border border-stone-300 rounded-[8px]"
+                <label
+                  htmlFor="admin-user-fullname"
+                  className="block text-[13px] font-bold text-heritage-inkDark mb-1"
                 >
-                  <option value="VILLAGE_ADMIN">VILLAGE_ADMIN (Quản lý Làng)</option>
-                  <option value="ARTISAN">ARTISAN (Nghệ nhân)</option>
-                  <option value="CUSTOMER">CUSTOMER (Nhà sưu tầm)</option>
-                  <option value="SUPER_ADMIN">SUPER_ADMIN (Quản trị Quốc gia)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[13px] font-bold text-black mb-1">
-                  Đơn vị / Làng nghề trực thuộc
+                  {t('superAdmin.rbac.userForm.nameLabel')}{' '}
+                  <span className="text-heritage-danger">*</span>
                 </label>
                 <input
+                  id="admin-user-fullname"
                   type="text"
-                  value={userForm.unitName}
-                  onChange={(e) => setUserForm({ ...userForm, unitName: e.target.value })}
-                  placeholder="Làng Gốm Bát Tràng"
-                  className="w-full px-3.5 py-2 text-[13px] text-[#1677ff] bg-white border border-stone-300 rounded-[8px]"
+                  value={userForm.fullName}
+                  onChange={(e) => setUserForm({ ...userForm, fullName: e.target.value })}
+                  placeholder="VD: Nguyễn Văn Quản Lý"
+                  className={inputClass}
                 />
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="admin-user-email"
+                    className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+                  >
+                    {t('superAdmin.rbac.userForm.emailLabel')}{' '}
+                    <span className="text-heritage-danger">*</span>
+                  </label>
+                  <input
+                    id="admin-user-email"
+                    type="email"
+                    disabled={!!editingUser}
+                    value={userForm.email}
+                    onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
+                    placeholder="admin@heritage.vn"
+                    className={`w-full px-3.5 py-2 text-sm border border-heritage-border rounded-lg ${
+                      editingUser
+                        ? 'bg-heritage-surfaceMuted text-heritage-subtext cursor-not-allowed'
+                        : 'bg-heritage-surfaceElevated text-heritage-indigo'
+                    }`}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="admin-user-phone"
+                    className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+                  >
+                    {t('superAdmin.rbac.userForm.phoneLabel')}
+                  </label>
+                  <input
+                    id="admin-user-phone"
+                    type="tel"
+                    value={userForm.phone}
+                    onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })}
+                    placeholder="0912xxxxxx"
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+
+              {!editingUser && (
+                <div>
+                  <label
+                    htmlFor="admin-user-password"
+                    className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+                  >
+                    {t('superAdmin.rbac.userForm.passwordLabel')}{' '}
+                    <span className="text-heritage-danger">*</span>
+                  </label>
+                  <input
+                    id="admin-user-password"
+                    type="password"
+                    required
+                    value={userForm.password || ''}
+                    onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
+                    placeholder={t('superAdmin.rbac.userForm.passwordPlaceholder')}
+                    className={inputClass}
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="admin-user-role"
+                    className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+                  >
+                    {t('superAdmin.rbac.userForm.roleLabel')}{' '}
+                    <span className="text-heritage-danger">*</span>
+                  </label>
+                  <select
+                    id="admin-user-role"
+                    value={userForm.role}
+                    onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}
+                    className={`${inputClass} font-semibold`}
+                  >
+                    <option value="VILLAGE_ADMIN">{t('roles.VILLAGE_ADMIN')}</option>
+                    <option value="ARTISAN">{t('roles.ARTISAN')}</option>
+                    <option value="TOUR_GUIDE">{t('roles.TOUR_GUIDE')}</option>
+                    <option value="CUSTOMER">{t('roles.CUSTOMER')}</option>
+                    <option value="SUPER_ADMIN">{t('roles.SUPER_ADMIN')}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="admin-user-unit"
+                    className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+                  >
+                    {t('superAdmin.rbac.userForm.unitLabel')}
+                  </label>
+                  <input
+                    id="admin-user-unit"
+                    type="text"
+                    value={userForm.unitName}
+                    onChange={(e) => setUserForm({ ...userForm, unitName: e.target.value })}
+                    placeholder="Làng Gốm Bát Tràng"
+                    className={inputClass}
+                  />
+                </div>
+              </div>
             </div>
-          </div>
-        </HeritageModal>
+          </HeritageModal>
+
+          {/* Modal Xác Nhận Xóa Mềm Tài Khoản */}
+          <HeritageModal
+            isOpen={!!deleteTargetUser}
+            onClose={() => setDeleteTargetUser(null)}
+            title={t('superAdmin.rbac.deleteConfirmTitle')}
+            maxWidth="sm"
+            showFooter
+            onSave={handleConfirmDeleteUser}
+            saveLabel={t('common.save')}
+            cancelLabel={t('common.exit')}
+            saveLoading={isDeletingUser}
+          >
+            <p className="text-sm text-heritage-ink font-sans leading-relaxed m-0">
+              {deleteTargetUser
+                ? t('superAdmin.rbac.deleteConfirmDesc', {
+                    name: deleteTargetUser.fullName,
+                    email: deleteTargetUser.email,
+                  })
+                : ''}
+            </p>
+          </HeritageModal>
+
+          {/* Modal Xác Nhận Xử Lý Cảnh Báo QR */}
+          <HeritageModal
+            isOpen={!!anomalyConfirm}
+            onClose={() => setAnomalyConfirm(null)}
+            title={t('superAdmin.anomaly.confirmTitle')}
+            maxWidth="sm"
+            showFooter
+            onSave={handleConfirmResolveAnomaly}
+            saveLabel={t('common.save')}
+            cancelLabel={t('common.exit')}
+            saveLoading={isResolvingAnomaly}
+          >
+            <p className="text-sm text-heritage-ink font-sans leading-relaxed m-0">
+              {anomalyConfirm
+                ? anomalyConfirm.resolution === 'RESTORE_ACTIVE'
+                  ? t('superAdmin.anomaly.restoreConfirmDesc', { code: anomalyConfirm.passportCode })
+                  : t('superAdmin.anomaly.revokeConfirmDesc', { code: anomalyConfirm.passportCode })
+                : ''}
+            </p>
+          </HeritageModal>
         </div>
       </div>
     </div>

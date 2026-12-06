@@ -1,12 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { 
-  X, ShieldCheck, QrCode, CreditCard, Truck, Copy, 
-  CheckCircle2, ArrowRight, AlertCircle, ShoppingBag 
-} from 'lucide-react';
+import { ShieldCheck, QrCode, Truck, Copy, CheckCircle2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useCartStore } from '../../stores/useCartStore';
 import { orderApi, CreateOrderPayload, OrderDto } from '../../services/orderApi';
-import { toast } from 'sonner';
+import { HeritageModal } from '../ui/HeritageModal';
 import { Input } from '../ui/Input';
 
 interface CheckoutModalProps {
@@ -18,24 +16,25 @@ interface CheckoutModalProps {
 export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   isOpen,
   onClose,
-  onSuccess
+  onSuccess,
 }) => {
-  const { t } = useTranslation();
+  const { t } = useTranslation('commerce');
+  const provinceId = useId();
   const { items, clearCart } = useCartStore();
 
   const [form, setForm] = useState({
     recipientName: '',
     recipientPhone: '',
-    province: 'Hà Nội',
+    province: t('checkout.provinces.hanoi'),
     addressDetail: '',
     customerNote: '',
-    paymentMethod: 'VIETQR' as 'VIETQR' | 'COD'
+    paymentMethod: 'VIETQR' as 'VIETQR' | 'COD',
   });
 
+  const [isDirty, setIsDirty] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [createdOrder, setCreatedOrder] = useState<OrderDto | null>(null);
-
-  if (!isOpen) return null;
 
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
   const isFreeShipping = subtotal >= 2000000;
@@ -46,23 +45,31 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
 
   const handleCopy = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
-    toast.success(`Đã sao chép ${label} vào bộ nhớ tạm!`);
+    navigator.clipboard
+      .writeText(text)
+      .then(() => toast.success(t('checkout.copiedToast', { label })))
+      .catch(() => toast.error(t('detail.copyError')));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmitOrder = async () => {
+    setFormError(null);
 
     if (!form.recipientName.trim()) {
-      toast.error('Vui lòng nhập họ tên người nhận hàng.');
+      const msg = t('validation.required', { field: t('checkout.recipientNameLabel') });
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     if (!form.recipientPhone.trim() || form.recipientPhone.trim().length < 9) {
-      toast.error('Vui lòng nhập số điện thoại hợp lệ (từ 10 số).');
+      const msg = t('checkout.validation.phoneInvalid');
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     if (!form.addressDetail.trim()) {
-      toast.error('Vui lòng nhập địa chỉ giao hàng chi tiết.');
+      const msg = t('validation.required', { field: t('checkout.addressDetailLabel') });
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -76,322 +83,375 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         paymentMethod: form.paymentMethod,
         items: items.map((i) => ({
           productId: i.product.id,
-          quantity: i.quantity
-        }))
+          quantity: i.quantity,
+        })),
       };
 
       const order = await orderApi.createOrder(payload);
       setCreatedOrder(order);
+      setIsDirty(false);
       clearCart();
-      toast.success('Đặt hàng thành công! Đơn hàng được bảo hộ bởi ký quỹ Escrow.');
+      toast.success(t('checkout.orderCreatedSuccess'));
       onSuccess(order);
-    } catch (err: any) {
-      toast.error(err.message || 'Lỗi khi đặt hàng, vui lòng thử lại.');
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error && err.message ? err.message : t('checkout.orderCreatedError');
+      setFormError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void handleSubmitOrder();
+  };
+
   return (
-    <div className="fixed inset-0 z-[1300] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-      <div className="bg-white w-full max-w-2xl rounded-lg shadow-2xl border border-heritage-border overflow-hidden flex flex-col max-h-[92vh]">
-        {/* Modal Header Neo-Heritage */}
-        <div 
-          style={{ height: '56px', backgroundColor: '#FFFFFF', borderColor: '#E8DEC8' }}
-          className="px-6 border-b flex items-center justify-between shrink-0"
-        >
-          <div className="flex items-center gap-2.5">
-            <div 
-              style={{ backgroundColor: '#8B1E1E', color: '#FFFFFF' }}
-              className="w-8 h-8 rounded-lg flex items-center justify-center"
-            >
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-            <h3 className="font-heading font-bold text-sm text-heritage-indigo">
-              {createdOrder ? 'BHTT • Xác Nhận Đơn Hàng & Ký Quỹ' : 'BHTT • Thanh Toán Đơn Hàng Di Sản (Escrow)'}
-            </h3>
+    <HeritageModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={createdOrder ? t('checkout.titleSuccess') : t('checkout.titleForm')}
+      subtitle={createdOrder ? t('checkout.subtitleSuccess') : t('checkout.subtitleForm')}
+      isDirty={isDirty && !createdOrder}
+      maxWidth="2xl"
+      showFooter={!createdOrder}
+      onSave={() => void handleSubmitOrder()}
+      saveLabel={t('common.button.save')}
+      cancelLabel={t('common.button.cancel')}
+      saveLoading={isSubmitting}
+    >
+      {createdOrder ? (
+        /* Màn Hình Xác Nhận Sau Khi Đặt Hàng */
+        <div className="space-y-6 text-center">
+          <div className="w-16 h-16 rounded-full bg-heritage-success/10 border border-heritage-success/30 text-heritage-success flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-9 h-9" aria-hidden="true" />
           </div>
 
-          <button
-            onClick={onClose}
-            className="p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+          <div className="space-y-1">
+            <h4 className="font-heading font-bold text-lg text-heritage-indigo">
+              {t('checkout.successHeading')}
+            </h4>
+            <p className="text-xs text-heritage-subtext">
+              {t('checkout.orderCodeLabel')}{' '}
+              <strong className="font-mono text-heritage-red text-sm tabular-nums">
+                {createdOrder.orderCode}
+              </strong>
+            </p>
+          </div>
 
-        {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          {createdOrder ? (
-            /* Màn Hình Xác Nhận Sau Khi Đặt Hàng */
-            <div className="space-y-6 text-center">
-              <div 
-                style={{ backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', color: '#059669' }}
-                className="w-16 h-16 rounded-full flex items-center justify-center mx-auto border"
-              >
-                <CheckCircle2 className="w-9 h-9" />
-              </div>
-
-              <div className="space-y-1">
-                <h4 className="font-heading font-bold text-lg text-heritage-indigo">
-                  Đặt Hàng Thành Công!
-                </h4>
-                <p className="text-xs text-stone-600">
-                  Mã đơn hàng: <strong className="font-mono text-heritage-red text-sm">{createdOrder.orderCode}</strong>
-                </p>
-              </div>
-
-              {/* VietQR Chuyển Khoản nếu chọn QR */}
-              {createdOrder.paymentMethod === 'VIETQR' && (
-                <div className="p-5 bg-stone-50 border border-stone-200 rounded-2xl space-y-4 max-w-md mx-auto text-left">
-                  <div className="flex items-center justify-between border-b border-stone-200 pb-3">
-                    <span className="text-xs font-bold text-heritage-indigo">Quét Mã VietQR Chuyển Khoản:</span>
-                    <span className="text-[11px] font-mono text-stone-500">Tự động nhận diện</span>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row items-center gap-4">
-                    {createdOrder.vietQrImageUrl && (
-                      <img
-                        src={createdOrder.vietQrImageUrl}
-                        alt="Mã QR Chuyển khoản"
-                        className="w-40 h-40 rounded-xl border border-stone-300 shadow-sm shrink-0 bg-white p-1"
-                      />
-                    )}
-
-                    <div className="space-y-2 text-xs w-full">
-                      <div>
-                        <span className="text-stone-500 text-[11px]">Ngân hàng thụ hưởng:</span>
-                        <p className="font-bold text-heritage-indigo">{createdOrder.bankName || 'MB Bank'}</p>
-                      </div>
-
-                      <div>
-                        <span className="text-stone-500 text-[11px]">Số tài khoản:</span>
-                        <div className="flex items-center justify-between font-mono font-bold text-heritage-red">
-                          <span>{createdOrder.bankAccountNumber || '0988123456'}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(createdOrder.bankAccountNumber || '0988123456', 'Số tài khoản')}
-                            className="text-stone-400 hover:text-stone-700 p-1"
-                            title="Sao chép"
-                          >
-                            <Copy className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-
-                      <div>
-                        <span className="text-stone-500 text-[11px]">Số tiền cần thanh toán:</span>
-                        <div className="font-bold text-sm text-heritage-indigo">
-                          {formatCurrency(createdOrder.finalAmount)}
-                        </div>
-                      </div>
-
-                      <div>
-                        <span className="text-stone-500 text-[11px]">Nội dung chuyển khoản:</span>
-                        <div className="flex items-center justify-between font-mono font-bold text-heritage-indigo bg-white px-2 py-1 rounded border border-stone-200">
-                          <span>{createdOrder.transferContent || createdOrder.orderCode}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(createdOrder.transferContent || createdOrder.orderCode, 'Nội dung')}
-                            className="text-stone-400 hover:text-stone-700 p-1"
-                            title="Sao chép"
-                          >
-                            <Copy className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Huy Hiệu Bảo Hộ Escrow 7 Ngày */}
-              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-left flex items-start gap-3">
-                <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
-                <div className="text-xs text-emerald-950 space-y-1">
-                  <p className="font-bold">Đơn Hàng Được Bảo Hộ Ký Quỹ Escrow 7 Ngày</p>
-                  <p className="text-emerald-800 leading-relaxed text-[11px]">
-                    Sau khi bạn nhận tác phẩm, tiền thanh toán sẽ được hệ thống tạm giữ an toàn trong 7 ngày để bạn có thời gian kiểm tra chất lượng men gốm và quét tem Hộ Chiếu Số. Bạn có quyền mở khiếu nại nếu phát hiện tác phẩm bị nứt vỡ hoặc sai lệch mô tả.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  style={{ backgroundColor: '#8B1E1E', color: '#FFFFFF' }}
-                  className="px-6 py-2.5 rounded-xl font-bold text-xs text-white shadow hover:brightness-110 transition-all"
-                >
-                  Hoàn Tất & Đóng
-                </button>
-              </div>
-            </div>
-          ) : (
-            /* Form Nhập Thông Tin Đặt Hàng */
-            <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Tóm tắt giỏ hàng */}
-              <div className="p-4 bg-stone-50 border border-stone-200 rounded-xl space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold text-heritage-indigo">
-                  <span>Tác phẩm đặt mua ({items.length}):</span>
-                  <span>{formatCurrency(subtotal)}</span>
-                </div>
-                <div className="flex items-center justify-between text-xs text-stone-500">
-                  <span>Phí vận chuyển bưu điện chống sốc:</span>
-                  <span>{isFreeShipping ? 'Miễn phí (Đơn >= 2 triệu)' : formatCurrency(shippingFee)}</span>
-                </div>
-                <div className="pt-2 border-t border-stone-200 flex items-center justify-between text-sm font-bold text-heritage-red">
-                  <span>Tổng tiền thanh toán:</span>
-                  <span>{formatCurrency(finalTotal)}</span>
-                </div>
-              </div>
-
-              {/* Thông tin người nhận */}
-              <div className="space-y-3">
-                <h4 className="font-heading font-bold text-xs text-heritage-indigo uppercase tracking-wider">
-                  1. Thông Tin Nhận Hàng
-                </h4>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <Input
-                    label="Họ và tên người nhận"
-                    required
-                    autoFocus
-                    placeholder="VD: Lê Minh Anh"
-                    value={form.recipientName}
-                    onChange={(e) => setForm({ ...form, recipientName: e.target.value })}
-                  />
-
-                  <Input
-                    label="Số điện thoại nhận hàng"
-                    required
-                    type="tel"
-                    placeholder="VD: 0912345678"
-                    value={form.recipientPhone}
-                    onChange={(e) => setForm({ ...form, recipientPhone: e.target.value })}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div className="flex flex-col gap-1.5 w-full text-left">
-                    <label className="text-[13px] font-sans font-bold text-black flex items-center justify-between">
-                      <span className="flex items-center gap-1">
-                        Tỉnh / Thành phố
-                        <span className="text-red-500 font-bold">*</span>
-                      </span>
-                    </label>
-                    <select
-                      value={form.province}
-                      onChange={(e) => setForm({ ...form, province: e.target.value })}
-                      className="w-full px-4 py-2.5 text-[14px] font-semibold font-sans rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white text-[#1677ff] focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 focus:bg-white focus:outline-none transition-all shadow-xs"
-                    >
-                      <option value="Hà Nội">Hà Nội</option>
-                      <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
-                      <option value="Đà Nẵng">Đà Nẵng</option>
-                      <option value="Bắc Ninh">Bắc Ninh</option>
-                      <option value="Ninh Thuận">Ninh Thuận</option>
-                      <option value="Huế">Thừa Thiên Huế</option>
-                      <option value="Khác">Tỉnh thành khác</option>
-                    </select>
-                  </div>
-
-                  <Input
-                    label="Địa chỉ chi tiết (Số nhà, ngõ, đường)"
-                    required
-                    placeholder="VD: Số 45 Phố Huế, Q. Hoàn Kiếm"
-                    value={form.addressDetail}
-                    onChange={(e) => setForm({ ...form, addressDetail: e.target.value })}
-                  />
-                </div>
-
-                <Input
-                  label="Ghi chú cho Nghệ nhân / Đóng gói"
-                  placeholder="VD: Nhờ nghệ nhân ký tên và ghi lời chúc lên hộp quà di sản"
-                  value={form.customerNote}
-                  onChange={(e) => setForm({ ...form, customerNote: e.target.value })}
-                />
-              </div>
-
-              {/* Phương thức thanh toán */}
-              <div className="space-y-3">
-                <h4 className="font-heading font-bold text-xs text-heritage-indigo uppercase tracking-wider">
-                  2. Phương Thức Thanh Toán & Ký Quỹ
-                </h4>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <label
-                    onClick={() => setForm({ ...form, paymentMethod: 'VIETQR' })}
-                    className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-3 ${
-                      form.paymentMethod === 'VIETQR'
-                        ? 'border-heritage-red bg-red-50/50 shadow-2xs'
-                        : 'border-stone-200 hover:border-stone-300 bg-white'
-                    }`}
-                  >
-                    <div 
-                      style={{ backgroundColor: form.paymentMethod === 'VIETQR' ? '#8B1E1E' : '#E5E7EB', color: form.paymentMethod === 'VIETQR' ? '#FFFFFF' : '#374151' }}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                    >
-                      <QrCode className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-bold text-heritage-indigo block">Chuyển Khoản VietQR</span>
-                      <span className="text-[11px] text-stone-500">Mã QR động tự điền số tiền & nội dung</span>
-                    </div>
-                  </label>
-
-                  <label
-                    onClick={() => setForm({ ...form, paymentMethod: 'COD' })}
-                    className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-3 ${
-                      form.paymentMethod === 'COD'
-                        ? 'border-heritage-red bg-red-50/50 shadow-2xs'
-                        : 'border-stone-200 hover:border-stone-300 bg-white'
-                    }`}
-                  >
-                    <div 
-                      style={{ backgroundColor: form.paymentMethod === 'COD' ? '#8B1E1E' : '#E5E7EB', color: form.paymentMethod === 'COD' ? '#FFFFFF' : '#374151' }}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                    >
-                      <Truck className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-bold text-heritage-indigo block">Thanh Toán Khi Nhận (COD)</span>
-                      <span className="text-[11px] text-stone-500">Kiểm tra tác phẩm trước khi giao tiền</span>
-                    </div>
-                  </label>
-                </div>
-              </div>
-
-              {/* Thông tin ký quỹ */}
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-2.5 text-xs text-amber-900">
-                <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
-                <span>
-                  Đơn hàng của bạn được bảo vệ 100% qua cơ chế ký quỹ Escrow 7 ngày, giải ngân tự động sau khi giao hàng thành công.
+          {/* VietQR Chuyển Khoản nếu chọn QR */}
+          {createdOrder.paymentMethod === 'VIETQR' && (
+            <div className="p-5 bg-heritage-surface border border-heritage-border rounded-xl space-y-4 max-w-md mx-auto text-left">
+              <div className="flex items-center justify-between border-b border-heritage-border pb-3">
+                <span className="text-xs font-bold text-heritage-indigo">
+                  {t('checkout.vietQrHeading')}
+                </span>
+                <span className="text-xs font-sans text-heritage-subtext">
+                  {t('checkout.vietQrAutoDetect')}
                 </span>
               </div>
 
-              {/* 2 Buttons theo chuẩn Rule 3: "LƯU DỮ LIỆU" và "THOÁT" */}
-              <div className="pt-4 border-t border-stone-200 flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-5 py-2.5 rounded-lg border border-stone-300 text-stone-700 hover:bg-stone-100 font-sans text-[13px] font-bold transition-all uppercase cursor-pointer"
-                >
-                  THOÁT
-                </button>
+              <div className="flex flex-col sm:flex-row items-center gap-4">
+                {createdOrder.vietQrImageUrl && (
+                  <img
+                    src={createdOrder.vietQrImageUrl}
+                    alt={t('checkout.vietQrAlt')}
+                    className="w-40 h-40 rounded-lg border border-heritage-border shrink-0 bg-heritage-surfaceElevated p-1"
+                  />
+                )}
 
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  style={{ backgroundColor: '#1677ff', color: '#ffffff' }}
-                  className="px-6 py-2.5 rounded-lg text-white font-sans text-[13px] font-bold shadow-sm hover:bg-blue-600 active:scale-95 transition-all flex items-center gap-2 disabled:opacity-50 uppercase cursor-pointer"
-                >
-                  {isSubmitting ? 'ĐANG XỬ LÝ...' : 'LƯU DỮ LIỆU'}
-                </button>
+                <div className="space-y-2.5 text-xs w-full">
+                  <div>
+                    <span className="text-heritage-subtext block">{t('checkout.bankLabel')}</span>
+                    <p className="font-bold text-heritage-indigo">
+                      {createdOrder.bankName || 'MB Bank'}
+                    </p>
+                  </div>
+
+                  <div>
+                    <span className="text-heritage-subtext block">
+                      {t('checkout.accountLabel')}
+                    </span>
+                    <div className="flex items-center justify-between font-mono font-bold text-heritage-red tabular-nums">
+                      <span>{createdOrder.bankAccountNumber || '0988123456'}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopy(
+                            createdOrder.bankAccountNumber || '0988123456',
+                            t('checkout.copyAccount')
+                          )
+                        }
+                        aria-label={t('checkout.copyBtnAria', {
+                          label: t('checkout.copyAccount'),
+                        })}
+                        className="text-heritage-subtext hover:text-heritage-indigo p-1 rounded cursor-pointer transition-colors"
+                      >
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="text-heritage-subtext block">{t('checkout.amountLabel')}</span>
+                    <div className="font-bold text-sm text-heritage-indigo tabular-nums">
+                      {formatCurrency(createdOrder.finalAmount)}
+                    </div>
+                  </div>
+
+                  <div>
+                    <span className="text-heritage-subtext block">
+                      {t('checkout.contentLabel')}
+                    </span>
+                    <div className="flex items-center justify-between font-mono font-bold text-heritage-indigo bg-heritage-surfaceElevated px-2.5 py-1.5 rounded border border-heritage-border">
+                      <span>{createdOrder.transferContent || createdOrder.orderCode}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopy(
+                            createdOrder.transferContent || createdOrder.orderCode,
+                            t('checkout.copyContent')
+                          )
+                        }
+                        aria-label={t('checkout.copyBtnAria', {
+                          label: t('checkout.copyContent'),
+                        })}
+                        className="text-heritage-subtext hover:text-heritage-indigo p-1 rounded cursor-pointer transition-colors"
+                      >
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
-            </form>
+            </div>
           )}
+
+          {/* Huy Hiệu Bảo Hộ Escrow 7 Ngày */}
+          <div className="p-4 bg-heritage-success/10 border border-heritage-success/30 rounded-xl text-left flex items-start gap-3">
+            <ShieldCheck
+              className="w-5 h-5 text-heritage-success shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <div className="text-xs text-heritage-inkDark space-y-1">
+              <p className="font-bold">{t('checkout.escrowBadgeTitle')}</p>
+              <p className="text-heritage-ink leading-relaxed">{t('checkout.escrowBadgeDesc')}</p>
+            </div>
+          </div>
+
+          <div className="pt-2 flex justify-center">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-6 py-2.5 rounded-lg bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper font-bold text-base transition-colors cursor-pointer"
+            >
+              {t('checkout.doneBtn')}
+            </button>
+          </div>
         </div>
-      </div>
-    </div>
+      ) : (
+        /* Form Nhập Thông Tin Đặt Hàng */
+        <form onSubmit={handleFormSubmit} className="space-y-5">
+          {formError && (
+            <div
+              role="alert"
+              className="p-3 rounded-lg bg-heritage-dangerTint border border-heritage-dangerBorder text-xs font-semibold text-heritage-danger"
+            >
+              {formError}
+            </div>
+          )}
+
+          {/* Tóm tắt giỏ hàng */}
+          <div className="p-4 bg-heritage-surface border border-heritage-border rounded-xl space-y-2">
+            <div className="flex items-center justify-between text-xs font-bold text-heritage-indigo">
+              <span>{t('checkout.itemsSummary', { count: items.length })}</span>
+              <span className="tabular-nums">{formatCurrency(subtotal)}</span>
+            </div>
+            <div className="flex items-center justify-between text-xs text-heritage-subtext">
+              <span>{t('checkout.shippingSummary')}</span>
+              <span className="tabular-nums">
+                {isFreeShipping ? t('checkout.freeShippingThreshold') : formatCurrency(shippingFee)}
+              </span>
+            </div>
+            <div className="pt-2 border-t border-heritage-border flex items-center justify-between text-sm font-bold text-heritage-red">
+              <span>{t('checkout.totalSummary')}</span>
+              <span className="tabular-nums">{formatCurrency(finalTotal)}</span>
+            </div>
+          </div>
+
+          {/* Thông tin người nhận */}
+          <div className="space-y-3">
+            <h4 className="font-heading font-bold text-sm text-heritage-indigo">
+              {t('checkout.sectionRecipient')}
+            </h4>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input
+                label={t('checkout.recipientNameLabel')}
+                required
+                autoFocus
+                placeholder={t('checkout.recipientNamePlaceholder')}
+                value={form.recipientName}
+                onChange={(e) => {
+                  setForm({ ...form, recipientName: e.target.value });
+                  setIsDirty(true);
+                }}
+              />
+
+              <Input
+                label={t('checkout.recipientPhoneLabel')}
+                required
+                type="tel"
+                placeholder={t('checkout.recipientPhonePlaceholder')}
+                value={form.recipientPhone}
+                onChange={(e) => {
+                  setForm({ ...form, recipientPhone: e.target.value });
+                  setIsDirty(true);
+                }}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5 w-full text-left">
+                <label
+                  htmlFor={provinceId}
+                  className="text-[13px] font-sans font-bold text-heritage-inkDark flex items-center gap-1"
+                >
+                  <span>{t('checkout.provinceLabel')}</span>
+                  <span className="text-heritage-danger font-bold" aria-hidden="true">
+                    *
+                  </span>
+                </label>
+                <select
+                  id={provinceId}
+                  value={form.province}
+                  onChange={(e) => {
+                    setForm({ ...form, province: e.target.value });
+                    setIsDirty(true);
+                  }}
+                  className="w-full px-4 py-2.5 text-sm font-semibold font-sans rounded-lg border border-heritage-border bg-heritage-surfaceElevated hover:bg-heritage-paper text-heritage-indigo focus:border-heritage-indigo focus:outline-none transition-colors cursor-pointer"
+                >
+                  <option value={t('checkout.provinces.hanoi')}>
+                    {t('checkout.provinces.hanoi')}
+                  </option>
+                  <option value={t('checkout.provinces.hcm')}>{t('checkout.provinces.hcm')}</option>
+                  <option value={t('checkout.provinces.danang')}>
+                    {t('checkout.provinces.danang')}
+                  </option>
+                  <option value={t('checkout.provinces.bacninh')}>
+                    {t('checkout.provinces.bacninh')}
+                  </option>
+                  <option value={t('checkout.provinces.ninhthuan')}>
+                    {t('checkout.provinces.ninhthuan')}
+                  </option>
+                  <option value={t('checkout.provinces.hue')}>{t('checkout.provinces.hue')}</option>
+                  <option value={t('checkout.provinces.other')}>
+                    {t('checkout.provinces.other')}
+                  </option>
+                </select>
+              </div>
+
+              <Input
+                label={t('checkout.addressDetailLabel')}
+                required
+                placeholder={t('checkout.addressDetailPlaceholder')}
+                value={form.addressDetail}
+                onChange={(e) => {
+                  setForm({ ...form, addressDetail: e.target.value });
+                  setIsDirty(true);
+                }}
+              />
+            </div>
+
+            <Input
+              label={t('checkout.noteLabel')}
+              placeholder={t('checkout.notePlaceholder')}
+              value={form.customerNote}
+              onChange={(e) => {
+                setForm({ ...form, customerNote: e.target.value });
+                setIsDirty(true);
+              }}
+            />
+          </div>
+
+          {/* Phương thức thanh toán */}
+          <div className="space-y-3">
+            <h4 className="font-heading font-bold text-sm text-heritage-indigo">
+              {t('checkout.sectionPayment')}
+            </h4>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                aria-pressed={form.paymentMethod === 'VIETQR'}
+                onClick={() => {
+                  setForm({ ...form, paymentMethod: 'VIETQR' });
+                  setIsDirty(true);
+                }}
+                className={`p-3.5 rounded-xl border-2 text-left cursor-pointer transition-colors flex items-start gap-3 ${
+                  form.paymentMethod === 'VIETQR'
+                    ? 'border-heritage-red bg-heritage-red/5'
+                    : 'border-heritage-border hover:border-heritage-borderStrong bg-heritage-surfaceElevated'
+                }`}
+              >
+                <div
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                    form.paymentMethod === 'VIETQR'
+                      ? 'bg-heritage-red text-heritage-paper'
+                      : 'bg-heritage-surface text-heritage-indigo'
+                  }`}
+                >
+                  <QrCode className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <span className="text-xs font-bold text-heritage-indigo block">
+                    {t('checkout.vietQrTitle')}
+                  </span>
+                  <span className="text-xs text-heritage-subtext">{t('checkout.vietQrDesc')}</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={form.paymentMethod === 'COD'}
+                onClick={() => {
+                  setForm({ ...form, paymentMethod: 'COD' });
+                  setIsDirty(true);
+                }}
+                className={`p-3.5 rounded-xl border-2 text-left cursor-pointer transition-colors flex items-start gap-3 ${
+                  form.paymentMethod === 'COD'
+                    ? 'border-heritage-red bg-heritage-red/5'
+                    : 'border-heritage-border hover:border-heritage-borderStrong bg-heritage-surfaceElevated'
+                }`}
+              >
+                <div
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                    form.paymentMethod === 'COD'
+                      ? 'bg-heritage-red text-heritage-paper'
+                      : 'bg-heritage-surface text-heritage-indigo'
+                  }`}
+                >
+                  <Truck className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <span className="text-xs font-bold text-heritage-indigo block">
+                    {t('checkout.codTitle')}
+                  </span>
+                  <span className="text-xs text-heritage-subtext">{t('checkout.codDesc')}</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          {/* Thông tin ký quỹ */}
+          <div className="p-3 bg-heritage-bronze/10 border border-heritage-bronze/35 rounded-xl flex items-center gap-2.5 text-xs text-heritage-inkDark">
+            <ShieldCheck className="w-4 h-4 text-heritage-bronze shrink-0" aria-hidden="true" />
+            <span>{t('checkout.escrowNotice')}</span>
+          </div>
+        </form>
+      )}
+    </HeritageModal>
   );
 };

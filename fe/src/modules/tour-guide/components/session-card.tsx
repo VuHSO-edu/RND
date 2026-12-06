@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import QRCode from 'qrcode';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { GroupSession } from '../types';
 import { useCompleteGroupSession } from '../api/tour-guide-api';
+import { HeritageModal } from '../../../components/ui/HeritageModal';
 
 interface SessionCardProps {
   session: GroupSession;
@@ -10,23 +11,35 @@ interface SessionCardProps {
 }
 
 export const SessionCard: React.FC<SessionCardProps> = ({ session, onViewQr }) => {
-  const { t } = useTranslation();
+  const { t } = useTranslation('portals');
   const completeMutation = useCompleteGroupSession();
   const [copied, setCopied] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   const isActive = session.status === 'ACTIVE' && new Date(session.activeTo).getTime() > Date.now();
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     const url = `${window.location.origin}/g/${session.groupCode}`;
-    navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (!navigator.clipboard?.writeText) {
+      toast.error(t('common.clipboardFallback'));
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      toast.success(t('tourGuide.copySuccess'));
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error(t('common.clipboardFallback'));
+    }
   };
 
-  const handleComplete = () => {
-    if (window.confirm(`Bạn có chắc chắn muốn kết thúc phiên đoàn "${session.tourName}" không?`)) {
-      completeMutation.mutate(session.id);
-    }
+  const handleConfirmComplete = () => {
+    completeMutation.mutate(session.id, {
+      onSuccess: () => {
+        setIsConfirmOpen(false);
+      },
+    });
   };
 
   const formatExpiry = (isoString: string) => {
@@ -39,83 +52,104 @@ export const SessionCard: React.FC<SessionCardProps> = ({ session, onViewQr }) =
   };
 
   return (
-    <div className="bg-[#FBF9F5] rounded-[8px] border border-[#E5DCCB] p-4 shadow-2xs hover:shadow-xs transition-shadow font-sans text-[13px] flex flex-col justify-between h-full">
-      <div>
-        <div className="flex items-start justify-between gap-3 mb-1.5">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
-                isActive
-                  ? 'bg-emerald-100 text-emerald-800'
-                  : 'bg-gray-200 text-gray-700'
-              }`}
-            >
-              {isActive ? t('tourGuide.sessionActive') : t('tourGuide.sessionExpired')}
-            </span>
-            <span className="text-[12px] font-mono text-[#1A365D] font-bold bg-[#F0EAE1] px-1.5 py-0.5 rounded">
-              {session.groupCode}
-            </span>
+    <>
+      <div className="bg-heritage-paperWarm rounded-xl border border-heritage-border p-4 shadow-heritage-card font-sans text-sm flex flex-col justify-between h-full">
+        <div>
+          <div className="flex items-start justify-between gap-3 mb-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span
+                className={`px-2.5 py-0.5 rounded text-xs font-semibold ${
+                  isActive
+                    ? 'bg-heritage-success/10 text-heritage-success'
+                    : 'bg-heritage-surface text-heritage-subtext'
+                }`}
+              >
+                {isActive ? t('tourGuide.sessionActive') : t('tourGuide.sessionExpired')}
+              </span>
+              <span className="text-xs font-mono text-heritage-indigo font-bold bg-heritage-surface px-2 py-0.5 rounded">
+                {session.groupCode}
+              </span>
+            </div>
           </div>
-        </div>
 
-        <h3 className="text-[15px] font-bold text-[#1A365D] line-clamp-2 mb-2 min-h-[40px] leading-snug">
-          {session.tourName}
-        </h3>
+          <h3 className="text-base font-bold text-heritage-indigo line-clamp-2 mb-2 min-h-[44px] leading-snug">
+            {session.tourName}
+          </h3>
 
-        <div className="grid grid-cols-2 gap-2 text-[12px] text-gray-600 mb-3 bg-white/70 p-2.5 rounded-[6px] border border-[#EAE3D2]">
-          <div>
-            <span className="text-gray-400">Khách:</span>{' '}
-            <strong className="text-gray-800">{session.visitorCount} người</strong>
+          <div className="grid grid-cols-2 gap-2 text-xs text-heritage-subtext mb-3 bg-heritage-surfaceElevated p-2.5 rounded-lg border border-heritage-border">
+            <div>
+              <span>{t('tourGuide.visitorsLabel')} </span>
+              <strong className="text-heritage-inkDark tabular-nums">
+                {t('tourGuide.visitorsUnit', { count: session.visitorCount })}
+              </strong>
+            </div>
+            <div>
+              <span>{t('tourGuide.languageLabel')} </span>
+              <span className="font-semibold text-heritage-indigo">{session.targetLanguage}</span>
+            </div>
+            <div className="col-span-2 text-xs pt-1 border-t border-heritage-border">
+              <span>{t('tourGuide.validUntil')} </span>
+              <span className="text-heritage-ink font-medium tabular-nums">
+                {formatExpiry(session.activeTo)}
+              </span>
+            </div>
           </div>
-          <div>
-            <span className="text-gray-400">Ngôn ngữ:</span>{' '}
-            <span className="uppercase font-semibold text-[#1A365D]">{session.targetLanguage}</span>
-          </div>
-          <div className="col-span-2 text-[11px] pt-1 border-t border-gray-100">
-            <span className="text-gray-400">Hiệu lực đến:</span>{' '}
-            <span className="text-gray-700 font-medium">{formatExpiry(session.activeTo)}</span>
-          </div>
-        </div>
 
-        {session.notes && (
-          <div className="bg-white/90 p-2.5 rounded-[6px] border border-[#EAE3D2] text-[12px] text-gray-600 mb-3 italic">
-            "{session.notes}"
-          </div>
-        )}
-      </div>
-
-      {/* Footer chứa nút bấm cố định dưới đáy */}
-      <div className="flex items-center justify-between gap-2 border-t border-[#E8DEC8] pt-3 mt-2">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="px-2.5 py-1 text-[12px] font-medium rounded-[6px] border border-[#1677ff] text-[#1677ff] hover:bg-blue-50 transition-colors cursor-pointer"
-          >
-            {copied ? 'Đã sao chép' : 'Sao chép link'}
-          </button>
-          {onViewQr && (
-            <button
-              type="button"
-              onClick={() => onViewQr(session)}
-              className="px-2.5 py-1 text-[12px] font-medium rounded-[6px] bg-[#1A365D] text-white hover:bg-[#152c4d] transition-colors cursor-pointer"
-            >
-              Thẻ QR
-            </button>
+          {session.notes && (
+            <div className="bg-heritage-surfaceElevated p-2.5 rounded-lg border border-heritage-border text-xs text-heritage-subtext mb-3 italic">
+              “{session.notes}”
+            </div>
           )}
         </div>
 
-        {isActive && (
-          <button
-            type="button"
-            onClick={handleComplete}
-            disabled={completeMutation.isPending}
-            className="text-[12px] text-[#C53030] hover:text-red-800 font-medium disabled:opacity-50 transition-colors cursor-pointer"
-          >
-            {completeMutation.isPending ? 'Đang đóng...' : t('tourGuide.completeSession')}
-          </button>
-        )}
+        <div className="flex items-center justify-between gap-2 border-t border-heritage-border pt-3 mt-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-heritage-indigo text-heritage-indigo hover:bg-heritage-surface transition-colors cursor-pointer"
+            >
+              {copied ? t('tourGuide.copySuccess') : t('tourGuide.copyButton')}
+            </button>
+            {onViewQr && (
+              <button
+                type="button"
+                onClick={() => onViewQr(session)}
+                className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-heritage-indigo text-heritage-paper hover:bg-heritage-indigoInk transition-colors cursor-pointer"
+              >
+                {t('tourGuide.qrCardButton')}
+              </button>
+            )}
+          </div>
+
+          {isActive && (
+            <button
+              type="button"
+              onClick={() => setIsConfirmOpen(true)}
+              disabled={completeMutation.isPending}
+              className="text-xs text-heritage-danger hover:text-heritage-dangerHover font-semibold disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              {completeMutation.isPending ? t('tourGuide.closing') : t('tourGuide.completeSession')}
+            </button>
+          )}
+        </div>
       </div>
-    </div>
+
+      <HeritageModal
+        isOpen={isConfirmOpen}
+        onClose={() => setIsConfirmOpen(false)}
+        title={t('tourGuide.confirmCompleteTitle')}
+        maxWidth="sm"
+        showFooter
+        onSave={handleConfirmComplete}
+        saveLoading={completeMutation.isPending}
+        saveLabel={t('common.save')}
+        cancelLabel={t('common.exit')}
+      >
+        <p className="text-sm text-heritage-ink font-sans leading-relaxed m-0">
+          {t('tourGuide.confirmComplete', { name: session.tourName })}
+        </p>
+      </HeritageModal>
+    </>
   );
 };

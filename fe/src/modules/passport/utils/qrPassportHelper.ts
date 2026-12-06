@@ -174,9 +174,10 @@ export async function decodeQrFromImageFile(file: File): Promise<string> {
           }
 
           reject(new Error('Không tìm thấy mã QR hợp lệ trong ảnh. Vui lòng chọn ảnh rõ nét hơn.'));
-        } catch (err: any) {
-          reject(new Error(err?.message || 'Lỗi phân tích mã QR.'));
-        }
+          } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : 'Lỗi phân tích mã QR.';
+            reject(new Error(message));
+          }
       };
 
       img.src = reader.result as string;

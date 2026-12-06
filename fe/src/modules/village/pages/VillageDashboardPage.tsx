@@ -1,38 +1,92 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Users, CheckCircle2, AlertCircle, MapPin, Plus, Search, 
-  UserCheck, UserX, Printer, Shield, RefreshCw,
-  PackageCheck, Award, Phone, Clock, User, X
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  Users,
+  CheckCircle2,
+  AlertCircle,
+  MapPin,
+  Plus,
+  Search,
+  UserCheck,
+  UserX,
+  Printer,
+  Shield,
+  RefreshCw,
+  PackageCheck,
+  Award,
+  Phone,
+  Clock,
+  User,
 } from 'lucide-react';
-import { Modal } from 'antd';
+import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { villageAdminApi, ArtisanItem, VillageStats } from '../../../services/villageAdminApi';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { apiClient } from '../../../services/apiClient';
 import { BatchManagementModal } from '../../passport/components/BatchManagementModal';
 import { HeritagePageHeader } from '../../../components/ui/HeritagePageHeader';
 import { HeritageStepGuide } from '../../../components/ui/HeritageStepGuide';
+import { HeritageModal } from '../../../components/ui/HeritageModal';
+
+interface VillageProductItem {
+  id: number;
+  name: string;
+  skuCode: string;
+  price?: number;
+}
+
+interface ProxyArtisanResult {
+  activationCode?: string;
+  fullName?: string;
+  title?: string;
+}
+
+interface ApiEnvelope<T> {
+  data?: T;
+}
+
+function unwrapData<T>(res: unknown): T {
+  if (typeof res === 'object' && res !== null && 'data' in res) {
+    const env = res as ApiEnvelope<T>;
+    if (env.data !== undefined) return env.data;
+  }
+  return res as T;
+}
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === 'object' && err !== null && 'message' in err) {
+    const msg = (err as { message?: unknown }).message;
+    if (typeof msg === 'string' && msg) return msg;
+  }
+  return fallback;
+}
 
 export const VillageDashboardPage: React.FC = () => {
+  const { t } = useTranslation('portals');
   const { user } = useAuthStore();
 
   const [stats, setStats] = useState<VillageStats | null>(null);
   const [artisans, setArtisans] = useState<ArtisanItem[]>([]);
-  const [productsList, setProductsList] = useState<any[]>([]);
+  const [productsList, setProductsList] = useState<VillageProductItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const [keyword, setKeyword] = useState<string>('');
   const [debouncedKeyword, setDebouncedKeyword] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'APPROVED' | 'PENDING'>('ALL');
 
-  // Modal states
   const [isProxyModalOpen, setIsProxyModalOpen] = useState(false);
+  const [proxyModalError, setProxyModalError] = useState<string | null>(null);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+  const [reviewModalError, setReviewModalError] = useState<string | null>(null);
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
   const [selectedArtisan, setSelectedArtisan] = useState<ArtisanItem | null>(null);
   const [reviewAction, setReviewAction] = useState<'APPROVED' | 'REJECTED'>('APPROVED');
   const [rejectionReason, setRejectionReason] = useState('');
-  const [createdProxyResult, setCreatedProxyResult] = useState<any | null>(null);
+  const [createdProxyResult, setCreatedProxyResult] = useState<ProxyArtisanResult | null>(null);
+  const [isSubmittingProxy, setIsSubmittingProxy] = useState(false);
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
 
-  // Proxy form state
   const [proxyName, setProxyName] = useState('');
   const [proxyTitle, setProxyTitle] = useState('Nghệ nhân Ưu tú');
   const [proxyExperience, setProxyExperience] = useState(30);
@@ -40,48 +94,64 @@ export const VillageDashboardPage: React.FC = () => {
   const [proxySkills, setProxySkills] = useState('');
   const [proxyPhone, setProxyPhone] = useState('');
 
-  // Debounce search 500ms
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       setDebouncedKeyword(keyword);
     }, 500);
-    return () => clearTimeout(timer);
+    return () => window.clearTimeout(timer);
   }, [keyword]);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
-      const statsRes: any = await villageAdminApi.getStatistics(user?.villageId);
-      setStats(statsRes.data || statsRes);
+      const statsRes = await villageAdminApi.getStatistics(user?.villageId);
+      setStats(unwrapData<VillageStats>(statsRes));
 
-      const artisansRes: any = await villageAdminApi.getArtisans(user?.villageId);
-      setArtisans(artisansRes.data || artisansRes);
+      const artisansRes = await villageAdminApi.getArtisans(user?.villageId);
+      const artisanList = unwrapData<ArtisanItem[]>(artisansRes);
+      setArtisans(Array.isArray(artisanList) ? artisanList : []);
 
-      const prodRes: any = await apiClient.get('/products');
-      if (prodRes?.data) {
-        setProductsList(prodRes.data);
+      const prodRes = await apiClient.get('/products');
+      const prods = unwrapData<Array<{ id: number; name: string; skuCode?: string; price?: number }>>(prodRes);
+      if (Array.isArray(prods)) {
+        setProductsList(
+          prods.map((p) => ({
+            id: p.id,
+            name: p.name,
+            skuCode: p.skuCode || '',
+            price: p.price,
+          }))
+        );
       }
-    } catch (err) {
-      console.error('Failed to load village data', err);
+    } catch (err: unknown) {
+      setLoadError(getErrorMessage(err, t('common.offlineAlertTitle')));
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user?.villageId, t]);
 
   useEffect(() => {
-    loadData();
-  }, [user?.villageId]);
+    void loadData();
+  }, [loadData]);
 
   const filteredArtisans = artisans.filter((a) => {
+    const kw = debouncedKeyword.toLowerCase();
     const matchKeyword =
-      !debouncedKeyword ||
-      a.user?.fullName?.toLowerCase().includes(debouncedKeyword.toLowerCase()) ||
-      a.title?.toLowerCase().includes(debouncedKeyword.toLowerCase()) ||
-      a.workshopAddress?.toLowerCase().includes(debouncedKeyword.toLowerCase());
+      !kw ||
+      a.user?.fullName?.toLowerCase().includes(kw) ||
+      a.title?.toLowerCase().includes(kw) ||
+      a.workshopAddress?.toLowerCase().includes(kw);
 
     if (statusFilter === 'ALL') return matchKeyword;
-    if (statusFilter === 'APPROVED') return matchKeyword && (a.verificationStatus === 'APPROVED' || a.verificationStatus === 'VERIFIED');
-    if (statusFilter === 'PENDING') return matchKeyword && a.verificationStatus === 'PENDING';
+    if (statusFilter === 'APPROVED') {
+      return (
+        matchKeyword && (a.verificationStatus === 'APPROVED' || a.verificationStatus === 'VERIFIED')
+      );
+    }
+    if (statusFilter === 'PENDING') {
+      return matchKeyword && a.verificationStatus === 'PENDING';
+    }
     return matchKeyword;
   });
 
@@ -89,101 +159,115 @@ export const VillageDashboardPage: React.FC = () => {
     setSelectedArtisan(artisan);
     setReviewAction(action);
     setRejectionReason('');
+    setReviewModalError(null);
     setIsReviewModalOpen(true);
   };
 
   const handleConfirmReview = async () => {
     if (!selectedArtisan) return;
+    setReviewModalError(null);
     if (reviewAction === 'REJECTED' && !rejectionReason.trim()) {
-      Modal.warning({
-        title: 'BHTT',
-        content: 'Vui lòng nhập lý do từ chối hồ sơ nghệ nhân theo chuẩn BHTT.',
-      });
+      setReviewModalError(t('villageDashboard.reviewModal.rejectReasonRequired'));
       return;
     }
 
+    setIsSubmittingReview(true);
     try {
       await villageAdminApi.reviewArtisan(selectedArtisan.id, reviewAction, rejectionReason.trim());
       setIsReviewModalOpen(false);
-      Modal.success({
-        title: 'BHTT',
-        content: reviewAction === 'APPROVED' ? 'Đã phê duyệt hồ sơ nghệ nhân thành công!' : 'Đã từ chối hồ sơ nghệ nhân.',
-      });
-      loadData();
-    } catch (err: any) {
-      Modal.error({
-        title: 'BHTT',
-        content: err.message || 'Lỗi khi cập nhật trạng thái hồ sơ.',
-      });
+      toast.success(
+        reviewAction === 'APPROVED'
+          ? t('villageDashboard.reviewModal.approveSuccess')
+          : t('villageDashboard.reviewModal.rejectSuccess')
+      );
+      void loadData();
+    } catch (err: unknown) {
+      setReviewModalError(getErrorMessage(err, t('villageDashboard.reviewModal.reviewError')));
+    } finally {
+      setIsSubmittingReview(false);
     }
   };
 
-  const handleCreateProxy = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleCreateProxy = async () => {
+    setProxyModalError(null);
     if (!proxyName.trim() || !proxyAddress.trim()) {
-      Modal.warning({
-        title: 'BHTT',
-        content: 'Vui lòng nhập đầy đủ họ tên và địa chỉ xưởng chế tác của nghệ nhân.',
-      });
+      setProxyModalError(t('villageDashboard.proxyModal.missingRequired'));
       return;
     }
+
+    setIsSubmittingProxy(true);
     try {
-      const res: any = await villageAdminApi.createProxyArtisan({
+      const res = await villageAdminApi.createProxyArtisan({
         fullName: proxyName.trim(),
         title: proxyTitle.trim(),
         experienceYears: Number(proxyExperience),
         workshopAddress: proxyAddress.trim(),
         specialtySkills: proxySkills.trim(),
         phone: proxyPhone.trim() || undefined,
-        villageId: user?.villageId
+        villageId: user?.villageId,
       });
-      setCreatedProxyResult(res.data || res);
+      setCreatedProxyResult(unwrapData<ProxyArtisanResult>(res));
       setProxyName('');
       setProxyAddress('');
       setProxySkills('');
       setProxyPhone('');
-      loadData();
-    } catch (err: any) {
-      Modal.error({
-        title: 'BHTT',
-        content: err.message || 'Không thể tạo tài khoản đại diện nghệ nhân.',
-      });
+      void loadData();
+    } catch (err: unknown) {
+      setProxyModalError(getErrorMessage(err, t('villageDashboard.proxyModal.createError')));
+    } finally {
+      setIsSubmittingProxy(false);
     }
   };
 
+  const isProxyDirty = Boolean(
+    !createdProxyResult && (proxyName.trim() || proxyAddress.trim() || proxySkills.trim() || proxyPhone.trim())
+  );
+  const isReviewDirty = reviewAction === 'REJECTED' && Boolean(rejectionReason.trim());
+
+  const titlePresetsRaw = t('villageDashboard.proxyModal.titlePresets', { returnObjects: true });
+  const titlePresets = Array.isArray(titlePresetsRaw) ? (titlePresetsRaw as string[]) : [];
+
+  const rejectPresetsRaw = t('villageDashboard.reviewModal.rejectPresets', { returnObjects: true });
+  const rejectPresets = Array.isArray(rejectPresetsRaw) ? (rejectPresetsRaw as string[]) : [];
+
+  const inputClass =
+    'w-full px-3.5 py-2 text-heritage-indigo font-semibold bg-heritage-surfaceElevated border border-heritage-border rounded-lg text-sm focus:outline-none focus:border-heritage-indigo';
+
   return (
-    <div className="min-h-screen bg-[#FBF9F5] p-4 sm:p-8" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
+    <div className="min-h-screen bg-heritage-paperWarm p-4 sm:p-8 font-sans">
       <div className="max-w-7xl mx-auto space-y-6">
         <HeritagePageHeader
-          breadcrumbs={[
-            { label: 'Trang chủ', path: '/' },
-            { label: 'Quản Lý Làng Nghề (Village Admin)' },
-          ]}
-          title={stats?.villageName || 'Ban Quản Lý Làng Nghề Di Sản Bát Tràng'}
-          subtitle="Phân hệ quản trị nghệ nhân trực thuộc, thẩm định hồ sơ chất liệu và phê duyệt lô xuất xưởng Merkle Root lên mạng Blockchain."
+          breadcrumbs={[{ label: t('villageDashboard.breadcrumb') }]}
+          title={stats?.villageName || t('villageDashboard.defaultTitle')}
+          subtitle={t('villageDashboard.subtitle')}
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <button
+                type="button"
                 onClick={() => setIsBatchModalOpen(true)}
-                className="px-4 py-2.5 bg-[#2C7A7B] hover:bg-[#236364] text-white rounded-[8px] text-[13px] font-bold shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 bg-heritage-celadon hover:bg-heritage-celadonHover text-heritage-paper rounded-lg text-sm font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
               >
-                <PackageCheck className="w-4 h-4" />
-                QUẢN LÝ LÔ &amp; MERKLE ROOT
+                <PackageCheck className="w-4 h-4" aria-hidden="true" />
+                <span>{t('villageDashboard.batchBtn')}</span>
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setCreatedProxyResult(null);
+                  setProxyModalError(null);
                   setIsProxyModalOpen(true);
                 }}
-                className="px-4 py-2.5 bg-[#8B1E1E] hover:bg-[#731818] text-white rounded-[8px] text-[13px] font-bold shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper rounded-lg text-sm font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
               >
-                <Plus className="w-4 h-4" />
-                TẠO HỘ NGHỆ NHÂN CAO TUỔI
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                <span>{t('villageDashboard.proxyBtn')}</span>
               </button>
               <button
+                type="button"
                 onClick={loadData}
-                className="p-2.5 bg-white hover:bg-stone-100 text-[#1A365D] border border-[#E5DCCB] rounded-[8px] transition-colors cursor-pointer"
-                title="Làm mới dữ liệu"
+                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center bg-heritage-surfaceElevated hover:bg-heritage-surface text-heritage-indigo border border-heritage-border rounded-lg transition-colors cursor-pointer"
+                title={t('common.refresh')}
+                aria-label={t('common.refresh')}
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
               </button>
@@ -193,186 +277,241 @@ export const VillageDashboardPage: React.FC = () => {
 
         <HeritageStepGuide
           storageKey="village_admin_guide"
-          title="Quy trình thẩm định & bảo chứng của Ban Quản Lý Làng Nghề"
+          title={t('villageDashboard.guideTitle')}
           steps={[
             {
               stepNumber: 1,
-              title: 'Thẩm định hồ sơ Nghệ nhân',
-              description: 'Xác minh thâm niên, địa chỉ xưởng trong địa giới làng và phê duyệt quyền phát hành Hộ chiếu số.',
+              title: t('villageDashboard.steps.step1Title'),
+              description: t('villageDashboard.steps.step1Desc'),
             },
             {
               stepNumber: 2,
-              title: 'Tạo hộ Nghệ nhân cao tuổi (Proxy)',
-              description: 'Khởi tạo hồ sơ đại diện và in phiếu bảo hộ cho các nghệ nhân lão thành chưa sử dụng điện thoại thông minh.',
+              title: t('villageDashboard.steps.step2Title'),
+              description: t('villageDashboard.steps.step2Desc'),
             },
             {
               stepNumber: 3,
-              title: 'Duyệt Lô xuất xưởng & Ghi Merkle Root',
-              description: 'Kiểm định lô sản phẩm, ký duyệt để hệ thống tự động gom mã băm Merkle Root và đẩy lên Blockchain bất đồng bộ.',
+              title: t('villageDashboard.steps.step3Title'),
+              description: t('villageDashboard.steps.step3Desc'),
             },
           ]}
         />
 
-        {/* 4 Chỉ Số Tóm Tắt (Metric Cards chuẩn Neo-Heritage) */}
+        {loadError && (
+          <div
+            role="alert"
+            className="p-4 rounded-xl bg-heritage-danger/10 border border-heritage-danger/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-heritage-danger"
+          >
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <div>
+                <p className="font-bold m-0">{loadError}</p>
+                <p className="text-xs text-heritage-subtext m-0 mt-0.5">{t('common.offlineAlertDesc')}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={loadData}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-heritage-surfaceElevated border border-heritage-border text-heritage-indigo font-semibold text-xs hover:bg-heritage-surface transition-colors cursor-pointer shrink-0"
+            >
+              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t('common.retry')}</span>
+            </button>
+          </div>
+        )}
+
+        {/* 4 Chỉ Số Tóm Tắt */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white p-5 rounded-[8px] border border-[#E5DCCB] border-t-4 border-t-[#1A365D] shadow-sm flex items-center gap-3">
-            <div className="w-12 h-12 rounded-[8px] bg-[#FBF9F5] border border-[#E5DCCB] text-[#1A365D] flex items-center justify-center font-bold">
-              <Users className="w-6 h-6" />
+          <div className="bg-heritage-surfaceElevated p-5 rounded-xl border border-heritage-border shadow-heritage-card flex items-center gap-3">
+            <div className="w-12 h-12 rounded-lg bg-heritage-indigo/10 text-heritage-indigo flex items-center justify-center shrink-0">
+              <Users className="w-6 h-6" aria-hidden="true" />
             </div>
             <div>
-              <div className="text-2xl font-bold text-black">{stats?.totalArtisans ?? 0}</div>
-              <div className="text-[12px] text-stone-600 font-medium">Tổng Nghệ Nhân</div>
+              <div className="text-2xl font-bold text-heritage-indigo tabular-nums">
+                {stats?.totalArtisans ?? 0}
+              </div>
+              <div className="text-xs text-heritage-subtext font-medium">
+                {t('villageDashboard.kpis.totalArtisans')}
+              </div>
             </div>
           </div>
 
-          <div className="bg-white p-5 rounded-[8px] border border-[#E5DCCB] border-t-4 border-t-[#2C7A7B] shadow-sm flex items-center gap-3">
-            <div className="w-12 h-12 rounded-[8px] bg-[#FBF9F5] border border-[#E5DCCB] text-[#2C7A7B] flex items-center justify-center font-bold">
-              <CheckCircle2 className="w-6 h-6" />
+          <div className="bg-heritage-surfaceElevated p-5 rounded-xl border border-heritage-border shadow-heritage-card flex items-center gap-3">
+            <div className="w-12 h-12 rounded-lg bg-heritage-celadon/10 text-heritage-celadon flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
             </div>
             <div>
-              <div className="text-2xl font-bold text-black">{stats?.approvedArtisans ?? 0}</div>
-              <div className="text-[12px] text-stone-600 font-medium">Đã Phê Duyệt</div>
+              <div className="text-2xl font-bold text-heritage-celadon tabular-nums">
+                {stats?.approvedArtisans ?? 0}
+              </div>
+              <div className="text-xs text-heritage-subtext font-medium">
+                {t('villageDashboard.kpis.approvedArtisans')}
+              </div>
             </div>
           </div>
 
-          <div className="bg-white p-5 rounded-[8px] border border-[#E5DCCB] border-t-4 border-t-[#B7791F] shadow-sm flex items-center gap-3">
-            <div className="w-12 h-12 rounded-[8px] bg-[#FBF9F5] border border-[#E5DCCB] text-[#B7791F] flex items-center justify-center font-bold">
-              <AlertCircle className="w-6 h-6" />
+          <div className="bg-heritage-surfaceElevated p-5 rounded-xl border border-heritage-border shadow-heritage-card flex items-center gap-3">
+            <div className="w-12 h-12 rounded-lg bg-heritage-bronze/10 text-heritage-bronze flex items-center justify-center shrink-0">
+              <AlertCircle className="w-6 h-6" aria-hidden="true" />
             </div>
             <div>
-              <div className="text-2xl font-bold text-black">{stats?.pendingArtisans ?? 0}</div>
-              <div className="text-[12px] text-stone-600 font-medium">Chờ Thẩm Định</div>
+              <div className="text-2xl font-bold text-heritage-bronze tabular-nums">
+                {stats?.pendingArtisans ?? 0}
+              </div>
+              <div className="text-xs text-heritage-subtext font-medium">
+                {t('villageDashboard.kpis.pendingArtisans')}
+              </div>
             </div>
           </div>
 
-          <div className="bg-white p-5 rounded-[8px] border border-[#E5DCCB] border-t-4 border-t-[#8B1E1E] shadow-sm flex items-center gap-3">
-            <div className="w-12 h-12 rounded-[8px] bg-[#FBF9F5] border border-[#E5DCCB] text-[#8B1E1E] flex items-center justify-center font-bold">
-              <MapPin className="w-6 h-6" />
+          <div className="bg-heritage-surfaceElevated p-5 rounded-xl border border-heritage-border shadow-heritage-card flex items-center gap-3">
+            <div className="w-12 h-12 rounded-lg bg-heritage-red/10 text-heritage-red flex items-center justify-center shrink-0">
+              <MapPin className="w-6 h-6" aria-hidden="true" />
             </div>
             <div>
-              <div className="text-2xl font-bold text-black">{stats?.coverageRadiusMeters ?? 5000}m</div>
-              <div className="text-[12px] text-stone-600 font-medium">Bán Kính Quản Lý</div>
+              <div className="text-2xl font-bold text-heritage-red tabular-nums">
+                {stats?.coverageRadiusMeters ?? 5000}m
+              </div>
+              <div className="text-xs text-heritage-subtext font-medium">
+                {t('villageDashboard.kpis.coverageRadius')}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Bảng Dữ Liệu & Bộ Lọc Chuẩn BHTT */}
-        <div className="bg-white rounded-[8px] border border-[#E5DCCB] shadow-sm overflow-hidden">
-          <div className="p-4 border-b border-[#E5DCCB] flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#FBF9F5]">
+        {/* Bảng Dữ Liệu & Bộ Lọc */}
+        <div className="bg-heritage-surfaceElevated rounded-xl border border-heritage-border shadow-heritage-card overflow-hidden">
+          <div className="p-4 border-b border-heritage-border flex flex-col sm:flex-row items-center justify-between gap-3 bg-heritage-paperWarm">
             <div className="relative w-full sm:w-80">
-              <Search className="absolute left-3 top-2.5 w-4 h-4 text-stone-400" />
+              <Search className="absolute left-3 top-3 w-4 h-4 text-heritage-subtext" aria-hidden="true" />
               <input
                 type="text"
+                aria-label={t('villageDashboard.searchPlaceholder')}
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
-                placeholder="Tìm họ tên, danh hiệu, xưởng..."
-                className="w-full pl-9 pr-3 py-2 text-[13px] text-[#1677ff] border border-stone-300 rounded-[8px] focus:outline-none focus:border-[#1677ff] bg-white"
+                placeholder={t('villageDashboard.searchPlaceholder')}
+                className="w-full pl-9 pr-3 py-2 text-sm text-heritage-indigo border border-heritage-border rounded-lg focus:outline-none focus:border-heritage-indigo bg-heritage-surfaceElevated"
               />
             </div>
 
-            <div className="flex items-center gap-1.5 w-full sm:w-auto">
+            <div className="flex items-center gap-1.5 w-full sm:w-auto flex-wrap">
               <button
+                type="button"
                 onClick={() => setStatusFilter('ALL')}
-                className={`px-3 py-1.5 rounded-[8px] text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   statusFilter === 'ALL'
-                    ? 'bg-[#1A365D] text-white shadow-sm'
-                    : 'bg-white border border-stone-300 text-stone-700 hover:bg-stone-100'
+                    ? 'bg-heritage-indigo text-heritage-paper'
+                    : 'bg-heritage-surfaceElevated border border-heritage-border text-heritage-indigo hover:bg-heritage-surface'
                 }`}
               >
-                Tất cả ({artisans.length})
+                {t('villageDashboard.filters.all', { count: artisans.length })}
               </button>
               <button
+                type="button"
                 onClick={() => setStatusFilter('APPROVED')}
-                className={`px-3 py-1.5 rounded-[8px] text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   statusFilter === 'APPROVED'
-                    ? 'bg-[#2C7A7B] text-white shadow-sm'
-                    : 'bg-white border border-stone-300 text-stone-700 hover:bg-stone-100'
+                    ? 'bg-heritage-celadon text-heritage-paper'
+                    : 'bg-heritage-surfaceElevated border border-heritage-border text-heritage-indigo hover:bg-heritage-surface'
                 }`}
               >
-                Đã duyệt
+                {t('villageDashboard.filters.approved')}
               </button>
               <button
+                type="button"
                 onClick={() => setStatusFilter('PENDING')}
-                className={`px-3 py-1.5 rounded-[8px] text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   statusFilter === 'PENDING'
-                    ? 'bg-[#B7791F] text-white shadow-sm'
-                    : 'bg-white border border-stone-300 text-stone-700 hover:bg-stone-100'
+                    ? 'bg-heritage-bronze text-heritage-paper'
+                    : 'bg-heritage-surfaceElevated border border-heritage-border text-heritage-indigo hover:bg-heritage-surface'
                 }`}
               >
-                Chờ duyệt
+                {t('villageDashboard.filters.pending')}
               </button>
             </div>
           </div>
 
+          {/* Desktop Table */}
           <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-[13px] text-left">
-              <thead className="bg-stone-100 text-black border-b border-stone-200 text-[12px] uppercase">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-heritage-surface text-heritage-indigo border-b border-heritage-border text-[13px] font-semibold">
                 <tr>
-                  <th className="py-3 px-4 w-[60px] text-center">STT</th>
-                  <th className="py-3 px-4">Nghệ Nhân &amp; Danh Hiệu</th>
-                  <th className="py-3 px-4">Xưởng Chế Tác</th>
-                  <th className="py-3 px-4 text-right">Thâm Niên</th>
-                  <th className="py-3 px-4 text-center">Ủy Quyền Hộ</th>
-                  <th className="py-3 px-4 text-center">Trạng Thái</th>
-                  <th className="py-3 px-4 w-[130px] text-center">Thao Tác</th>
+                  <th className="py-3 px-4 w-[60px] text-center">{t('common.stt')}</th>
+                  <th className="py-3 px-4">{t('villageDashboard.table.artisanCol')}</th>
+                  <th className="py-3 px-4">{t('villageDashboard.table.workshopCol')}</th>
+                  <th className="py-3 px-4 text-right">{t('villageDashboard.table.experienceCol')}</th>
+                  <th className="py-3 px-4 text-center">{t('villageDashboard.table.proxyCol')}</th>
+                  <th className="py-3 px-4 text-center">{t('common.status')}</th>
+                  <th className="py-3 px-4 w-[130px] text-center">{t('common.actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-200 text-stone-800">
-                {filteredArtisans.length === 0 ? (
+              <tbody className="divide-y divide-heritage-border text-heritage-ink">
+                {isLoading ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-stone-400">
-                      Không tìm thấy nghệ nhân nào phù hợp tiêu chí.
+                    <td colSpan={7} className="py-10 text-center text-heritage-subtext text-sm" role="status">
+                      {t('villageDashboard.table.loading')}
+                    </td>
+                  </tr>
+                ) : filteredArtisans.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-10 text-center text-heritage-subtext text-sm">
+                      {t('villageDashboard.tableEmpty')}
                     </td>
                   </tr>
                 ) : (
                   filteredArtisans.map((artisan, index) => (
-                    <tr 
+                    <tr
                       key={artisan.id}
-                      className="hover:bg-stone-100 transition-colors"
+                      className="hover:bg-heritage-paperWarm transition-colors"
                     >
-                      <td className="py-3 px-4 text-center font-bold text-stone-500 w-[60px]">
+                      <td className="py-3 px-4 text-center font-bold text-heritage-subtext w-[60px] tabular-nums">
                         {index + 1}
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-bold text-black text-[13px]">
+                        <div className="font-bold text-heritage-indigo text-sm">
                           {artisan.user?.fullName}
                         </div>
-                        <div className="text-[11px] text-[#1A365D] font-semibold">
-                          {artisan.title}
-                        </div>
+                        <div className="text-xs text-heritage-bronze font-semibold">{artisan.title}</div>
                         {artisan.user?.phone && (
-                          <div className="text-[11px] text-stone-500">
-                            SĐT: {artisan.user.phone}
+                          <div className="text-xs text-heritage-subtext tabular-nums">
+                            {t('villageDashboard.table.phonePrefix')} {artisan.user.phone}
                           </div>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-stone-600">
+                      <td className="py-3 px-4 text-heritage-subtext text-xs">
                         {artisan.workshopAddress}
                       </td>
-                      <td className="py-3 px-4 font-bold text-black text-right">
-                        {artisan.experienceYears} năm
+                      <td className="py-3 px-4 font-bold text-heritage-indigo text-right tabular-nums">
+                        {t('villageDashboard.table.yearsUnit', { years: artisan.experienceYears })}
                       </td>
                       <td className="py-3 px-4 text-center">
                         {artisan.managedByVillageAdmin ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">
-                            <Shield className="w-3 h-3" /> Đại diện
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-bold bg-heritage-bronze/15 text-heritage-bronze">
+                            <Shield className="w-3 h-3" aria-hidden="true" />
+                            <span>{t('villageDashboard.table.proxyYes')}</span>
                           </span>
                         ) : (
-                          <span className="text-stone-400 text-xs">Tự quản</span>
+                          <span className="text-heritage-subtext text-xs">
+                            {t('villageDashboard.table.proxySelf')}
+                          </span>
                         )}
                       </td>
                       <td className="py-3 px-4 text-center">
-                        {artisan.verificationStatus === 'APPROVED' || artisan.verificationStatus === 'VERIFIED' ? (
-                          <span className="px-2.5 py-1 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                            Đã phê duyệt
+                        {artisan.verificationStatus === 'APPROVED' ||
+                        artisan.verificationStatus === 'VERIFIED' ? (
+                          <span className="px-2.5 py-1 rounded text-xs font-bold bg-heritage-success/10 text-heritage-success">
+                            {t('villageDashboard.table.statusApproved')}
                           </span>
                         ) : artisan.verificationStatus === 'REJECTED' ? (
-                          <span className="px-2.5 py-1 rounded text-[11px] font-bold bg-red-100 text-red-800" title={artisan.rejectionReason}>
-                            Từ chối
+                          <span
+                            className="px-2.5 py-1 rounded text-xs font-bold bg-heritage-danger/10 text-heritage-danger"
+                            title={artisan.rejectionReason}
+                          >
+                            {t('villageDashboard.table.statusRejected')}
                           </span>
                         ) : (
-                          <span className="px-2.5 py-1 rounded text-[11px] font-bold bg-amber-100 text-amber-800">
-                            Chờ duyệt
+                          <span className="px-2.5 py-1 rounded text-xs font-bold bg-heritage-bronze/15 text-heritage-bronze">
+                            {t('villageDashboard.table.statusPending')}
                           </span>
                         )}
                       </td>
@@ -381,22 +520,28 @@ export const VillageDashboardPage: React.FC = () => {
                           {artisan.verificationStatus === 'PENDING' ? (
                             <>
                               <button
+                                type="button"
                                 onClick={() => handleOpenReview(artisan, 'APPROVED')}
-                                className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded transition-colors"
-                                title="Phê duyệt hồ sơ"
+                                className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-heritage-success hover:bg-heritage-success/10 rounded-lg transition-colors cursor-pointer"
+                                title={t('villageDashboard.table.approveTooltip')}
+                                aria-label={`${t('villageDashboard.table.approveTooltip')} ${artisan.user?.fullName || ''}`}
                               >
                                 <UserCheck className="w-4 h-4" />
                               </button>
                               <button
+                                type="button"
                                 onClick={() => handleOpenReview(artisan, 'REJECTED')}
-                                className="p-1.5 text-[#C53030] hover:bg-red-50 rounded transition-colors"
-                                title="Từ chối hồ sơ kèm lý do"
+                                className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-heritage-danger hover:bg-heritage-danger/10 rounded-lg transition-colors cursor-pointer"
+                                title={t('villageDashboard.table.rejectTooltip')}
+                                aria-label={`${t('villageDashboard.table.rejectTooltip')} ${artisan.user?.fullName || ''}`}
                               >
                                 <UserX className="w-4 h-4" />
                               </button>
                             </>
                           ) : (
-                            <span className="text-stone-400 text-xs">-</span>
+                            <span className="text-heritage-subtext text-xs">
+                              {t('villageDashboard.table.processed')}
+                            </span>
                           )}
                         </div>
                       </td>
@@ -407,48 +552,69 @@ export const VillageDashboardPage: React.FC = () => {
             </table>
           </div>
 
-          <div className="md:hidden divide-y divide-stone-200">
-            {filteredArtisans.length === 0 ? (
-              <div className="py-8 text-center text-stone-400 text-xs">
-                Chưa có nghệ nhân nào phù hợp.
+          {/* Mobile Card List */}
+          <div className="md:hidden divide-y divide-heritage-border">
+            {isLoading ? (
+              <div className="py-8 text-center text-heritage-subtext text-sm" role="status">
+                {t('villageDashboard.table.loading')}
+              </div>
+            ) : filteredArtisans.length === 0 ? (
+              <div className="py-8 text-center text-heritage-subtext text-sm">
+                {t('villageDashboard.tableEmpty')}
               </div>
             ) : (
               filteredArtisans.map((artisan) => (
-                <div key={artisan.id} className="p-4 space-y-2.5 bg-white">
-                  <div className="flex items-start justify-between">
+                <div key={artisan.id} className="p-4 space-y-2.5 bg-heritage-surfaceElevated">
+                  <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="font-bold text-black text-sm">{artisan.user?.fullName}</div>
-                      <div className="text-xs text-[#1A365D] font-semibold">{artisan.title}</div>
+                      <div className="font-bold text-heritage-indigo text-sm">
+                        {artisan.user?.fullName}
+                      </div>
+                      <div className="text-xs text-heritage-bronze font-semibold">{artisan.title}</div>
                     </div>
-                    {artisan.verificationStatus === 'APPROVED' || artisan.verificationStatus === 'VERIFIED' ? (
-                      <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                        Đã duyệt
+                    {artisan.verificationStatus === 'APPROVED' ||
+                    artisan.verificationStatus === 'VERIFIED' ? (
+                      <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-heritage-success/10 text-heritage-success shrink-0">
+                        {t('villageDashboard.table.statusApprovedShort')}
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">
-                        Chờ duyệt
+                      <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-heritage-bronze/15 text-heritage-bronze shrink-0">
+                        {t('villageDashboard.table.statusPending')}
                       </span>
                     )}
                   </div>
 
-                  <div className="text-xs text-stone-600 space-y-1">
-                    <p className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-[#8B1E1E]" /> {artisan.workshopAddress}</p>
-                    <p className="flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-[#B7791F]" /> {artisan.experienceYears} năm kinh nghiệm {artisan.managedByVillageAdmin ? '• Quản lý đại diện' : ''}</p>
+                  <div className="text-xs text-heritage-subtext space-y-1">
+                    <p className="flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-heritage-red shrink-0" aria-hidden="true" />
+                      <span>{artisan.workshopAddress}</span>
+                    </p>
+                    <p className="flex items-center gap-1.5 tabular-nums">
+                      <Clock className="w-3.5 h-3.5 text-heritage-bronze shrink-0" aria-hidden="true" />
+                      <span>{t('villageDashboard.table.yearsUnit', { years: artisan.experienceYears })}</span>
+                      {artisan.managedByVillageAdmin && (
+                        <span className="text-heritage-indigo font-semibold">
+                          {t('villageDashboard.table.proxyMobileNote')}
+                        </span>
+                      )}
+                    </p>
                   </div>
 
                   {artisan.verificationStatus === 'PENDING' && (
                     <div className="flex items-center gap-2 pt-1">
                       <button
+                        type="button"
                         onClick={() => handleOpenReview(artisan, 'APPROVED')}
-                        className="flex-1 py-2 rounded-[8px] bg-[#2C7A7B] text-white text-xs font-bold shadow-sm"
+                        className="flex-1 min-h-[40px] py-2 rounded-lg bg-heritage-celadon text-heritage-paper text-xs font-bold cursor-pointer"
                       >
-                        Duyệt Hồ Sơ
+                        {t('villageDashboard.table.approveAction')}
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleOpenReview(artisan, 'REJECTED')}
-                        className="flex-1 py-2 rounded-[8px] bg-[#C53030] text-white text-xs font-bold shadow-sm"
+                        className="flex-1 min-h-[40px] py-2 rounded-lg bg-heritage-danger text-heritage-paper text-xs font-bold cursor-pointer"
                       >
-                        Từ Chối
+                        {t('villageDashboard.table.rejectAction')}
                       </button>
                     </div>
                   )}
@@ -457,341 +623,370 @@ export const VillageDashboardPage: React.FC = () => {
             )}
           </div>
 
-          <div className="p-3 bg-[#FBF9F5] border-t border-[#E5DCCB] text-xs text-stone-600 flex items-center justify-between">
-            <span>Tổng số: <strong>{filteredArtisans.length}</strong> / {artisans.length} bản ghi</span>
-            <span className="font-sans">Chuẩn dữ liệu BHTT</span>
+          <div className="p-3.5 bg-heritage-paperWarm border-t border-heritage-border text-xs text-heritage-subtext flex items-center justify-between gap-2 tabular-nums">
+            <span>
+              {t('common.recordsFiltered', {
+                filtered: filteredArtisans.length,
+                total: artisans.length,
+              })}
+            </span>
+            <span>{t('common.bhttStandard')}</span>
           </div>
         </div>
       </div>
 
-      {/* MODAL 1: TẠO HỘ NGHỆ NHÂN CAO TUỔI (Proxy Artisan Modal chuẩn Neo-Heritage) */}
-      {isProxyModalOpen && (
-        <div className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4">
-          <div className="w-full sm:max-w-2xl bg-white rounded-t-[8px] sm:rounded-[8px] shadow-xl flex flex-col overflow-hidden max-h-[92vh] sm:max-h-[88vh] border border-[#E5DCCB]">
-            <div className="h-[56px] min-h-[56px] px-6 bg-[#8B1E1E] text-white flex items-center justify-between border-b border-[#E5DCCB] shrink-0">
-              <div className="flex items-center gap-2.5">
-                <span className="font-bold text-[13px] tracking-wider uppercase text-amber-300">BHTT</span>
-                <span className="text-white/40">•</span>
-                <span className="text-[13px] font-bold tracking-wide">CẤP PHÁT TÀI KHOẢN ĐẠI DIỆN NGHỆ NHÂN</span>
+      {/* MODAL 1: TẠO HỘ NGHỆ NHÂN CAO TUỔI */}
+      <HeritageModal
+        isOpen={isProxyModalOpen}
+        onClose={() => {
+          setCreatedProxyResult(null);
+          setProxyModalError(null);
+          setIsProxyModalOpen(false);
+        }}
+        title={t('villageDashboard.proxyModal.title')}
+        isDirty={isProxyDirty}
+        maxWidth="2xl"
+        showFooter={!createdProxyResult}
+        onSave={handleCreateProxy}
+        saveLabel={t('common.save')}
+        cancelLabel={t('common.exit')}
+        saveLoading={isSubmittingProxy}
+      >
+        {createdProxyResult ? (
+          <div className="space-y-5 font-sans">
+            <div className="p-5 bg-heritage-success/10 border border-heritage-success/30 rounded-xl text-center space-y-2">
+              <div className="w-12 h-12 bg-heritage-success text-heritage-paper rounded-lg flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
               </div>
-              <button
-                onClick={() => setIsProxyModalOpen(false)}
-                className="w-8 h-8 rounded bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all"
-                title="Đóng (Esc)"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="text-base font-bold text-heritage-success">
+                {t('villageDashboard.proxyModal.successTitle')}
+              </div>
+              <p className="text-xs text-heritage-ink max-w-md mx-auto">
+                {t('villageDashboard.proxyModal.successDesc')}
+              </p>
             </div>
 
-            {createdProxyResult ? (
-              <div className="p-6 space-y-5 overflow-y-auto bg-[#FBF9F5]">
-                <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-[8px] text-emerald-900 text-center space-y-2">
-                  <div className="w-12 h-12 bg-emerald-700 text-white rounded-[8px] flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="w-6 h-6" />
-                  </div>
-                  <div className="text-base font-bold text-emerald-950">TẠO TÀI KHOẢN ĐẠI DIỆN THÀNH CÔNG!</div>
-                  <p className="text-xs text-emerald-800 max-w-md mx-auto">
-                    Hồ sơ nghệ nhân đã được liên kết trực tiếp với Ban Quản Lý Làng Nghề và tự động kích hoạt trạng thái phê duyệt.
-                  </p>
-                </div>
+            <div className="p-6 bg-heritage-surfaceElevated border-2 border-dashed border-heritage-bronze rounded-xl text-center space-y-3">
+              <div className="text-xs font-bold text-heritage-red flex items-center justify-center gap-1.5">
+                <Shield className="w-4 h-4 text-heritage-red" aria-hidden="true" />
+                <span>{t('villageDashboard.proxyModal.activationCodeTitle')}</span>
+              </div>
+              <div className="text-2xl font-mono font-bold text-heritage-red bg-heritage-paperWarm py-2.5 px-4 rounded-lg border border-heritage-border inline-block">
+                {createdProxyResult.activationCode}
+              </div>
+              <div className="text-xs text-heritage-subtext">
+                {t('villageDashboard.proxyModal.artisanLabel')}{' '}
+                <span className="font-bold text-heritage-indigo">{createdProxyResult.fullName}</span> (
+                {createdProxyResult.title})
+              </div>
+            </div>
 
-                <div className="p-6 bg-white border-2 border-dashed border-[#B7791F] rounded-[8px] text-center space-y-3">
-                  <div className="text-xs font-bold text-[#8B1E1E] uppercase tracking-widest flex items-center justify-center gap-1.5">
-                    <Shield className="w-3.5 h-3.5 text-[#8B1E1E]" />
-                    <span>MÃ KÍCH HOẠT / IN PHIẾU BẢO HỘ</span>
-                  </div>
-                  <div className="text-3xl font-mono font-black text-[#8B1E1E] tracking-widest bg-[#FBF9F5] py-2.5 px-4 rounded border border-[#E5DCCB] inline-block">
-                    {createdProxyResult.activationCode}
-                  </div>
-                  <div className="text-xs text-stone-600">
-                    Nghệ nhân: <span className="font-bold text-stone-900">{createdProxyResult.fullName}</span> ({createdProxyResult.title})
-                  </div>
-                </div>
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-heritage-border">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-5 py-2.5 bg-heritage-surfaceElevated border border-heritage-border hover:bg-heritage-surface text-heritage-indigo text-sm font-bold rounded-lg flex items-center gap-2 transition-colors cursor-pointer"
+              >
+                <Printer className="w-4 h-4" aria-hidden="true" />
+                <span>{t('villageDashboard.proxyModal.printBtn')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatedProxyResult(null);
+                  setIsProxyModalOpen(false);
+                }}
+                className="px-6 py-2.5 bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper text-base font-bold rounded-lg transition-colors cursor-pointer"
+              >
+                {t('common.exit')}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4 text-heritage-ink font-sans">
+            {proxyModalError && (
+              <div
+                role="alert"
+                className="p-3 rounded-lg bg-heritage-danger/10 border border-heritage-danger/30 text-heritage-danger text-xs flex items-center gap-2"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{proxyModalError}</span>
+              </div>
+            )}
 
-                <div className="flex items-center justify-end gap-3 pt-3 border-t border-stone-200">
-                  <button
-                    onClick={() => window.print()}
-                    className="px-5 py-2 bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 text-[13px] font-bold rounded-[8px] flex items-center gap-2 transition-all"
-                  >
-                    <Printer className="w-4 h-4" /> In Phiếu Cấp
-                  </button>
-                  <button
-                    onClick={() => {
-                      setCreatedProxyResult(null);
-                      setIsProxyModalOpen(false);
-                    }}
-                    className="px-6 py-2 bg-[#1677ff] hover:bg-blue-600 text-white text-[13px] font-bold rounded-[8px] transition-all"
-                  >
-                    THOÁT
-                  </button>
+            <div className="p-3.5 bg-heritage-surfaceElevated border border-heritage-border rounded-lg flex items-center justify-between gap-2 text-xs text-heritage-indigo">
+              <span>{t('villageDashboard.proxyModal.introNote')}</span>
+              <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-heritage-bronze/15 text-heritage-red shrink-0">
+                {t('villageDashboard.proxyModal.introBadge')}
+              </span>
+            </div>
+
+            <div>
+              <label
+                htmlFor="proxy-artisan-name"
+                className="text-[13px] font-bold text-heritage-inkDark mb-1.5 flex items-center justify-between gap-2"
+              >
+                <span className="flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-heritage-red" aria-hidden="true" />
+                  <span>
+                    {t('villageDashboard.proxyModal.nameLabel')}{' '}
+                    <span className="text-heritage-danger">*</span>
+                  </span>
+                </span>
+                <span className="text-xs font-normal text-heritage-subtext">
+                  {t('villageDashboard.proxyModal.nameHint')}
+                </span>
+              </label>
+              <input
+                id="proxy-artisan-name"
+                type="text"
+                required
+                value={proxyName}
+                onChange={(e) => setProxyName(e.target.value)}
+                placeholder={t('villageDashboard.proxyModal.namePlaceholder')}
+                className={inputClass}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="proxy-artisan-title"
+                  className="text-[13px] font-bold text-heritage-inkDark mb-1.5 flex items-center gap-1.5"
+                >
+                  <Award className="w-3.5 h-3.5 text-heritage-bronze" aria-hidden="true" />
+                  <span>
+                    {t('villageDashboard.proxyModal.titleLabel')}{' '}
+                    <span className="text-heritage-danger">*</span>
+                  </span>
+                </label>
+                <input
+                  id="proxy-artisan-title"
+                  type="text"
+                  required
+                  value={proxyTitle}
+                  onChange={(e) => setProxyTitle(e.target.value)}
+                  placeholder={t('villageDashboard.proxyModal.titlePlaceholder')}
+                  className={inputClass}
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {titlePresets.map((title) => (
+                    <button
+                      key={title}
+                      type="button"
+                      onClick={() => setProxyTitle(title)}
+                      className={`text-xs px-2.5 py-1 rounded border font-medium transition-colors cursor-pointer ${
+                        proxyTitle === title
+                          ? 'bg-heritage-red text-heritage-paper border-heritage-red'
+                          : 'bg-heritage-surfaceElevated hover:bg-heritage-surface text-heritage-indigo border-heritage-border'
+                      }`}
+                    >
+                      {title}
+                    </button>
+                  ))}
                 </div>
               </div>
-            ) : (
-              <form onSubmit={handleCreateProxy} className="p-6 overflow-y-auto space-y-4 flex-1 text-stone-800 bg-[#FBF9F5]">
-                <div className="p-3.5 bg-white border border-[#E5DCCB] rounded-[8px] flex items-center justify-between text-xs text-[#1A365D]">
-                  <span>Dành cho nghệ nhân cao tuổi chưa quen sử dụng điện thoại thông minh — Ban Quản Lý hỗ trợ đại diện 100%.</span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-[#8B1E1E] uppercase tracking-wide shrink-0 ml-2">
-                    Ủy Quyền Làng Nghề
-                  </span>
-                </div>
 
-                <div>
-                  <label className="block text-[13px] font-bold text-black mb-1.5 flex items-center justify-between">
-                    <span className="flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-[#8B1E1E]" />
-                      Họ và tên nghệ nhân <span className="text-red-500">*</span>
-                    </span>
-                    <span className="text-[11px] font-normal text-stone-500">Tên trên giấy chứng nhận / CCCD</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={proxyName}
-                    onChange={(e) => setProxyName(e.target.value)}
-                    placeholder="VD: Nguyễn Văn Gốm"
-                    className="w-full px-3.5 py-2 text-[#1677ff] font-semibold bg-white border border-stone-300 rounded-[8px] text-[13px]"
-                    autoFocus
-                  />
+              <div>
+                <label
+                  htmlFor="proxy-artisan-years"
+                  className="text-[13px] font-bold text-heritage-inkDark mb-1.5 flex items-center gap-1.5"
+                >
+                  <Clock className="w-3.5 h-3.5 text-heritage-indigo" aria-hidden="true" />
+                  <span>{t('villageDashboard.proxyModal.yearsLabel')}</span>
+                </label>
+                <input
+                  id="proxy-artisan-years"
+                  type="number"
+                  min={1}
+                  max={80}
+                  value={proxyExperience}
+                  onChange={(e) => setProxyExperience(Math.max(1, Number(e.target.value)))}
+                  className={`${inputClass} tabular-nums`}
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {[15, 25, 35, 50].map((yr) => (
+                    <button
+                      key={yr}
+                      type="button"
+                      onClick={() => setProxyExperience(yr)}
+                      className={`text-xs px-2.5 py-1 rounded border font-medium transition-colors cursor-pointer tabular-nums ${
+                        proxyExperience === yr
+                          ? 'bg-heritage-indigo text-heritage-paper border-heritage-indigo'
+                          : 'bg-heritage-surfaceElevated hover:bg-heritage-surface text-heritage-indigo border-heritage-border'
+                      }`}
+                    >
+                      {t('villageDashboard.table.yearsUnit', { years: yr })}
+                    </button>
+                  ))}
                 </div>
+              </div>
+            </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[13px] font-bold text-black mb-1.5 flex items-center gap-1.5">
-                      <Award className="w-3.5 h-3.5 text-[#B7791F]" />
-                      Danh hiệu / Chức danh <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={proxyTitle}
-                      onChange={(e) => setProxyTitle(e.target.value)}
-                      placeholder="VD: Nghệ nhân Ưu tú"
-                      className="w-full px-3.5 py-2 text-[#1677ff] font-semibold bg-white border border-stone-300 rounded-[8px] text-[13px]"
-                    />
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {['Nghệ nhân Ưu tú', 'Nghệ nhân Nhân dân', 'Thợ Giỏi Làng Nghề', 'Nghệ Nhân Dân Gian'].map(title => (
-                        <button
-                          key={title}
-                          type="button"
-                          onClick={() => setProxyTitle(title)}
-                          className={`text-[11px] px-2.5 py-1 rounded border font-medium transition-all ${
-                            proxyTitle === title
-                              ? 'bg-[#8B1E1E] text-white border-[#8B1E1E]'
-                              : 'bg-white hover:bg-stone-100 text-stone-700 border-stone-300'
-                          }`}
-                        >
-                          {title}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+            <div>
+              <label
+                htmlFor="proxy-artisan-address"
+                className="text-[13px] font-bold text-heritage-inkDark mb-1.5 flex items-center gap-1.5"
+              >
+                <MapPin className="w-3.5 h-3.5 text-heritage-red" aria-hidden="true" />
+                <span>
+                  {t('villageDashboard.proxyModal.addressLabel')}{' '}
+                  <span className="text-heritage-danger">*</span>
+                </span>
+              </label>
+              <input
+                id="proxy-artisan-address"
+                type="text"
+                required
+                value={proxyAddress}
+                onChange={(e) => setProxyAddress(e.target.value)}
+                placeholder={t('villageDashboard.proxyModal.addressPlaceholder')}
+                className={inputClass}
+              />
+            </div>
 
-                  <div>
-                    <label className="block text-[13px] font-bold text-black mb-1.5 flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-[#1A365D]" />
-                      Năm thâm niên làm nghề
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      max="80"
-                      value={proxyExperience}
-                      onChange={(e) => setProxyExperience(Math.max(1, Number(e.target.value)))}
-                      className="w-full px-3.5 py-2 text-[#1677ff] font-semibold bg-white border border-stone-300 rounded-[8px] text-[13px]"
-                    />
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {[15, 25, 35, 50].map(yr => (
-                        <button
-                          key={yr}
-                          type="button"
-                          onClick={() => setProxyExperience(yr)}
-                          className={`text-[11px] px-2.5 py-1 rounded border font-medium transition-all ${
-                            proxyExperience === yr
-                              ? 'bg-[#1A365D] text-white border-[#1A365D]'
-                              : 'bg-white hover:bg-stone-100 text-stone-700 border-stone-300'
-                          }`}
-                        >
-                          {yr} năm
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+            <div>
+              <label
+                htmlFor="proxy-artisan-skills"
+                className="block text-[13px] font-bold text-heritage-inkDark mb-1.5"
+              >
+                {t('villageDashboard.proxyModal.skillsLabel')}
+              </label>
+              <textarea
+                id="proxy-artisan-skills"
+                rows={2}
+                value={proxySkills}
+                onChange={(e) => setProxySkills(e.target.value)}
+                placeholder={t('villageDashboard.proxyModal.skillsPlaceholder')}
+                className={inputClass}
+              />
+            </div>
 
-                <div>
-                  <label className="block text-[13px] font-bold text-black mb-1.5 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#8B1E1E]" />
-                    Địa chỉ xưởng chế tác <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={proxyAddress}
-                    onChange={(e) => setProxyAddress(e.target.value)}
-                    placeholder="VD: Số 18 Thôn 1 Làng Cổ Bát Tràng, Gia Lâm, Hà Nội"
-                    className="w-full px-3.5 py-2 text-[#1677ff] font-semibold bg-white border border-stone-300 rounded-[8px] text-[13px]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[13px] font-bold text-black mb-1.5">
-                    Kỹ thuật tinh hoa đặc trưng
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={proxySkills}
-                    onChange={(e) => setProxySkills(e.target.value)}
-                    placeholder="VD: Vuốt tay men rạn cổ, phục dựng men hoàng tộc triều Nguyễn..."
-                    className="w-full px-3.5 py-2 text-[#1677ff] font-semibold bg-white border border-stone-300 rounded-[8px] text-[13px]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[13px] font-bold text-black mb-1.5 flex items-center justify-between">
-                    <span className="flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-[#2C7A7B]" />
-                      Số điện thoại liên hệ
-                    </span>
-                    <span className="text-[11px] font-normal text-stone-500">Không bắt buộc nếu nghệ nhân không dùng ĐT</span>
-                  </label>
-                  <input
-                    type="tel"
-                    inputMode="tel"
-                    value={proxyPhone}
-                    onChange={(e) => setProxyPhone(e.target.value)}
-                    placeholder="0988xxxxxx (hoặc để trống)"
-                    className="w-full px-3.5 py-2 text-[#1677ff] font-semibold bg-white border border-stone-300 rounded-[8px] text-[13px]"
-                  />
-                </div>
-
-                <div className="pt-4 flex items-center justify-end gap-3 border-t border-stone-200">
-                  <button
-                    type="button"
-                    onClick={() => setIsProxyModalOpen(false)}
-                    className="px-6 py-2 rounded-[8px] text-[13px] font-bold text-white bg-[#1677ff] hover:bg-blue-600 transition-all"
-                  >
-                    THOÁT
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-7 py-2 rounded-[8px] text-[13px] font-bold text-white bg-[#1677ff] hover:bg-blue-600 shadow-sm transition-all"
-                  >
-                    LƯU DỮ LIỆU
-                  </button>
-                </div>
-              </form>
-            )}
+            <div>
+              <label
+                htmlFor="proxy-artisan-phone"
+                className="text-[13px] font-bold text-heritage-inkDark mb-1.5 flex items-center justify-between gap-2"
+              >
+                <span className="flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-heritage-celadon" aria-hidden="true" />
+                  <span>{t('villageDashboard.proxyModal.phoneLabel')}</span>
+                </span>
+                <span className="text-xs font-normal text-heritage-subtext">
+                  {t('villageDashboard.proxyModal.phoneOptional')}
+                </span>
+              </label>
+              <input
+                id="proxy-artisan-phone"
+                type="tel"
+                inputMode="tel"
+                value={proxyPhone}
+                onChange={(e) => setProxyPhone(e.target.value)}
+                placeholder={t('villageDashboard.proxyModal.phonePlaceholder')}
+                className={inputClass}
+              />
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </HeritageModal>
 
       {/* MODAL 2: THẨM ĐỊNH HỒ SƠ NGHỆ NHÂN */}
-      {isReviewModalOpen && selectedArtisan && (
-        <div className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4">
-          <div className="w-full sm:max-w-lg bg-white rounded-t-[8px] sm:rounded-[8px] shadow-xl flex flex-col overflow-hidden border border-[#E5DCCB]">
-            <div className={`h-[56px] min-h-[56px] px-6 text-white flex items-center justify-between border-b border-[#E5DCCB] shrink-0 ${
-              reviewAction === 'APPROVED' ? 'bg-[#2C7A7B]' : 'bg-[#8B1E1E]'
-            }`}>
-              <div className="flex items-center gap-2.5">
-                <span className="font-bold text-[13px] tracking-wider uppercase text-amber-300">BHTT</span>
-                <span className="text-white/40">•</span>
-                <span className="text-[13px] font-bold tracking-wide">
-                  {reviewAction === 'APPROVED' ? 'PHÊ DUYỆT HỒ SƠ NGHỆ NHÂN' : 'TỪ CHỐI HỒ SƠ NGHỆ NHÂN'}
+      <HeritageModal
+        isOpen={isReviewModalOpen && !!selectedArtisan}
+        onClose={() => setIsReviewModalOpen(false)}
+        title={
+          reviewAction === 'APPROVED'
+            ? t('villageDashboard.reviewModal.approveTitle')
+            : t('villageDashboard.reviewModal.rejectTitle')
+        }
+        isDirty={isReviewDirty}
+        maxWidth="lg"
+        showFooter
+        onSave={handleConfirmReview}
+        saveLabel={t('common.save')}
+        cancelLabel={t('common.exit')}
+        saveLoading={isSubmittingReview}
+        headerBackground={reviewAction === 'APPROVED' ? 'bg-heritage-celadon' : 'bg-heritage-red'}
+      >
+        {selectedArtisan && (
+          <div className="space-y-4 font-sans">
+            {reviewModalError && (
+              <div
+                role="alert"
+                className="p-3 rounded-lg bg-heritage-danger/10 border border-heritage-danger/30 text-heritage-danger text-xs flex items-center gap-2"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{reviewModalError}</span>
+              </div>
+            )}
+
+            <div className="p-4 bg-heritage-surfaceElevated border border-heritage-border rounded-lg text-xs space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-heritage-subtext">
+                  {t('villageDashboard.reviewModal.profileLabel')}
+                </span>
+                <span className="px-2 py-0.5 rounded text-xs font-bold bg-heritage-surface text-heritage-indigo tabular-nums">
+                  {t('villageDashboard.reviewModal.idPrefix', { id: selectedArtisan.id })}
                 </span>
               </div>
-              <button
-                onClick={() => setIsReviewModalOpen(false)}
-                className="w-8 h-8 rounded bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-all"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4 bg-[#FBF9F5]">
-              <div className="p-4 bg-white border border-[#E5DCCB] rounded-[8px] text-xs space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-stone-500 uppercase text-[11px]">Hồ sơ thẩm định:</span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-stone-100 text-[#1A365D]">
-                    ID #{selectedArtisan.id}
-                  </span>
-                </div>
-                <div className="text-sm font-bold text-black">{selectedArtisan.user?.fullName}</div>
-                <div className="text-[#1A365D] font-semibold">{selectedArtisan.title}</div>
-                <div className="text-stone-600 flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-[#8B1E1E] shrink-0" />
-                  <span>{selectedArtisan.workshopAddress}</span>
-                </div>
+              <div className="text-sm font-bold text-heritage-indigo">
+                {selectedArtisan.user?.fullName}
               </div>
-
-              {reviewAction === 'REJECTED' && (
-                <div className="space-y-2">
-                  <label className="block text-[13px] font-bold text-black mb-1">
-                    Lý do từ chối <span className="text-red-500">*</span>
-                  </label>
-                  <textarea
-                    rows={3}
-                    required
-                    value={rejectionReason}
-                    onChange={(e) => setRejectionReason(e.target.value)}
-                    placeholder="Mô tả cụ thể lý do từ chối để nghệ nhân bổ sung hồ sơ..."
-                    className="w-full px-3.5 py-2 text-[#1677ff] font-semibold bg-white border border-stone-300 rounded-[8px] text-[13px]"
-                    autoFocus
-                  />
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      'Hồ sơ thiếu bằng khen hoặc danh hiệu làng nghề.',
-                      'Địa chỉ xưởng chế tác nằm ngoài phạm vi địa giới làng.',
-                      'Ảnh chứng thực tác phẩm chưa đúng quy cách.',
-                      'Trùng lặp thông tin với nghệ nhân khác trong xưởng.'
-                    ].map(reason => (
-                      <button
-                        key={reason}
-                        type="button"
-                        onClick={() => setRejectionReason(reason)}
-                        className="text-[11px] px-2.5 py-1 bg-white hover:bg-red-50 hover:text-[#C53030] rounded text-stone-700 border border-stone-300 transition-all text-left"
-                      >
-                        • {reason}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {reviewAction === 'APPROVED' && (
-                <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-[8px] text-xs text-emerald-900 space-y-1">
-                  <p className="font-bold flex items-center gap-1.5 text-emerald-800">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-                    Xác nhận phê duyệt nghệ nhân làng nghề
-                  </p>
-                  <p className="text-emerald-800 leading-relaxed">
-                    Nghệ nhân sẽ được cấp quyền khai báo tác phẩm (SKU), xuất tem Hộ chiếu số và kích hoạt Ví điện tử ký quỹ Escrow.
-                  </p>
-                </div>
-              )}
-
-              <div className="pt-3 flex items-center justify-end gap-3 border-t border-stone-200">
-                <button
-                  type="button"
-                  onClick={() => setIsReviewModalOpen(false)}
-                  className="px-5 py-2 rounded-[8px] text-[13px] font-bold text-white bg-[#1677ff] hover:bg-blue-600 transition-all"
-                >
-                  THOÁT
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmReview}
-                  className="px-6 py-2 rounded-[8px] text-[13px] font-bold text-white bg-[#1677ff] hover:bg-blue-600 shadow-sm transition-all"
-                >
-                  LƯU DỮ LIỆU
-                </button>
+              <div className="text-heritage-bronze font-semibold">{selectedArtisan.title}</div>
+              <div className="text-heritage-subtext flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5 text-heritage-red shrink-0" aria-hidden="true" />
+                <span>{selectedArtisan.workshopAddress}</span>
               </div>
             </div>
+
+            {reviewAction === 'REJECTED' && (
+              <div className="space-y-2">
+                <label
+                  htmlFor="village-reject-reason"
+                  className="block text-[13px] font-bold text-heritage-inkDark mb-1"
+                >
+                  {t('villageDashboard.reviewModal.rejectReasonLabel')}{' '}
+                  <span className="text-heritage-danger">*</span>
+                </label>
+                <textarea
+                  id="village-reject-reason"
+                  rows={3}
+                  required
+                  value={rejectionReason}
+                  onChange={(e) => setRejectionReason(e.target.value)}
+                  placeholder={t('villageDashboard.reviewModal.rejectReasonPlaceholder')}
+                  className={inputClass}
+                />
+
+                <div className="flex flex-wrap gap-1.5">
+                  {rejectPresets.map((reason) => (
+                    <button
+                      key={reason}
+                      type="button"
+                      onClick={() => setRejectionReason(reason)}
+                      className="text-xs px-2.5 py-1 bg-heritage-surfaceElevated hover:bg-heritage-danger/10 hover:text-heritage-danger rounded text-heritage-ink border border-heritage-border transition-colors text-left cursor-pointer"
+                    >
+                      {reason}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {reviewAction === 'APPROVED' && (
+              <div className="p-4 bg-heritage-success/10 border border-heritage-success/30 rounded-lg text-xs text-heritage-success space-y-1">
+                <p className="font-bold flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{t('villageDashboard.reviewModal.approveConfirmHeading')}</span>
+                </p>
+                <p className="text-heritage-ink leading-relaxed">
+                  {t('villageDashboard.reviewModal.approveConfirmDesc')}
+                </p>
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </HeritageModal>
 
-      {/* Modal Quản lý Lô Xuất Xưởng & Merkle Root */}
       <BatchManagementModal
         isOpen={isBatchModalOpen}
         onClose={() => setIsBatchModalOpen(false)}

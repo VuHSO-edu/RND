@@ -1,11 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { 
-  ShieldCheck, AlertTriangle, Video, History, QrCode, Share2, 
-  Award, Flame, CheckCircle2, Camera, 
-  Upload, Download, BookOpen,
-  ExternalLink, ShieldAlert
+import { toast } from 'sonner';
+import {
+  ShieldCheck,
+  AlertTriangle,
+  Video,
+  History,
+  QrCode,
+  Share2,
+  Award,
+  Flame,
+  CheckCircle2,
+  Camera,
+  Upload,
+  Download,
+  BookOpen,
+  ExternalLink,
+  ShieldAlert,
 } from 'lucide-react';
 import { lookupPassport, HeritagePassport } from '../../../services/heritageApi';
 import { ArtworkMagnifier } from '../../../components/passport/ArtworkMagnifier';
@@ -19,107 +31,101 @@ import { QrScannerModal } from '../components/QrScannerModal';
 import { QrExportModal } from '../components/QrExportModal';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
-import { toast } from 'sonner';
 
 interface PassportDetailPageProps {
   initialCode?: string;
 }
 
 export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialCode }) => {
-  const { t } = useTranslation();
+  const { t } = useTranslation('discovery');
   const { code: routeCode } = useParams<{ code: string }>();
-  
+
   const [passportCode, setPassportCode] = useState(initialCode || routeCode || 'VN-BT882194');
   const [passport, setPassport] = useState<HeritagePassport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Modals state
   const [isCertModalOpen, setIsCertModalOpen] = useState(false);
   const [is3DPassportModalOpen, setIs3DPassportModalOpen] = useState(false);
   const [isScannerModalOpen, setIsScannerModalOpen] = useState(false);
   const [scannerInitialTab, setScannerInitialTab] = useState<'camera' | 'upload'>('camera');
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
-  // Active view tab in passport detail: 'overview' | 'security'
   const [activeSubTab, setActiveSubTab] = useState<'overview' | 'security'>('overview');
-
-  // Video Chapter state
   const [activeVideoChapter, setActiveVideoChapter] = useState<number>(0);
 
   const videoChapters = [
-    { title: '1. Khai Thác Đất (Clay)', time: '00:15', desc: 'Lắng lọc đất sét cao lanh non qua 4 bể truyền thống, ủ dẻo tự nhiên 90 ngày.' },
-    { title: '2. Chuốt Dáng (Shaping)', time: '00:45', desc: 'Vuốt tay thủ công trên bàn xoay đồng trục, tạo thế lục bình cân xứng tuyệt đối.' },
-    { title: '3. Phơi Sấy (Drying)', time: '01:10', desc: 'Phơi sấy chậm trong bóng râm làng nghề, giữ nguyên thớ đất không rạn nứt trước nung.' },
-    { title: '4. Tráng Men (Glazing)', time: '01:35', desc: 'Nước men tro trấu tự nhiên phối mực chàm thủ công phủ đều thân phôi.' },
-    { title: '5. Đỏ Lửa (Kiln)', time: '02:00', desc: 'Nung củi liên tục 36 giờ ở nhiệt độ 1.280°C tạo mạng men rạn độc bản.' },
-    { title: '6. Tác Phẩm (Finished)', time: '02:25', desc: 'Kiểm định âm vang chuông khánh, cấp định danh số và khắc vi mạch NFC.' }
+    { title: t('passport.chapters.0.title'), time: t('passport.chapters.0.time'), desc: t('passport.chapters.0.desc') },
+    { title: t('passport.chapters.1.title'), time: t('passport.chapters.1.time'), desc: t('passport.chapters.1.desc') },
+    { title: t('passport.chapters.2.title'), time: t('passport.chapters.2.time'), desc: t('passport.chapters.2.desc') },
+    { title: t('passport.chapters.3.title'), time: t('passport.chapters.3.time'), desc: t('passport.chapters.3.desc') },
+    { title: t('passport.chapters.4.title'), time: t('passport.chapters.4.time'), desc: t('passport.chapters.4.desc') },
+    { title: t('passport.chapters.5.title'), time: t('passport.chapters.5.time'), desc: t('passport.chapters.5.desc') },
   ];
 
-  const fetchPassportData = async (code: string) => {
+  const provenanceStages = [
+    { title: t('passport.stages.0.title'), time: t('passport.stages.0.time'), desc: t('passport.stages.0.desc'), highlight: 'red' },
+    { title: t('passport.stages.1.title'), time: t('passport.stages.1.time'), desc: t('passport.stages.1.desc'), highlight: 'red' },
+    { title: t('passport.stages.2.title'), time: t('passport.stages.2.time'), desc: t('passport.stages.2.desc'), highlight: 'bronze', hasFlame: true },
+    { title: t('passport.stages.3.title'), time: t('passport.stages.3.time'), desc: t('passport.stages.3.desc'), highlight: 'success' },
+    { title: t('passport.stages.4.title'), time: t('passport.stages.4.time'), desc: t('passport.stages.4.desc'), highlight: 'indigo' },
+    { title: t('passport.stages.5.title'), time: t('passport.stages.5.time'), desc: t('passport.stages.5.desc'), highlight: 'gold' },
+  ];
+
+  const fetchPassportData = useCallback(async (code: string) => {
     try {
       setLoading(true);
       setError(null);
       const data = await lookupPassport(code);
       setPassport(data);
-    } catch (err: any) {
-      setError(err?.message || 'Không tìm thấy thông tin Hộ chiếu');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t('passport.errorTitle'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
-    if (passportCode) {
-      fetchPassportData(passportCode);
-    }
-  }, []);
+    const targetCode = initialCode || routeCode || 'VN-BT882194';
+    setPassportCode(targetCode);
+    fetchPassportData(targetCode);
+  }, [initialCode, routeCode, fetchPassportData]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 font-sans text-[13px]">
       {/* 1. Header Tra Cứu Hộ Chiếu Phong Cách Bảo Tàng Số */}
-      <div className="bg-[#FDFBF7] p-6 md:p-8 rounded-[12px] border border-[#E5DCCB] shadow-2xs flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="bg-heritage-paper p-6 md:p-8 rounded-xl border border-heritage-border shadow-heritage-card flex flex-col md:flex-row items-center justify-between gap-6">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#8B1E1E]" />
-            <span className="text-[11px] uppercase tracking-wider text-[#8B1E1E] font-bold">
-              Hệ Thống Số Hóa Di Sản Văn Hóa &amp; Bảo Chứng Làng Nghề
-            </span>
-          </div>
-          <h1 className="text-[22px] md:text-[24px] font-bold text-[#1A365D] mt-1 leading-tight">
-            Hộ Chiếu Di Sản Số (Digital Heritage Passport)
+          <h1 className="text-[22px] md:text-[24px] font-heading font-bold text-heritage-indigo leading-tight">
+            {t('passport.heading')}
           </h1>
-          <p className="text-[12px] text-[#5C5346] mt-1">
-            Định danh độc bản vật lý sang số • Chứng nhận nguồn gốc bất biến trên chuỗi khối Blockchain
-          </p>
+          <p className="text-xs text-heritage-subtext mt-1">{t('passport.subtitle')}</p>
         </div>
 
         <div className="flex flex-col sm:flex-row w-full md:w-auto items-stretch sm:items-center gap-2">
-          {/* Ô nhập mã Hộ chiếu */}
           <div className="relative flex-1 sm:w-60">
             <input
               type="text"
               value={passportCode}
               onChange={(e) => setPassportCode(e.target.value.trim().toUpperCase())}
-              placeholder="Mã Passport (VD: VN-BT882194)"
-              className="w-full px-4 py-2.5 text-sm border border-heritage-border rounded-xl focus:outline-none focus:ring-2 focus:ring-heritage-indigo text-heritage-indigo font-mono uppercase bg-heritage-surface/40 shadow-inner"
+              placeholder={t('passport.inputPlaceholder')}
+              aria-label={t('passport.heading')}
+              className="w-full px-4 py-2.5 text-sm border border-heritage-border rounded-xl focus:outline-none focus:border-heritage-indigo text-heritage-indigo font-mono bg-heritage-surfaceElevated"
               onKeyDown={(e) => {
                 if (e.key === 'Enter') fetchPassportData(passportCode);
               }}
             />
           </div>
 
-          {/* Nút Tra Cứu */}
-          <Button 
-            variant="heritage" 
-            onClick={() => fetchPassportData(passportCode)} 
-            className="px-4 py-2.5 text-xs font-bold shadow-sm"
+          <Button
+            variant="heritage"
+            onClick={() => fetchPassportData(passportCode)}
+            className="px-4 py-2.5 text-xs font-bold"
           >
-            <QrCode className="w-4 h-4 mr-1.5" />
-            Tra Cứu
+            <QrCode className="w-4 h-4 mr-1.5" aria-hidden="true" />
+            <span>{t('passport.lookupBtn')}</span>
           </Button>
 
-          {/* Bộ 3 công cụ QR Di Sản Số: Quét Camera, Tải Ảnh, Xuất QR */}
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -127,11 +133,11 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
                 setScannerInitialTab('camera');
                 setIsScannerModalOpen(true);
               }}
-              title="Quét tem mã QR bằng Camera thiết bị"
-              className="flex-1 sm:flex-none px-3 py-2.5 bg-heritage-surface hover:bg-stone-200 border border-heritage-border rounded-xl text-xs font-bold text-heritage-indigo flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+              title={t('passport.scanQrTitle')}
+              className="flex-1 sm:flex-none px-3 py-2.5 bg-heritage-surface hover:bg-heritage-border/60 border border-heritage-border rounded-xl text-xs font-bold text-heritage-indigo flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Camera className="w-4 h-4 text-heritage-red" />
-              <span>Quét QR</span>
+              <Camera className="w-4 h-4 text-heritage-red" aria-hidden="true" />
+              <span>{t('passport.scanQrBtn')}</span>
             </button>
 
             <button
@@ -140,39 +146,45 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
                 setScannerInitialTab('upload');
                 setIsScannerModalOpen(true);
               }}
-              title="Tải ảnh QR từ máy tính hoặc dán ảnh clipboard"
-              className="flex-1 sm:flex-none px-3 py-2.5 bg-heritage-surface hover:bg-stone-200 border border-heritage-border rounded-xl text-xs font-bold text-heritage-indigo flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+              title={t('passport.uploadQrTitle')}
+              className="flex-1 sm:flex-none px-3 py-2.5 bg-heritage-surface hover:bg-heritage-border/60 border border-heritage-border rounded-xl text-xs font-bold text-heritage-indigo flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Upload className="w-4 h-4 text-heritage-gold" />
-              <span>Tải Ảnh</span>
+              <Upload className="w-4 h-4 text-heritage-bronze" aria-hidden="true" />
+              <span>{t('passport.uploadQrBtn')}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setIsExportModalOpen(true)}
-              title="Xuất mã QR & Tem bảo chứng di sản số (In/Tải PNG/SVG)"
-              className="flex-1 sm:flex-none px-3 py-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs"
+              title={t('passport.exportQrTitle')}
+              className="flex-1 sm:flex-none px-3 py-2.5 bg-heritage-success/10 hover:bg-heritage-success/20 border border-heritage-success/40 text-heritage-success rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Download className="w-4 h-4 text-emerald-600" />
-              <span>Xuất QR</span>
+              <Download className="w-4 h-4" aria-hidden="true" />
+              <span>{t('passport.exportQrBtn')}</span>
             </button>
           </div>
         </div>
       </div>
 
       {loading && (
-        <div className="text-center py-20 bg-white rounded-3xl border border-heritage-border p-8">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-heritage-red mx-auto"></div>
-          <p className="mt-4 text-sm text-heritage-indigo font-bold">Đang đồng bộ dữ liệu sổ cái Blockchain...</p>
-          <p className="text-xs text-heritage-subtext mt-1">Truy vấn mã hash định danh trên mạng lưới Di Sản Số</p>
+        <div
+          role="status"
+          className="text-center py-20 bg-heritage-surfaceElevated rounded-2xl border border-heritage-border p-8"
+        >
+          <div className="motion-safe:animate-spin rounded-full h-12 w-12 border-2 border-heritage-red border-t-transparent mx-auto" />
+          <p className="mt-4 text-sm text-heritage-indigo font-bold">{t('passport.loadingTitle')}</p>
+          <p className="text-xs text-heritage-subtext mt-1">{t('passport.loadingDesc')}</p>
         </div>
       )}
 
       {error && !loading && (
-        <div className="p-8 bg-red-50 border-2 border-red-200 rounded-3xl text-center text-red-700 font-sans space-y-3">
-          <AlertTriangle className="w-12 h-12 text-red-500 mx-auto" />
-          <h3 className="text-base font-bold">Không tìm thấy Hộ chiếu</h3>
-          <p className="text-xs text-red-600 max-w-md mx-auto">{error}</p>
+        <div
+          role="alert"
+          className="p-8 bg-heritage-dangerTint border border-heritage-dangerBorder rounded-2xl text-center text-heritage-danger font-sans space-y-3"
+        >
+          <AlertTriangle className="w-12 h-12 mx-auto" aria-hidden="true" />
+          <h3 className="text-base font-bold">{t('passport.errorTitle')}</h3>
+          <p className="text-xs max-w-md mx-auto">{error}</p>
           <div className="pt-2">
             <Button
               variant="heritage"
@@ -182,146 +194,158 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
                 fetchPassportData('VN-BT882194');
               }}
             >
-              Thử Lại Với Mã Mẫu Bát Tràng (VN-BT882194)
+              {t('passport.retrySample')}
             </Button>
           </div>
         </div>
       )}
 
       {passport && !loading && (
-        <div className="space-y-8 animate-in fade-in duration-300">
-          {/* Sub Navigation Bar: Overview vs Anti-Counterfeit Security */}
-          <div className="flex items-center justify-between border-b border-heritage-border pb-2">
-            <div className="flex items-center gap-2">
+        <div className="space-y-8">
+          {/* Sub Navigation Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-heritage-border pb-3">
+            <div className="flex flex-wrap items-center gap-2">
               <button
+                type="button"
                 onClick={() => setActiveSubTab('overview')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                   activeSubTab === 'overview'
-                    ? 'bg-heritage-indigo text-white shadow-sm'
-                    : 'text-heritage-indigo hover:bg-stone-100'
+                    ? 'bg-heritage-indigo text-heritage-paper'
+                    : 'text-heritage-indigo hover:bg-heritage-surface'
                 }`}
               >
-                Hồ Sơ Toàn Cảnh
+                {t('passport.tabOverview')}
               </button>
               <button
+                type="button"
                 onClick={() => setActiveSubTab('security')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   activeSubTab === 'security'
-                    ? 'bg-heritage-red text-white shadow-sm'
-                    : 'text-heritage-indigo hover:bg-stone-100'
+                    ? 'bg-heritage-red text-heritage-paper'
+                    : 'text-heritage-indigo hover:bg-heritage-surface'
                 }`}
-                style={activeSubTab === 'security' ? { backgroundColor: '#8B1E1E', color: '#FFFFFF' } : undefined}
               >
-                <ShieldAlert className="w-3.5 h-3.5 text-heritage-gold" />
-                <span>Giám Sát An Ninh &amp; Chống Giả</span>
+                <ShieldAlert
+                  className={`w-3.5 h-3.5 ${
+                    activeSubTab === 'security' ? 'text-heritage-goldLight' : 'text-heritage-red'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>{t('passport.tabSecurity')}</span>
               </button>
             </div>
 
-            {/* Nút Mở 3D Digital Passport Booklet Nổi Bật */}
             <Button
               variant="heritage"
               onClick={() => setIs3DPassportModalOpen(true)}
-              className="gap-2 text-xs shadow-md animate-pulse"
+              className="gap-2 text-xs"
             >
-              <BookOpen className="w-4 h-4 text-heritage-gold" />
-              <span>Mở Quyển Hộ Chiếu 3D</span>
+              <BookOpen className="w-4 h-4 text-heritage-goldLight" aria-hidden="true" />
+              <span>{t('passport.open3dPassport')}</span>
             </Button>
           </div>
 
           {/* Status Bar */}
-          <div className={`p-4 md:p-5 rounded-3xl border flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm ${
-            passport.status === 'ACTIVE' 
-              ? 'bg-emerald-50/90 border-emerald-200 text-emerald-900' 
-              : 'bg-red-50 border-red-300 text-red-900 animate-pulse'
-          }`}>
+          <div
+            className={`p-4 md:p-5 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-4 ${
+              passport.status === 'ACTIVE'
+                ? 'bg-heritage-success/10 border-heritage-success/30 text-heritage-success'
+                : 'bg-heritage-dangerTint border-heritage-dangerBorder text-heritage-danger'
+            }`}
+          >
             <div className="flex items-center gap-3.5">
               {passport.status === 'ACTIVE' ? (
-                <div className="p-2.5 bg-emerald-600 text-white rounded-2xl shadow-sm">
-                  <ShieldCheck className="w-7 h-7" />
+                <div className="p-2.5 bg-heritage-success text-heritage-paper rounded-xl shrink-0">
+                  <ShieldCheck className="w-7 h-7" aria-hidden="true" />
                 </div>
               ) : (
-                <div className="p-2.5 bg-red-600 text-white rounded-2xl shadow-sm">
-                  <AlertTriangle className="w-7 h-7" />
+                <div className="p-2.5 bg-heritage-danger text-heritage-paper rounded-xl shrink-0">
+                  <AlertTriangle className="w-7 h-7" aria-hidden="true" />
                 </div>
               )}
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-bold tracking-wide font-sans text-sm md:text-base">
-                    {passport.status === 'ACTIVE' ? 'CHÍNH HÃNG ĐỘC BẢN - ĐÃ XÁC THỰC' : 'CẢNH BÁO QUÉT BẤT THƯỜNG'}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold font-sans text-sm md:text-base">
+                    {passport.status === 'ACTIVE'
+                      ? t('passport.statusVerified')
+                      : t('passport.statusAnomaly')}
                   </span>
                   <Badge variant={passport.status === 'ACTIVE' ? 'verified' : 'warning'}>
-                    Mã số: {passport.passportCode}
+                    {t('passport.codeBadge', { code: passport.passportCode })}
                   </Badge>
                 </div>
-                <p className="text-xs text-gray-600 mt-0.5 font-sans">
-                  Tổng lượt quét: <strong className="text-heritage-indigo">{passport.scanCount} lượt</strong> • Mã Serial: <span className="font-mono font-bold text-heritage-red">{passport.serialNumber || passport.passportCode}</span>
+                <p className="text-xs text-heritage-subtext mt-0.5 font-sans tabular-nums">
+                  {t('passport.scanStats', { count: passport.scanCount })} ({t('passport.serialLabel')}{' '}
+                  <span className="font-mono text-[11px] font-bold text-heritage-red">
+                    {passport.serialNumber || passport.passportCode}
+                  </span>
+                  )
                 </p>
               </div>
             </div>
 
             <div className="flex items-center flex-wrap gap-2">
-              <Button 
-                variant="secondary" 
-                size="sm" 
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => setIs3DPassportModalOpen(true)}
-                className="gap-1.5 text-xs bg-white text-heritage-indigo border-heritage-border hover:bg-stone-50 font-bold shadow-2xs"
+                className="gap-1.5 text-xs bg-heritage-surfaceElevated text-heritage-indigo border-heritage-border font-bold"
               >
-                <BookOpen className="w-4 h-4 text-heritage-gold" />
-                Hộ Chiếu Số
+                <BookOpen className="w-4 h-4 text-heritage-bronze" aria-hidden="true" />
+                <span>{t('passport.passportBookBtn')}</span>
               </Button>
-              <Button 
-                variant="heritage" 
-                size="sm" 
+              <Button
+                variant="heritage"
+                size="sm"
                 onClick={() => setIsCertModalOpen(true)}
-                className="gap-1.5 text-xs shadow-md"
+                className="gap-1.5 text-xs"
               >
-                <Award className="w-4 h-4 text-heritage-gold" />
-                In Chứng Thư A4
+                <Award className="w-4 h-4 text-heritage-goldLight" aria-hidden="true" />
+                <span>{t('passport.printCertBtn')}</span>
               </Button>
-              <Button 
-                variant="secondary" 
-                size="sm" 
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   navigator.clipboard.writeText(window.location.href);
-                  toast.success('Đã sao chép liên kết vào bộ nhớ tạm!');
+                  toast.success(t('passport.shareCopied'));
                 }}
                 className="text-xs"
-                title="Chia sẻ"
+                title={t('passport.shareTitle')}
+                aria-label={t('passport.shareTitle')}
               >
-                <Share2 className="w-4 h-4" />
+                <Share2 className="w-4 h-4" aria-hidden="true" />
               </Button>
             </div>
           </div>
 
           {activeSubTab === 'overview' && (
             <>
-              {/* MAIN GRID: TÁC PHẨM & THÔNG TIN NGUỒN GỐC */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                {/* CỘT TRÁI (7 cột): Showcase Tác Phẩm Kính Lúp & Video Ký Sự Chế Tác */}
+                {/* CỘT TRÁI (7 cột) */}
                 <div className="lg:col-span-7 space-y-6">
-                  {/* Tác phẩm có kính lúp soi chi tiết men rạn */}
-                  <div className="bg-white p-4 rounded-3xl border border-heritage-border shadow-sm">
+                  <div className="bg-heritage-surfaceElevated p-4 rounded-2xl border border-heritage-border shadow-heritage-card">
                     <ArtworkMagnifier
                       mainImage="/images/luc-binh-men-ran-bat-trang.jpg"
                       artworkName={passport.product.name}
                     />
                   </div>
 
-                  {/* 2. Video Tư Liệu Quy Trình Chế Tác: Documentary Player with Chapter Timeline */}
-                  <div className="bg-white p-6 rounded-3xl border border-heritage-border shadow-sm space-y-4">
-                    <div className="flex items-center justify-between">
+                  {/* Video Tư Liệu Quy Trình Chế Tác */}
+                  <div className="bg-heritage-surfaceElevated p-6 rounded-2xl border border-heritage-border shadow-heritage-card space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-base font-heading font-bold text-heritage-indigo flex items-center gap-2">
-                        <Video className="w-5 h-5 text-heritage-red" />
-                        <span>Ký Sự Quy Trình Chế Tác “Từ Đất Sét Đến Di Sản”</span>
+                        <Video className="w-5 h-5 text-heritage-red shrink-0" aria-hidden="true" />
+                        <span>{t('passport.videoTitle')}</span>
                       </h3>
-                      <span className="text-[11px] font-mono text-heritage-subtext">30-90s Documentary</span>
+                      <span className="text-xs font-semibold text-heritage-subtext">
+                        {t('passport.videoTag')}
+                      </span>
                     </div>
 
-                    <p className="text-xs text-heritage-subtext font-sans">
-                      Ghi lại công đoạn chuốt gốm trên bàn xoay và nung liên tục 36 giờ trong lò củi của nghệ nhân.
-                    </p>
+                    <p className="text-xs text-heritage-subtext font-sans">{t('passport.videoDesc')}</p>
 
-                    <div className="aspect-video w-full rounded-2xl overflow-hidden bg-black shadow-inner relative group">
+                    <div className="aspect-video w-full rounded-xl overflow-hidden bg-heritage-inkDark">
                       <iframe
                         className="w-full h-full"
                         src={
@@ -329,249 +353,227 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
                             ? passport.craftingVideoUrl
                             : VIETNAM_HERITAGE_VIDEOS.BAT_TRANG_POTTERY
                         }
-                        title="Video Quy trình chế tác gốm Bát Tràng"
+                        title={t('passport.videoIframeTitle')}
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
                       />
                     </div>
 
-                    {/* Chapter Timeline: From Clay to Heritage */}
                     <div className="pt-2 space-y-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-heritage-indigo block">
-                        Các Giai Đoạn Chế Tác (Chapter Timeline):
+                      <span className="text-xs font-bold text-heritage-indigo block">
+                        {t('passport.chaptersHeading')}
                       </span>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                         {videoChapters.map((ch, i) => (
-                          <div
-                            key={i}
+                          <button
+                            key={ch.title}
+                            type="button"
                             onClick={() => setActiveVideoChapter(i)}
-                            className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
+                            className={`p-2.5 rounded-xl border text-left cursor-pointer transition-colors ${
                               activeVideoChapter === i
-                                ? 'bg-heritage-surface border-heritage-gold shadow-sm'
-                                : 'bg-stone-50 border-gray-100 hover:bg-stone-100'
+                                ? 'bg-heritage-surface border-heritage-gold'
+                                : 'bg-heritage-paperWarm border-heritage-border hover:bg-heritage-surface'
                             }`}
                           >
-                            <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-bold text-heritage-indigo truncate">{ch.title}</span>
-                              <span className="text-[9px] font-mono text-heritage-red font-bold">{ch.time}</span>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-bold text-heritage-indigo truncate">
+                                {ch.title}
+                              </span>
+                              <span className="text-[11px] font-mono text-heritage-red font-bold tabular-nums shrink-0">
+                                {ch.time}
+                              </span>
                             </div>
-                            <p className="text-[10px] text-heritage-subtext line-clamp-2 mt-1">{ch.desc}</p>
-                          </div>
+                            <p className="text-xs text-heritage-subtext line-clamp-2 mt-1">{ch.desc}</p>
+                          </button>
                         ))}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* CỘT PHẢI (5 cột): Chân Dung Nghệ Nhân, Sổ Cái Blockchain, Chứng Thư */}
+                {/* CỘT PHẢI (5 cột) */}
                 <div className="lg:col-span-5 space-y-6">
-                  {/* Thông tin tác phẩm & Nghệ nhân */}
-                  <div className="bg-white p-6 rounded-3xl border border-heritage-border shadow-sm space-y-4">
-                    <span className="text-xs font-bold uppercase tracking-wider text-heritage-gold">
-                      {passport.product?.artisan?.craftVillage?.name || 'Làng Nghề Truyền Thống'}
+                  <div className="bg-heritage-surfaceElevated p-6 rounded-2xl border border-heritage-border shadow-heritage-card space-y-4">
+                    <span className="text-xs font-bold text-heritage-bronze block">
+                      {passport.product?.artisan?.craftVillage?.name || 'Làng nghề truyền thống'}
                     </span>
                     <h2 className="text-xl font-heading font-bold text-heritage-indigo leading-snug">
-                      {passport.product?.name || 'Tác Phẩm Di Sản Số'}
+                      {passport.product?.name || 'Tác phẩm Di sản số'}
                     </h2>
-                    
-                    <div className="space-y-2.5 text-xs text-gray-600 divide-y divide-gray-100">
-                      <div className="flex justify-between py-1">
-                        <span className="text-heritage-subtext">Nghệ nhân tạo tác:</span>
-                        <span className="font-bold text-heritage-indigo">
-                          {passport.product?.artisan?.user?.fullName || 'Nghệ Nhân Làng Nghề'}
+
+                    <div className="space-y-2.5 text-xs text-heritage-ink divide-y divide-heritage-border">
+                      <div className="flex justify-between py-1 gap-2">
+                        <span className="text-heritage-subtext">{t('passport.artisanLabel')}</span>
+                        <span className="font-bold text-heritage-indigo text-right">
+                          {passport.product?.artisan?.user?.fullName || 'Nghệ nhân làng nghề'}
                         </span>
                       </div>
-                      <div className="flex justify-between py-1">
-                        <span className="text-heritage-subtext">Danh hiệu công nhận:</span>
-                        <span className="font-semibold text-heritage-gold">
-                          {passport.product?.artisan?.title || 'Nghệ Nhân Ưu Tú'}
+                      <div className="flex justify-between py-1 gap-2">
+                        <span className="text-heritage-subtext">{t('passport.titleLabel')}</span>
+                        <span className="font-semibold text-heritage-bronze text-right">
+                          {passport.product?.artisan?.title || 'Nghệ nhân ưu tú'}
                         </span>
                       </div>
-                      <div className="flex justify-between py-1">
-                        <span className="text-heritage-subtext">Chất liệu tự nhiên:</span>
-                        <span>{passport.product?.materialInfo || 'Đất sét cao lanh non, men tro rạn cổ truyền'}</span>
+                      <div className="flex justify-between py-1 gap-2">
+                        <span className="text-heritage-subtext">{t('passport.materialLabel')}</span>
+                        <span className="text-right">
+                          {passport.product?.materialInfo || 'Đất sét cao lanh, men tro rạn cổ truyền'}
+                        </span>
                       </div>
-                      <div className="flex justify-between py-1">
-                        <span className="text-heritage-subtext">Quy cách kích thước:</span>
-                        <span>{passport.product?.dimensions || 'Cao 1m68 x ĐK 48cm'}</span>
+                      <div className="flex justify-between py-1 gap-2">
+                        <span className="text-heritage-subtext">{t('passport.dimensionsLabel')}</span>
+                        <span className="text-right">
+                          {passport.product?.dimensions || 'Cao 1m68 x ĐK 48cm'}
+                        </span>
                       </div>
-                      <div className="flex justify-between py-1">
-                        <span className="text-heritage-subtext">Định danh vật lý:</span>
-                        <span className="font-mono font-bold text-heritage-red">Tem Decal QR Chống Bóc Giả</span>
+                      <div className="flex justify-between py-1 gap-2">
+                        <span className="text-heritage-subtext">{t('passport.physicalIdLabel')}</span>
+                        <span className="font-bold text-heritage-red text-right">
+                          {t('passport.physicalIdValue')}
+                        </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* 3. Chân Dung Nghệ Nhân (Digital Artisan Portrait) */}
-                  <div className="bg-white p-6 rounded-3xl border border-heritage-border shadow-sm space-y-4">
+                  {/* Chân Dung Nghệ Nhân */}
+                  <div className="bg-heritage-surfaceElevated p-6 rounded-2xl border border-heritage-border shadow-heritage-card space-y-4">
                     <div className="flex items-center gap-4">
                       <SmartImage
                         src={VIETNAM_ARTISAN_PORTRAITS.MALE_ELDER_POTTERY}
                         alt={passport.product?.artisan?.user?.fullName || 'Nghệ nhân Bát Tràng'}
                         category="ARTISAN"
-                        className="w-16 h-16 rounded-2xl object-cover border-2 border-heritage-gold shadow-md"
+                        className="w-16 h-16 rounded-xl object-cover border-2 border-heritage-gold shrink-0"
                       />
                       <div>
                         <h3 className="text-sm font-heading font-bold text-heritage-indigo">
                           {passport.product?.artisan?.user?.fullName || 'Bùi Hoài Nam'}
                         </h3>
-                        <p className="text-xs text-heritage-gold font-bold">
-                          {passport.product?.artisan?.title || 'Nghệ Nhân Nhân Dân'}
+                        <p className="text-xs text-heritage-bronze font-bold">
+                          {passport.product?.artisan?.title || 'Nghệ nhân nhân dân'}
                         </p>
-                        <span className="text-[11px] text-heritage-subtext">45 năm tuổi nghề tại Bát Tràng</span>
+                        <span className="text-xs text-heritage-subtext">
+                          {t('passport.artisanExperience')}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="p-4 bg-heritage-surface rounded-2xl border-l-4 border-heritage-red italic text-heritage-indigo text-xs font-serif leading-relaxed">
+                    <blockquote className="p-4 bg-heritage-paperWarm rounded-xl border border-heritage-border italic text-heritage-indigo text-xs font-serif leading-relaxed">
                       "{passport.artisanStoryQuote || 'Mỗi nếp rạn trên thân bình là một vết nứt thời gian, được nuôi dưỡng bởi hồn đất và tâm huyết của người thợ.'}"
-                    </div>
+                    </blockquote>
 
                     <p className="text-xs text-heritage-subtext leading-relaxed font-sans">
-                      {passport.product?.artisan?.bio || 'Nghệ nhân có nhiều năm cống hiến gìn giữ tinh hoa di sản làng nghề, phục dựng thành công kỹ thuật men rạn cổ truyền.'}
+                      {passport.product?.artisan?.bio}
                     </p>
 
-                    {/* Audio Phỏng Vấn — trạng thái trung thực (chờ bản ghi được số hóa) */}
                     <ArtisanRecordingStatus
-                      title="Phỏng vấn giọng nói"
-                      subtitle="Triết lý nung gốm — bản ghi đang được số hóa"
+                      title={t('passport.audioTitle')}
+                      subtitle={t('passport.audioSubtitle')}
                     />
                   </div>
 
-                  {/* 4. Thẻ Chứng Thư Blockchain (Digital Certificate of Authenticity) */}
-                  <div className="p-6 rounded-3xl bg-heritage-indigo text-white border-2 border-heritage-gold shadow-lg space-y-3">
-                    <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                      <div>
-                        <span className="text-[10px] uppercase tracking-widest text-heritage-gold font-bold">
-                          Bảo Chứng Sổ Cái
-                        </span>
-                        <h4 className="font-heading font-bold text-sm text-white">Chứng Thư Di Sản On-chain</h4>
-                      </div>
-                      <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-mono font-bold border border-emerald-400/30">
-                        IMMUTABLE
+                  {/* Thẻ Chứng Thư Blockchain */}
+                  <div className="p-6 rounded-2xl bg-heritage-indigo text-heritage-paper border-2 border-heritage-gold space-y-3">
+                    <div className="flex items-center justify-between gap-2 border-b border-heritage-paper/15 pb-3">
+                      <h4 className="font-heading font-bold text-sm text-heritage-paper">
+                        {t('passport.ledgerHeading')}
+                      </h4>
+                      <span className="px-2.5 py-1 rounded-full bg-heritage-celadon/25 text-heritage-paper text-xs font-bold border border-heritage-celadon/50">
+                        {t('passport.ledgerTag')}
                       </span>
                     </div>
 
-                    <div className="space-y-2 text-xs font-mono">
+                    <div className="space-y-2 text-xs">
                       <div>
-                        <span className="text-white/60 block text-[10px]">MÃ GIAO DỊCH TX HASH</span>
-                        <span className="text-heritage-gold truncate block text-[11px]">{passport.blockchainTxHash}</span>
+                        <span className="text-heritage-paper/75 block">{t('passport.txHashLabel')}</span>
+                        <span className="font-mono text-heritage-goldLight truncate block text-[11px]">
+                          {passport.blockchainTxHash}
+                        </span>
                       </div>
                       <div>
-                        <span className="text-white/60 block text-[10px]">VERIFICATION HASH (SHA-256)</span>
-                        <span className="text-emerald-300 truncate block text-[11px]">{passport.verificationHash}</span>
+                        <span className="text-heritage-paper/75 block">{t('passport.sha256Label')}</span>
+                        <span className="font-mono text-heritage-paper truncate block text-[11px]">
+                          {passport.verificationHash}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="pt-2 flex items-center justify-between">
+                    <div className="pt-2 flex items-center justify-between gap-2">
                       <Button
-                        variant="heritage"
+                        variant="primary"
                         size="sm"
                         onClick={() => setIsCertModalOpen(true)}
                         className="text-xs"
                       >
-                        <Award className="w-3.5 h-3.5 mr-1 text-heritage-gold" />
-                        In Chứng Thư
+                        <Award className="w-3.5 h-3.5 mr-1 text-heritage-goldLight" aria-hidden="true" />
+                        <span>{t('passport.printShort')}</span>
                       </Button>
                       <a
-                        href={passport.blockchainTxHash?.startsWith('0x') ? `https://amoy.polygonscan.com/tx/${passport.blockchainTxHash}` : 'https://amoy.polygonscan.com'}
+                        href={
+                          passport.blockchainTxHash?.startsWith('0x')
+                            ? `https://amoy.polygonscan.com/tx/${passport.blockchainTxHash}`
+                            : 'https://amoy.polygonscan.com'
+                        }
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs text-white/80 hover:text-[#F3D279] flex items-center gap-1 font-bold transition-colors"
+                        className="text-xs text-heritage-paper/85 hover:text-heritage-goldLight flex items-center gap-1 font-bold transition-colors"
                       >
                         <span>PolygonScan</span>
-                        <ExternalLink className="w-3 h-3 text-[#F3D279]" />
+                        <ExternalLink className="w-3 h-3 text-heritage-goldLight" aria-hidden="true" />
                       </a>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* 5. Provenance Timeline: Workshop -> Inspection -> Certification -> Warehouse -> Shipping -> Customer */}
-              <div className="bg-white p-6 md:p-8 rounded-3xl border border-heritage-border shadow-sm space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-gray-100 gap-2">
+              {/* Provenance Timeline */}
+              <div className="bg-heritage-surfaceElevated p-6 md:p-8 rounded-2xl border border-heritage-border shadow-heritage-card space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-heritage-border gap-2">
                   <div>
                     <h3 className="text-lg font-heading font-bold text-heritage-indigo flex items-center gap-2">
-                      <History className="w-5 h-5 text-heritage-red" />
-                      Hành Trình Lịch Sử Tác Phẩm (Provenance Timeline)
+                      <History className="w-5 h-5 text-heritage-red shrink-0" aria-hidden="true" />
+                      <span>{t('passport.timelineHeading')}</span>
                     </h3>
-                    <p className="text-xs text-heritage-subtext mt-0.5">
-                      Minh bạch 100% từ bàn xoay nghệ nhân qua 6 giai đoạn kiểm định đến người sưu tầm
-                    </p>
+                    <p className="text-xs text-heritage-subtext mt-0.5">{t('passport.timelineSubtitle')}</p>
                   </div>
-                  <span className="text-xs text-emerald-800 font-bold bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
-                    ✓ 6/6 Mốc Được Xác Thực
+                  <span className="text-xs text-heritage-success font-bold bg-heritage-success/10 px-3 py-1 rounded-full border border-heritage-success/30 inline-flex items-center gap-1.5 self-start sm:self-auto">
+                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t('passport.timelineBadge')}</span>
                   </span>
                 </div>
 
                 <div className="relative pl-6 space-y-8 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-heritage-indigo/20">
-                  <div className="relative">
-                    <div className="absolute -left-[27px] top-1 w-3.5 h-3.5 rounded-full bg-heritage-red border-2 border-white shadow"></div>
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-bold text-heritage-indigo">Giai đoạn 1: Xưởng Tạo Tác (Workshop)</h4>
-                      <span className="text-[10px] text-heritage-subtext font-mono">05/2026</span>
-                    </div>
-                    <p className="text-xs text-gray-600 mt-1">
-                      Khai thác đất sét non Cao Lanh, lọc lắng qua 4 bể truyền thống tại Bát Tràng và ủ dẻo tự nhiên trong 90 ngày.
-                    </p>
-                  </div>
+                  {provenanceStages.map((stage) => {
+                    const dotColor =
+                      stage.highlight === 'success'
+                        ? 'bg-heritage-success'
+                        : stage.highlight === 'bronze'
+                          ? 'bg-heritage-bronze'
+                          : stage.highlight === 'indigo'
+                            ? 'bg-heritage-indigo'
+                            : stage.highlight === 'gold'
+                              ? 'bg-heritage-gold'
+                              : 'bg-heritage-red';
 
-                  <div className="relative">
-                    <div className="absolute -left-[27px] top-1 w-3.5 h-3.5 rounded-full bg-heritage-red border-2 border-white shadow"></div>
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-bold text-heritage-indigo">Giai đoạn 2: Tạo Dáng &amp; Vẽ Men (Crafting)</h4>
-                      <span className="text-[10px] text-heritage-subtext font-mono">07/2026</span>
-                    </div>
-                    <p className="text-xs text-gray-600 mt-1">
-                      Nghệ nhân trực tiếp chuốt phôi trên bàn xoay và phóng bút vẽ tích Cá Chép Vượt Vũ Môn bằng men tro cổ.
-                    </p>
-                  </div>
-
-                  <div className="relative">
-                    <div className="absolute -left-[27px] top-1 w-3.5 h-3.5 rounded-full bg-orange-500 border-2 border-white shadow"></div>
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-bold text-heritage-indigo flex items-center gap-1.5">
-                        <Flame className="w-4 h-4 text-orange-500" />
-                        Giai đoạn 3: Đỏ Lửa Nung Lò Củi (Kiln Firing)
-                      </h4>
-                      <span className="text-[10px] text-heritage-subtext font-mono">09/2026</span>
-                    </div>
-                    <p className="text-xs text-gray-600 mt-1">
-                      Nung củi liên tục 36 giờ ở nhiệt độ 1.280°C tạo nên mạng lưới nứt rạn men tự nhiên, tiếng gõ vang như chuông.
-                    </p>
-                  </div>
-
-                  <div className="relative">
-                    <div className="absolute -left-[27px] top-1 w-3.5 h-3.5 rounded-full bg-emerald-600 border-2 border-white shadow"></div>
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-bold text-emerald-800">Giai đoạn 4: Kiểm Định &amp; Cấp Hộ Chiếu (Certification)</h4>
-                      <span className="text-[10px] text-heritage-subtext font-mono">20/09/2026</span>
-                    </div>
-                    <p className="text-xs text-gray-600 mt-1">
-                      Hội đồng thẩm định làng nghề kiểm tra âm sắc, phát hành mã băm SHA-256 lên blockchain và gắn tem chống giả.
-                    </p>
-                  </div>
-
-                  <div className="relative">
-                    <div className="absolute -left-[27px] top-1 w-3.5 h-3.5 rounded-full bg-heritage-indigo border-2 border-white shadow"></div>
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-bold text-heritage-indigo">Giai đoạn 5: Nhập Kho Lưu Trữ (Warehouse &amp; Logistics)</h4>
-                      <span className="text-[10px] text-heritage-subtext font-mono">22/09/2026</span>
-                    </div>
-                    <p className="text-xs text-gray-600 mt-1">
-                      Bảo quản kiểm soát nhiệt ẩm tại Kho Di Sản 360 trước khi chuyển giao an toàn cho chủ sở hữu.
-                    </p>
-                  </div>
-
-                  <div className="relative">
-                    <div className="absolute -left-[27px] top-1 w-3.5 h-3.5 rounded-full bg-heritage-gold border-2 border-white shadow"></div>
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-bold text-heritage-gold">Giai đoạn 6: Bàn Giao Chủ Nhân (Customer Delivery)</h4>
-                      <span className="text-[10px] text-heritage-subtext font-mono">Hiện tại</span>
-                    </div>
-                    <p className="text-xs text-gray-600 mt-1">
-                      Quét kích hoạt tem QR Decal độc bản và cấp quyền quản lý tác phẩm cho chủ sở hữu.
-                    </p>
-                  </div>
+                    return (
+                      <div key={stage.title} className="relative">
+                        <div
+                          className={`absolute -left-[27px] top-1 w-3.5 h-3.5 rounded-full border-2 border-heritage-paper ${dotColor}`}
+                        />
+                        <div className="flex items-center justify-between gap-2">
+                          <h4 className="text-sm font-bold text-heritage-indigo flex items-center gap-1.5">
+                            {stage.hasFlame && (
+                              <Flame className="w-4 h-4 text-heritage-bronze shrink-0" aria-hidden="true" />
+                            )}
+                            <span>{stage.title}</span>
+                          </h4>
+                          <span className="text-[11px] text-heritage-subtext font-mono tabular-nums shrink-0">
+                            {stage.time}
+                          </span>
+                        </div>
+                        <p className="text-xs text-heritage-subtext mt-1">{stage.desc}</p>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </>
@@ -579,48 +581,55 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
 
           {/* SubTab: Security / Anti-Counterfeit */}
           {activeSubTab === 'security' && (
-            <div className="space-y-6 animate-in fade-in duration-300">
-              <div className="bg-white p-6 md:p-8 rounded-3xl border border-heritage-border shadow-sm space-y-4">
+            <div className="space-y-6">
+              <div className="bg-heritage-surfaceElevated p-6 md:p-8 rounded-2xl border border-heritage-border shadow-heritage-card space-y-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-heritage-red text-white flex items-center justify-center">
-                    <ShieldCheck className="w-6 h-6 text-heritage-gold" />
+                  <div className="w-10 h-10 rounded-xl bg-heritage-red text-heritage-paper flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-6 h-6 text-heritage-goldLight" aria-hidden="true" />
                   </div>
                   <div>
                     <h3 className="text-lg font-heading font-bold text-heritage-indigo">
-                      Trung Tâm Giám Sát Chống Hàng Giả (Anti-Counterfeit Center)
+                      {t('passport.securityCenterTitle')}
                     </h3>
-                    <p className="text-xs text-heritage-subtext">
-                      Giám sát định vị địa lý và cảnh báo bất thường khi quét tem QR vật lý
-                    </p>
+                    <p className="text-xs text-heritage-subtext">{t('passport.securityCenterSubtitle')}</p>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-                  <div className="p-4 rounded-2xl bg-heritage-surface border border-heritage-border">
-                    <span className="text-[11px] text-heritage-subtext block">Trạng thái bảo chứng</span>
-                    <strong className="text-sm text-emerald-800 flex items-center gap-1 mt-0.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      {passport.status === 'ACTIVE' ? 'XÁC THỰC AN TOÀN' : 'CÓ DẤU HIỆU BẤT THƯỜNG'}
+                  <div className="p-4 rounded-xl bg-heritage-surface border border-heritage-border">
+                    <span className="text-xs text-heritage-subtext block">
+                      {t('passport.securityStatusLabel')}
+                    </span>
+                    <strong className="text-sm text-heritage-success flex items-center gap-1 mt-0.5">
+                      <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                      <span>
+                        {passport.status === 'ACTIVE'
+                          ? t('passport.securitySafe')
+                          : t('passport.securityAlert')}
+                      </span>
                     </strong>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-heritage-surface border border-heritage-border">
-                    <span className="text-[11px] text-heritage-subtext block">Chủ sở hữu kích hoạt đầu</span>
+                  <div className="p-4 rounded-xl bg-heritage-surface border border-heritage-border">
+                    <span className="text-xs text-heritage-subtext block">
+                      {t('passport.securityOwnerLabel')}
+                    </span>
                     <strong className="text-sm text-heritage-indigo block mt-0.5">
                       {passport.ownerName || 'Bảo tàng Di sản Việt Nam'}
                     </strong>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-heritage-surface border border-heritage-border">
-                    <span className="text-[11px] text-heritage-subtext block">Tổng lượt quét kiểm tra</span>
-                    <strong className="text-sm text-heritage-red font-mono block mt-0.5">
-                      {passport.scanCount} lượt quét
+                  <div className="p-4 rounded-xl bg-heritage-surface border border-heritage-border">
+                    <span className="text-xs text-heritage-subtext block">
+                      {t('passport.securityScansLabel')}
+                    </span>
+                    <strong className="text-sm text-heritage-red block mt-0.5 tabular-nums">
+                      {t('passport.securityScansValue', { count: passport.scanCount })}
                     </strong>
                   </div>
                 </div>
               </div>
 
-              {/* 6. Hệ Thống Giám Sát Quét Mã Chống Hàng Giả */}
               <AntiCounterfeitTester
                 passportCode={passport.passportCode}
                 currentStatus={passport.status}
@@ -630,14 +639,12 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
             </div>
           )}
 
-          {/* Modal Giấy Chứng Nhận A4 In Ấn */}
           <CertificateModal
             isOpen={isCertModalOpen}
             onClose={() => setIsCertModalOpen(false)}
             passport={passport}
           />
 
-          {/* Modal 3D Digital Passport Booklet Độc Quyền */}
           <DigitalPassport3DModal
             isOpen={is3DPassportModalOpen}
             onClose={() => setIs3DPassportModalOpen(false)}
@@ -650,7 +657,6 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
         </div>
       )}
 
-      {/* Modal Quét Mã QR (Camera trực tiếp & Tải ảnh) */}
       <QrScannerModal
         isOpen={isScannerModalOpen}
         onClose={() => setIsScannerModalOpen(false)}
@@ -661,7 +667,6 @@ export const PassportDetailPage: React.FC<PassportDetailPageProps> = ({ initialC
         }}
       />
 
-      {/* Modal Xuất Mã QR & Tem Di Sản Số */}
       <QrExportModal
         isOpen={isExportModalOpen}
         onClose={() => setIsExportModalOpen(false)}

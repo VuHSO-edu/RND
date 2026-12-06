@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useDropzone } from 'react-dropzone';
-import { UploadCloud, Image as ImageIcon, X, CheckCircle2, Loader2 } from 'lucide-react';
+import { UploadCloud, X, CheckCircle2, Loader2, ArrowRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { compressImageClientSide } from '../../utils/imageCompressor';
 import { useMediaLifecycle } from '../../hooks/useMediaLifecycle';
 
@@ -20,19 +21,25 @@ export const ImageUploadDropzone: React.FC<ImageUploadDropzoneProps> = ({
   onClearPreview,
   isUploading = false,
   uploadPercent = null,
-  label = 'Tải ảnh tác phẩm di sản',
-  helperText = 'Kéo thả hình ảnh tác phẩm vào đây hoặc bấm để chọn tệp'
+  label,
+  helperText,
 }) => {
+  const { t } = useTranslation();
   const [compressing, setCompressing] = useState(false);
   const [localPreview, setLocalPreview] = useState<string | null>(previewUrl || null);
-  const [fileStats, setFileStats] = useState<{ originalSize: string; compressedSize: string } | null>(null);
+  const [fileStats, setFileStats] = useState<{ originalSize: string; compressedSize: string } | null>(
+    null
+  );
 
-  // Hook quản lý và giải phóng bộ nhớ Blob/URL tự động
   const { createManagedUrl, revokeUrl } = useMediaLifecycle();
 
+  const resolvedLabel = label ?? t('upload.defaultLabel');
+  const resolvedHelper = helperText ?? t('upload.defaultHelper');
+  const clickPhrase = t('upload.clickToSelect');
+
   const formatSize = (bytes: number) => {
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   };
 
   const handleDrop = async (acceptedFiles: File[]) => {
@@ -42,30 +49,23 @@ export const ImageUploadDropzone: React.FC<ImageUploadDropzoneProps> = ({
     try {
       setCompressing(true);
       const originalSizeStr = formatSize(file.size);
-
-      // Tự động nén ảnh client-side về <= 1.5MB để tiết kiệm băng thông khi có 2000 CCU
       const compressed = await compressImageClientSide(file, 1.5, 1920);
       const compressedSizeStr = formatSize(compressed.size);
 
       setFileStats({
         originalSize: originalSizeStr,
-        compressedSize: compressedSizeStr
+        compressedSize: compressedSizeStr,
       });
 
-      // Giải phóng URL cũ nếu có trước khi tạo mới để tránh memory leak trên Safari/Android
       if (localPreview) {
         revokeUrl(localPreview);
       }
 
-      // Tạo object URL xem trước tức thì qua Managed Hook
       const preview = createManagedUrl(compressed);
       setLocalPreview(preview);
-
-      // Trả file đã nén cho component cha gọi API upload
       onFileReady(compressed);
-    } catch (err) {
-      console.error('Lỗi khi nén ảnh:', err);
-      // Fallback dùng file gốc
+    } catch (err: unknown) {
+      console.error('Image compression error:', err);
       onFileReady(file);
     } finally {
       setCompressing(false);
@@ -74,12 +74,12 @@ export const ImageUploadDropzone: React.FC<ImageUploadDropzoneProps> = ({
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     accept: {
-      'image/*': ['.jpeg', '.jpg', '.png', '.webp']
+      'image/*': ['.jpeg', '.jpg', '.png', '.webp'],
     },
     maxFiles: 1,
     multiple: false,
     disabled: isUploading || compressing,
-    onDrop: handleDrop
+    onDrop: handleDrop,
   });
 
   const handleRemove = (e: React.MouseEvent) => {
@@ -93,55 +93,59 @@ export const ImageUploadDropzone: React.FC<ImageUploadDropzoneProps> = ({
   };
 
   const currentPreview = previewUrl || localPreview;
+  const clampedPercent = uploadPercent !== null ? Math.min(100, Math.max(0, uploadPercent)) : 0;
 
   return (
     <div className="w-full space-y-2">
-      {label && (
-        <div className="flex items-center justify-between text-xs font-semibold text-[#1A365D]">
-          <span>{label}</span>
+      {resolvedLabel && (
+        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-heritage-indigo">
+          <span>{resolvedLabel}</span>
           {fileStats && (
-            <span className="text-[11px] text-[#2C7A7B] font-medium flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Đã tối ưu: {fileStats.originalSize} ➔ {fileStats.compressedSize}
+            <span className="text-xs text-heritage-celadon font-medium flex items-center gap-1 tabular-nums">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('upload.optimized')}</span>
+              <span>{fileStats.originalSize}</span>
+              <ArrowRight className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span>{fileStats.compressedSize}</span>
             </span>
           )}
         </div>
       )}
 
       {currentPreview ? (
-        <div className="relative rounded-2xl overflow-hidden border border-[#E5DCCB] bg-[#FBF9F5] p-2 group shadow-sm">
-          <div className="relative w-full h-48 sm:h-56 rounded-xl overflow-hidden bg-stone-900 flex items-center justify-center">
+        <div className="relative rounded-xl overflow-hidden border border-heritage-border bg-heritage-paperWarm p-2">
+          <div className="relative w-full h-48 sm:h-56 rounded-lg overflow-hidden bg-heritage-inkDark flex items-center justify-center">
             <img
               src={currentPreview}
-              alt="Xem trước tác phẩm"
-              className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
+              alt={t('upload.previewAlt')}
+              className="w-full h-full object-contain"
             />
 
-            {/* Trạng thái Uploading / Tiến độ */}
             {isUploading && (
-              <div className="absolute inset-0 bg-[#1A365D]/85 backdrop-blur-sm flex flex-col items-center justify-center text-white gap-2 p-4">
-                <Loader2 className="w-8 h-8 animate-spin text-[#B7791F]" />
-                <span className="text-xs font-bold tracking-wide">
-                  ĐANG TẢI LÊN MINIO S3 {uploadPercent !== null ? `(${uploadPercent}%)` : ''}...
+              <div className="absolute inset-0 bg-heritage-indigo/90 flex flex-col items-center justify-center text-heritage-paper gap-2 p-4">
+                <Loader2 className="w-8 h-8 animate-spin text-heritage-goldLight" aria-hidden="true" />
+                <span className="text-xs font-bold tabular-nums">
+                  {t('upload.uploading')}
+                  {uploadPercent !== null ? ` (${uploadPercent}%)` : '…'}
                 </span>
                 {uploadPercent !== null && (
-                  <div className="w-48 bg-white/20 h-1.5 rounded-full overflow-hidden mt-1">
+                  <div className="w-48 bg-heritage-paper/20 h-1.5 rounded-full overflow-hidden mt-1">
                     <div
-                      className="bg-[#B7791F] h-full transition-all duration-200"
-                      style={{ width: `${uploadPercent}%` }}
+                      className="bg-heritage-gold h-full w-full origin-left transition-transform duration-200"
+                      style={{ transform: `scaleX(${clampedPercent / 100})` }}
                     />
                   </div>
                 )}
               </div>
             )}
 
-            {/* Nút Xóa / Chọn ảnh khác */}
             {!isUploading && (
               <button
                 type="button"
                 onClick={handleRemove}
-                className="absolute top-3 right-3 p-1.5 rounded-full bg-[#8B1E1E] text-white hover:bg-[#6D1717] transition-all shadow-md active:scale-95"
-                title="Xóa ảnh và chọn lại"
+                aria-label={t('upload.removeTooltip')}
+                title={t('upload.removeTooltip')}
+                className="absolute top-3 right-3 p-1.5 rounded-full bg-heritage-red text-heritage-paper hover:bg-heritage-hoverRed transition-colors cursor-pointer active:scale-95"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -151,39 +155,40 @@ export const ImageUploadDropzone: React.FC<ImageUploadDropzoneProps> = ({
       ) : (
         <div
           {...getRootProps()}
-          className={`relative border-2 border-dashed rounded-2xl p-7 text-center cursor-pointer transition-all duration-200 ${
+          className={`relative border-2 border-dashed rounded-xl p-7 text-center cursor-pointer transition-[background-color,border-color] duration-200 ${
             isDragActive
-              ? 'border-[#B7791F] bg-[#B7791F]/5 scale-[0.99]'
-              : 'border-[#E5DCCB] hover:border-[#8B1E1E] bg-[#FBF9F5] hover:bg-white'
+              ? 'border-heritage-bronze bg-heritage-bronze/10'
+              : 'border-heritage-border hover:border-heritage-red bg-heritage-paperWarm hover:bg-heritage-surfaceElevated'
           }`}
         >
           <input {...getInputProps()} />
 
           <div className="flex flex-col items-center justify-center gap-2.5">
-            <div className="w-13 h-13 rounded-2xl bg-[#F0EBE1] flex items-center justify-center text-[#1A365D] shadow-sm border border-[#E5DCCB]">
+            <div className="w-14 h-14 rounded-xl bg-heritage-surface flex items-center justify-center text-heritage-indigo border border-heritage-border">
               {compressing ? (
-                <Loader2 className="w-6 h-6 animate-spin text-[#8B1E1E]" />
+                <Loader2 className="w-6 h-6 animate-spin text-heritage-red" aria-hidden="true" />
               ) : (
-                <UploadCloud className="w-7 h-7 text-[#1A365D]" />
+                <UploadCloud className="w-7 h-7 text-heritage-indigo" aria-hidden="true" />
               )}
             </div>
 
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-[#1A365D]">
+              <p className="text-sm font-semibold text-heritage-indigo">
                 {compressing ? (
-                  'Đang xử lý nén ảnh tối ưu...'
-                ) : (
+                  t('upload.compressing')
+                ) : resolvedHelper.includes(clickPhrase) ? (
                   <>
-                    {helperText.split('bấm để chọn tệp')[0]}
-                    <span className="text-[#8B1E1E] underline underline-offset-2 hover:text-[#6D1717]">
-                      bấm để chọn tệp
+                    {resolvedHelper.split(clickPhrase)[0]}
+                    <span className="text-heritage-red underline underline-offset-2 hover:text-heritage-hoverRed">
+                      {clickPhrase}
                     </span>
+                    {resolvedHelper.split(clickPhrase)[1]}
                   </>
+                ) : (
+                  resolvedHelper
                 )}
               </p>
-              <p className="text-xs text-[#718096]">
-                Hỗ trợ định dạng JPG, PNG, WEBP tối đa 10MB • Tự động nén tối ưu băng thông
-              </p>
+              <p className="text-xs text-heritage-subtext">{t('upload.formatHint')}</p>
             </div>
           </div>
         </div>

@@ -1,6 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import L from 'leaflet';
-import { Crosshair, MapPin, CheckCircle2, Compass } from 'lucide-react';
+import { Modal } from 'antd';
+import { Crosshair, CheckCircle2, Compass } from 'lucide-react';
 
 interface MapCoordinatePickerProps {
   latitude: number | string;
@@ -10,16 +12,24 @@ interface MapCoordinatePickerProps {
   helperText?: string;
 }
 
+const PIN_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+
 export const MapCoordinatePicker: React.FC<MapCoordinatePickerProps> = ({
   latitude,
   longitude,
   onChange,
-  label = 'Chọn Vị Trí Trên Bản Đồ (Lấy Tọa Độ Tự Động)',
-  helperText = 'Nhấp chuột vào bất cứ đâu trên bản đồ hoặc kéo ghim đỏ để lấy Vĩ độ & Kinh độ chính xác'
+  label,
+  helperText,
 }) => {
+  const { t } = useTranslation('discovery');
+  const latInputId = useId();
+  const lngInputId = useId();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   const parsedLat = parseFloat(String(latitude)) || 20.9781;
   const parsedLng = parseFloat(String(longitude)) || 105.9125;
@@ -28,11 +38,13 @@ export const MapCoordinatePicker: React.FC<MapCoordinatePickerProps> = ({
   const [currentLng, setCurrentLng] = useState<number>(parsedLng);
   const [isLocating, setIsLocating] = useState<boolean>(false);
 
-  // Đồng bộ khi props thay đổi từ ngoài
+  const resolvedLabel = label ?? t('coordPicker.defaultLabel');
+  const resolvedHelper = helperText ?? t('coordPicker.defaultHelper');
+
   useEffect(() => {
     const lat = parseFloat(String(latitude));
     const lng = parseFloat(String(longitude));
-    if (!isNaN(lat) && !isNaN(lng) && (lat !== currentLat || lng !== currentLng)) {
+    if (!Number.isNaN(lat) && !Number.isNaN(lng) && (lat !== currentLat || lng !== currentLng)) {
       setCurrentLat(lat);
       setCurrentLng(lng);
 
@@ -43,9 +55,8 @@ export const MapCoordinatePicker: React.FC<MapCoordinatePickerProps> = ({
         mapInstanceRef.current.panTo([lat, lng]);
       }
     }
-  }, [latitude, longitude]);
+  }, [latitude, longitude, currentLat, currentLng]);
 
-  // Khởi tạo Mini Leaflet Map Picker
   useEffect(() => {
     if (!mapContainerRef.current) return;
     if (mapInstanceRef.current) return;
@@ -58,22 +69,20 @@ export const MapCoordinatePicker: React.FC<MapCoordinatePickerProps> = ({
       zoom: 13,
       zoomControl: true,
       attributionControl: false,
-      scrollWheelZoom: true
+      scrollWheelZoom: true,
     });
 
-    // Bản đồ nền Google Maps chuẩn nét
     L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
       attribution: '&copy; Google Maps',
-      maxZoom: 20
+      maxZoom: 20,
     }).addTo(map);
 
-    // Ghim đỏ di sản có thể kéo thả (Draggable Marker)
     const pinIcon = L.divIcon({
       className: 'picker-heritage-pin',
       html: `
         <div style="
-          background-color: #8B1E1E;
-          color: white;
+          background-color: var(--color-primary);
+          color: var(--color-ink-inverse);
           width: 36px;
           height: 36px;
           border-radius: 50% 50% 50% 0;
@@ -81,64 +90,71 @@ export const MapCoordinatePicker: React.FC<MapCoordinatePickerProps> = ({
           display: flex;
           align-items: center;
           justify-content: center;
-          border: 2px solid #FFFFFF;
-          box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+          border: 2px solid var(--color-surface-elevated);
+          box-shadow: 0 4px 14px var(--color-shadow-lg);
           cursor: grab;
         ">
-          <div style="transform: rotate(45deg); font-size: 16px; font-weight: bold;">📍</div>
+          <div style="transform: rotate(45deg); display: flex; align-items: center; justify-content: center;">${PIN_SVG}</div>
         </div>
       `,
       iconSize: [36, 36],
       iconAnchor: [18, 36],
-      popupAnchor: [0, -36]
+      popupAnchor: [0, -36],
     });
 
     const marker = L.marker([initialLat, initialLng], {
       icon: pinIcon,
-      draggable: true
+      draggable: true,
     }).addTo(map);
 
-    marker.bindTooltip('Kéo thả ghim đến đúng vị trí', { permanent: false, direction: 'top' });
+    marker.bindTooltip(t('coordPicker.dragTooltip'), { permanent: false, direction: 'top' });
 
-    // Sự kiện khi KÉO THẢ GHIM
     marker.on('dragend', () => {
       const pos = marker.getLatLng();
       const newLat = parseFloat(pos.lat.toFixed(6));
       const newLng = parseFloat(pos.lng.toFixed(6));
       setCurrentLat(newLat);
       setCurrentLng(newLng);
-      onChange(newLat, newLng);
+      onChangeRef.current(newLat, newLng);
     });
 
-    // Sự kiện khi NHẤP CHUỘT VÀO BẢN ĐỒ
     map.on('click', (e: L.LeafletMouseEvent) => {
       const newLat = parseFloat(e.latlng.lat.toFixed(6));
       const newLng = parseFloat(e.latlng.lng.toFixed(6));
       marker.setLatLng([newLat, newLng]);
       setCurrentLat(newLat);
       setCurrentLng(newLng);
-      onChange(newLat, newLng);
+      onChangeRef.current(newLat, newLng);
     });
 
     markerRef.current = marker;
     mapInstanceRef.current = map;
 
-    // Đảm bảo Leaflet render đầy đủ kích thước khi nằm trong Modal
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       map.invalidateSize();
     }, 350);
 
     return () => {
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       map.remove();
       mapInstanceRef.current = null;
     };
-  }, []);
+  }, [latitude, longitude, t]);
 
-  // Lấy vị trí GPS thực tế của người dùng
   const handleGetMyLocation = () => {
     if (!navigator.geolocation) {
-      alert('Trình duyệt không hỗ trợ Geolocation.');
+      Modal.warning({
+        title: 'BHTT',
+        zIndex: 10010,
+        okButtonProps: {
+          style: {
+            backgroundColor: 'var(--color-primary)',
+            borderColor: 'var(--color-primary)',
+            color: 'var(--color-ink-inverse)',
+          },
+        },
+        content: t('coordPicker.unsupported'),
+      });
       return;
     }
 
@@ -160,8 +176,19 @@ export const MapCoordinatePicker: React.FC<MapCoordinatePickerProps> = ({
         setIsLocating(false);
       },
       (err) => {
-        alert('Không thể lấy tọa độ GPS: ' + err.message);
         setIsLocating(false);
+        Modal.error({
+          title: 'BHTT',
+          zIndex: 10010,
+          okButtonProps: {
+            style: {
+              backgroundColor: 'var(--color-primary)',
+              borderColor: 'var(--color-primary)',
+              color: 'var(--color-ink-inverse)',
+            },
+          },
+          content: t('coordPicker.error', { message: err.message }),
+        });
       },
       { enableHighAccuracy: true, timeout: 8000 }
     );
@@ -169,91 +196,88 @@ export const MapCoordinatePicker: React.FC<MapCoordinatePickerProps> = ({
 
   return (
     <div className="space-y-2">
-      {/* Tiêu đề & Hướng dẫn */}
-      <div className="flex items-center justify-between">
-        <label 
-          className="font-bold text-[#000000] text-[13px] flex items-center gap-1.5" 
-          style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
-        >
-          <Compass className="w-4 h-4 text-heritage-red" />
-          <span>{label}</span>
-          <span className="text-red-500">*</span>
-        </label>
-        
-        {/* Nút bấm nhanh Lấy GPS hiện tại */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-bold text-heritage-inkDark text-[13px] font-sans flex items-center gap-1.5">
+          <Compass className="w-4 h-4 text-heritage-red" aria-hidden="true" />
+          <span>{resolvedLabel}</span>
+          <span className="text-heritage-danger" aria-hidden="true">
+            *
+          </span>
+        </span>
+
         <button
           type="button"
           onClick={handleGetMyLocation}
           disabled={isLocating}
-          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-heritage-indigo bg-stone-100 hover:bg-stone-200 border border-stone-300 rounded-lg transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold text-heritage-indigo bg-heritage-surface hover:bg-heritage-border/50 border border-heritage-border rounded-lg transition-colors cursor-pointer disabled:opacity-50"
         >
-          <Crosshair className={`w-3.5 h-3.5 text-heritage-red ${isLocating ? 'animate-spin' : ''}`} />
-          <span>{isLocating ? 'Đang định vị...' : 'Vị trí GPS của tôi'}</span>
+          <Crosshair
+            className={`w-3.5 h-3.5 text-heritage-red ${isLocating ? 'motion-safe:animate-spin' : ''}`}
+            aria-hidden="true"
+          />
+          <span>{isLocating ? t('coordPicker.locating') : t('coordPicker.myGps')}</span>
         </button>
       </div>
 
-      <p className="text-[11px] text-gray-500 font-sans -mt-1">
-        {helperText}
-      </p>
+      <p className="text-xs text-heritage-subtext font-sans">{resolvedHelper}</p>
 
-      {/* Khung bản đồ chọn vị trí trực quan */}
-      <div className="relative h-[220px] w-full rounded-2xl overflow-hidden border-2 border-heritage-border shadow-inner bg-stone-100">
+      <div className="relative h-[220px] w-full rounded-xl overflow-hidden border border-heritage-border bg-heritage-surface">
         <div ref={mapContainerRef} className="w-full h-full z-10" />
 
-        {/* Thanh chỉ dẫn nổi trên góc bản đồ */}
-        <div className="absolute top-2 right-2 z-[400] bg-white/90 backdrop-blur-md px-3 py-1 rounded-full text-[11px] font-bold text-heritage-indigo shadow border border-heritage-border flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span>Nhấp bản đồ để đặt ghim</span>
+        <div className="absolute top-2 right-2 z-[400] bg-heritage-surfaceElevated px-3 py-1 rounded-full text-xs font-semibold text-heritage-indigo border border-heritage-border flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-heritage-success shrink-0" aria-hidden="true" />
+          <span>{t('coordPicker.mapHint')}</span>
         </div>
       </div>
 
-      {/* Hiển thị tọa độ đã chọn tự động (Vĩ độ & Kinh độ) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
         <div className="space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#000000]" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
-              Vĩ độ (Latitude) [-90..90]
-            </span>
-            <span className="text-[11px] text-emerald-600 font-bold flex items-center gap-1">
-              <CheckCircle2 className="w-3 h-3" /> Đã lấy từ map
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={latInputId} className="text-xs font-bold text-heritage-inkDark font-sans">
+              {t('coordPicker.latLabel')}
+            </label>
+            <span className="text-xs text-heritage-success font-semibold flex items-center gap-1">
+              <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+              <span>{t('coordPicker.syncedFromMap')}</span>
             </span>
           </div>
           <input
+            id={latInputId}
             type="number"
             step="any"
             required
-            value={currentLat}
+            value={Number.isNaN(currentLat) ? '' : currentLat}
             onChange={(e) => {
               const val = parseFloat(e.target.value);
               setCurrentLat(val);
-              if (!isNaN(val)) onChange(val, currentLng);
+              if (!Number.isNaN(val)) onChange(val, currentLng);
             }}
-            className="w-full px-3.5 py-2 text-[13px] rounded-xl border border-heritage-border bg-stone-50 text-[#1677ff] font-mono font-bold focus:bg-white focus:border-heritage-red"
-            style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
+            className="w-full px-3.5 py-2 text-[13px] rounded-lg border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo font-mono font-bold tabular-nums focus:border-heritage-indigo"
           />
         </div>
 
         <div className="space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#000000]" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
-              Kinh độ (Longitude) [-180..180]
-            </span>
-            <span className="text-[11px] text-emerald-600 font-bold flex items-center gap-1">
-              <CheckCircle2 className="w-3 h-3" /> Đã lấy từ map
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={lngInputId} className="text-xs font-bold text-heritage-inkDark font-sans">
+              {t('coordPicker.lngLabel')}
+            </label>
+            <span className="text-xs text-heritage-success font-semibold flex items-center gap-1">
+              <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+              <span>{t('coordPicker.syncedFromMap')}</span>
             </span>
           </div>
           <input
+            id={lngInputId}
             type="number"
             step="any"
             required
-            value={currentLng}
+            value={Number.isNaN(currentLng) ? '' : currentLng}
             onChange={(e) => {
               const val = parseFloat(e.target.value);
               setCurrentLng(val);
-              if (!isNaN(val)) onChange(currentLat, val);
+              if (!Number.isNaN(val)) onChange(currentLat, val);
             }}
-            className="w-full px-3.5 py-2 text-[13px] rounded-xl border border-heritage-border bg-stone-50 text-[#1677ff] font-mono font-bold focus:bg-white focus:border-heritage-red"
-            style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
+            className="w-full px-3.5 py-2 text-[13px] rounded-lg border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo font-mono font-bold tabular-nums focus:border-heritage-indigo"
           />
         </div>
       </div>

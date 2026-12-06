@@ -1,0 +1,104 @@
+/* Hallmark · checked: 2026-12-05 · genre: editorial (inferred) · pinned: DESIGN.md
+ * floor: 0 FAIL · fixed: Neo-Heritage design tokens for public & operate surfaces
+ * built: the project · redesign: full · v2.0.0 */
+
+/* Hallmark · pre-emit critique: P5 H4 E5 S4 R4 V4 · weakest: R, pruned glass blur and extra borders across shared chrome */
+
+:root {
+  /* Surface & Paper Roles */
+  --color-paper: #FDFBF7;
+  --color-paper-warm: #FBF9F5;
+  --color-surface: #F5EFE6;
+  --color-surface-elevated: #FFFDF9;
+  --color-surface-muted: #F5F5F5;
+  --color-gray-bg: #F0F2F5;
+
+  /* Borders */
+  --color-border: #E8DEC8;
+  --color-border-strong: #D4C5A9;
+  --color-border-muted: #E5E7EB;
+  --color-bronze-border: rgba(183, 121, 31, 0.45);
+  --color-bronze-tint: rgba(183, 121, 31, 0.14);
+
+  /* Ink & Typography Colors */
+  --color-ink: #1F2937;
+  --color-ink-strong: #1C2D37;
+  --color-ink-inverse: #FDFBF7;
+  --color-indigo: #1A365D;
+  --color-indigo-deep: #142A4A;
+  --color-indigo-ink: #122028;
+  --color-subtext: #5C5346;
+
+  /* Primary & Accent Roles */
+  --color-primary: #8B1E1E;
+  --color-primary-deep: #6E1414;
+  --color-primary-hover: #731818;
+  --color-primary-bright: #A92525;
+  --color-accent: #8B1E1E;
+  --color-accent-ink: #FDFBF7;
+
+  /* Gold, Bronze & Semantic Status */
+  --color-gold: #C59A3F;
+  --color-gold-hover: #B08832;
+  --color-gold-light: #F3D279;
+  --color-bronze: #B7791F;
+  --color-success: #2D6A4F;
+  --color-celadon: #2C7A7B;
+  --color-celadon-hover: #236364;
+  --color-danger: #C53030;
+  --color-danger-hover: #9B2C2C;
+  --color-danger-tint: #FFF5F5;
+  --color-danger-border: #FEB2B2;
+  --color-focus: #8B1E1E;
+
+  /* Overlays & Scrims */
+  --color-backdrop: rgba(20, 42, 74, 0.62);
+  --color-surface-glass: rgba(253, 251, 247, 0.96);
+  --color-indigo-glass: rgba(26, 54, 93, 0.92);
+  --color-indigo-overlay: rgba(26, 54, 93, 0.85);
+  --color-indigo-hint: rgba(26, 54, 93, 0.82);
+  --color-ink-overlay: rgba(28, 45, 55, 0.72);
+  --color-ink-gesture: rgba(28, 45, 55, 0.92);
+  --color-inverse-subtle: rgba(253, 251, 247, 0.14);
+  --color-inverse-muted: rgba(253, 251, 247, 0.72);
+  --color-inverse-soft: rgba(253, 251, 247, 0.86);
+  --color-indigo-mid: #233845;
+  --color-indigo-darkest: #16242C;
+
+  /* Shadows & Sheens */
+  --color-shadow-sm: rgba(28, 45, 55, 0.06);
+  --color-shadow-md: rgba(28, 45, 55, 0.14);
+  --color-shadow-lg: rgba(28, 45, 55, 0.25);
+  --color-shadow-red: rgba(139, 30, 30, 0.25);
+  --color-gold-sheen: rgba(243, 210, 121, 0.25);
+  --color-gold-sheen-bright: rgba(253, 251, 247, 0.3);
+
+  /* Typography Families */
+  --font-display: "Playfair Display", "Times New Roman", "Palatino Linotype", Cambria, serif;
+  --font-body: "Be Vietnam Pro", "Segoe UI", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Spacing, Radii, Motion & Layers */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-modal: 8px;
+  --radius-control: 8px;
+  --radius-card: 16px;
+  --radius-pill: 9999px;
+  --ease-heritage: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --shadow-card: 0 4px 18px -2px var(--color-shadow-sm);
+  --shadow-card-hover: 0 12px 28px -4px var(--color-shadow-md);
+  --shadow-modal: 0 24px 48px -12px var(--color-shadow-lg);
+  --z-sticky: 900;
+  --z-sticky-nav: 1000;
+  --z-modal-backdrop: 9990;
+  --z-modal: 9999;
+  --z-confirm: 10010;
+}

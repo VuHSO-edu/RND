@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ZoomIn, ShieldCheck } from 'lucide-react';
 import { SmartImage, isTrustedImageUrl } from '../common/SmartImage';
 
@@ -18,8 +19,10 @@ export const ArtworkMagnifier: React.FC<ArtworkMagnifierProps> = ({
   mainImage,
   artworkName,
   category = 'CERAMIC',
-  gallery
+  gallery,
 }) => {
+  const { t } = useTranslation('discovery');
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const [activeImage, setActiveImage] = useState(mainImage);
   const [showMagnifier, setShowMagnifier] = useState(false);
   const [magnifierPosition, setMagnifierPosition] = useState({ x: 50, y: 50 });
@@ -27,6 +30,7 @@ export const ArtworkMagnifier: React.FC<ArtworkMagnifierProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setSelectedIndex(0);
     setActiveImage(mainImage);
   }, [mainImage]);
 
@@ -34,10 +38,10 @@ export const ArtworkMagnifier: React.FC<ArtworkMagnifierProps> = ({
     gallery && gallery.length > 0
       ? gallery
       : [
-          { src: mainImage, label: 'Góc chính diện hiện vật' },
-          { src: mainImage, label: 'Cận cảnh hoa văn chế tác thủ công' },
-          { src: mainImage, label: 'Chi tiết bề mặt chất liệu truyền thống' },
-          { src: mainImage, label: 'Dấu mộc nghệ nhân dưới đáy tác phẩm' },
+          { src: mainImage, label: t('magnifier.angleFront') },
+          { src: mainImage, label: t('magnifier.anglePattern') },
+          { src: mainImage, label: t('magnifier.angleSurface') },
+          { src: mainImage, label: t('magnifier.angleStamp') },
         ];
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -64,7 +68,7 @@ export const ArtworkMagnifier: React.FC<ArtworkMagnifierProps> = ({
       {/* Khung ảnh chính tích hợp kính lúp quang học 400% */}
       <div
         ref={containerRef}
-        className="relative h-[440px] sm:h-[500px] w-full bg-[#FBF9F5] rounded-2xl overflow-hidden border border-[#E5DCCB] shadow-sm flex items-center justify-center cursor-crosshair group select-none"
+        className="relative h-[440px] sm:h-[500px] w-full bg-heritage-paperWarm rounded-2xl overflow-hidden border border-heritage-border shadow-heritage-card flex items-center justify-center cursor-crosshair group select-none"
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setShowMagnifier(false)}
       >
@@ -78,11 +82,10 @@ export const ArtworkMagnifier: React.FC<ArtworkMagnifierProps> = ({
         {/* Kính lúp phóng đại quang học 400% */}
         {showMagnifier && (
           <div
-            className="absolute pointer-events-none w-52 h-52 rounded-full border-4 border-[#B7791F] shadow-2xl overflow-hidden z-20 bg-no-repeat bg-[#FBF9F5]"
+            className="absolute pointer-events-none w-52 h-52 rounded-full border-4 border-heritage-bronze shadow-2xl overflow-hidden z-20 bg-no-repeat bg-heritage-paperWarm"
             style={{
               top: `${cursorPosition.y - 104}px`,
               left: `${cursorPosition.x - 104}px`,
-              // Chỉ hiển thị ảnh thuộc whitelist host (SPEC §3.1.2); nguồn ngoài → nền giấy dó
               backgroundImage: isTrustedImageUrl(activeImage) ? `url(${activeImage})` : undefined,
               backgroundSize: '400%',
               backgroundPosition: `${magnifierPosition.x}% ${magnifierPosition.y}%`,
@@ -91,39 +94,43 @@ export const ArtworkMagnifier: React.FC<ArtworkMagnifierProps> = ({
         )}
 
         {/* Huy hiệu Bảo Chứng Di Sản Việt */}
-        <div className="absolute top-4 left-4 bg-[#8B1E1E] text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm border border-[#B7791F]/50">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#F3D279]" />
-          <span>Bảo Chứng Di Sản Việt • Kính Lúp 400%</span>
+        <div className="absolute top-4 left-4 bg-heritage-red text-heritage-paper px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border border-heritage-bronze/50">
+          <ShieldCheck className="w-3.5 h-3.5 text-heritage-goldLight shrink-0" aria-hidden="true" />
+          <span>{t('magnifier.badge')}</span>
         </div>
 
-        <div className="absolute bottom-4 left-4 right-4 sm:right-auto bg-white/95 backdrop-blur-xs px-3.5 py-1.5 rounded-lg text-xs text-[#1A365D] font-medium flex items-center gap-1.5 shadow-xs border border-[#E5DCCB]">
-          <ZoomIn className="w-3.5 h-3.5 text-[#8B1E1E] shrink-0" />
-          <span>Di chuột trên ảnh để soi chi tiết từng đường nét chế tác thủ công (Zoom 400%)</span>
+        <div className="absolute bottom-4 left-4 right-4 sm:right-auto bg-heritage-surfaceElevated px-3.5 py-1.5 rounded-lg text-xs text-heritage-indigo font-medium flex items-center gap-1.5 border border-heritage-border">
+          <ZoomIn className="w-3.5 h-3.5 text-heritage-red shrink-0" aria-hidden="true" />
+          <span>{t('magnifier.hint')}</span>
         </div>
       </div>
 
       {/* Thư viện đa góc chụp hiện vật */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         {galleryImages.map((img, idx) => {
-          const isSelected = activeImage === img.src && idx === 0;
+          const isSelected = selectedIndex === idx;
           return (
             <button
-              key={idx}
+              key={`${idx}-${img.label}`}
               type="button"
-              onClick={() => setActiveImage(img.src)}
-              className={`flex items-center gap-2.5 p-2 rounded-xl border text-xs transition-all text-left cursor-pointer ${
+              aria-pressed={isSelected}
+              onClick={() => {
+                setSelectedIndex(idx);
+                setActiveImage(img.src);
+              }}
+              className={`flex items-center gap-2.5 p-2 rounded-xl border text-xs transition-colors text-left cursor-pointer ${
                 isSelected
-                  ? 'bg-white border-[#8B1E1E] ring-1 ring-[#8B1E1E]/25 shadow-xs'
-                  : 'bg-white/80 hover:bg-white border-[#E5DCCB]'
+                  ? 'bg-heritage-surfaceElevated border-heritage-red ring-1 ring-heritage-red/30'
+                  : 'bg-heritage-surfaceElevated/80 hover:bg-heritage-surfaceElevated border-heritage-border'
               }`}
             >
               <SmartImage
                 src={img.src}
                 alt={img.label}
                 category={category}
-                className="w-11 h-11 object-cover rounded-lg border border-[#E5DCCB] shrink-0"
+                className="w-11 h-11 object-cover rounded-lg border border-heritage-border shrink-0"
               />
-              <span className="font-medium text-[#1F2937] line-clamp-2 leading-snug">{img.label}</span>
+              <span className="font-medium text-heritage-ink line-clamp-2 leading-snug">{img.label}</span>
             </button>
           );
         })}

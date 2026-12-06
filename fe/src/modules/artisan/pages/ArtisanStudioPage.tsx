@@ -1,19 +1,39 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Mic, MicOff, Camera, PlusCircle, CheckCircle2, AlertTriangle, 
-  Package, RefreshCw, BookmarkCheck,
-  Truck, Wallet, CreditCard, Printer, ArrowRight, Clock, ShieldCheck, DollarSign,
-  BarChart3, TrendingUp, QrCode as QrCodeIcon, Hammer, FileText
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import {
+  Mic,
+  MicOff,
+  Camera,
+  PlusCircle,
+  CheckCircle2,
+  AlertTriangle,
+  Package,
+  RefreshCw,
+  BookmarkCheck,
+  Truck,
+  Wallet,
+  CreditCard,
+  Printer,
+  ArrowRight,
+  Clock,
+  ShieldCheck,
+  DollarSign,
+  BarChart3,
+  TrendingUp,
+  QrCode as QrCodeIcon,
+  Hammer,
+  FileText,
+  AlertCircle,
 } from 'lucide-react';
-import { Modal } from 'antd';
+import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { productApi, SkuPayload } from '../../../services/productApi';
-import { 
-  artisanStudioApi, 
-  ArtisanOrderDto, 
-  WalletResponseDto, 
-  ShippingLabelDto, 
+import {
+  artisanStudioApi,
+  ArtisanOrderDto,
+  WalletResponseDto,
+  ShippingLabelDto,
   WithdrawPayload,
-  CustomCommissionDto
+  CustomCommissionDto,
 } from '../../../services/artisanStudioApi';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { HeritageModal } from '../../../components/ui/HeritageModal';
@@ -23,23 +43,66 @@ import { ImageUploadDropzone } from '../../../components/ui/ImageUploadDropzone'
 import { SmartImage } from '../../../components/common/SmartImage';
 import { VIETNAM_PRODUCT_IMAGES } from '../../../constants/vietnamHeritageMedia';
 import { useMediaLifecycle, useSpeechLifecycle, useFormDraft } from '../../../hooks/useMediaLifecycle';
+import { compressImageClientSide } from '../../../utils/imageCompressor';
 import { CreatePassportWizardModal } from '../components/CreatePassportWizardModal';
 import { QrScannerModal } from '../../passport/components/QrScannerModal';
 
 type StudioTab = 'SKU' | 'KANBAN' | 'COMMISSIONS' | 'WALLET' | 'ANALYTICS';
 
+interface ArtisanProductDto {
+  id: number;
+  name: string;
+  skuCode?: string;
+  description?: string;
+  price?: number;
+  dimensions?: string;
+  imageUrl?: string;
+  reviewStatus?: 'APPROVED' | 'REJECTED' | 'PENDING' | string;
+  rejectionReason?: string;
+}
+
+interface MediaUploadResponse {
+  publicUrl?: string;
+  data?: {
+    publicUrl?: string;
+  };
+}
+
+function unwrapArray<T>(res: unknown): T[] {
+  if (Array.isArray(res)) return res as T[];
+  if (typeof res === 'object' && res !== null && 'data' in res) {
+    const inner = (res as { data?: unknown }).data;
+    if (Array.isArray(inner)) return inner as T[];
+  }
+  return [];
+}
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === 'object' && err !== null && 'message' in err) {
+    const msg = (err as { message?: unknown }).message;
+    if (typeof msg === 'string' && msg) return msg;
+  }
+  return fallback;
+}
+
 export const ArtisanStudioPage: React.FC = () => {
+  const { t } = useTranslation('portals');
   const { user } = useAuthStore();
 
   const [activeTab, setActiveTab] = useState<StudioTab>('SKU');
 
   // SKU Management State
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [products, setProducts] = useState<any[]>([]);
+  const [products, setProducts] = useState<ArtisanProductDto[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSubmittingSku, setIsSubmittingSku] = useState(false);
+  const [skuModalError, setSkuModalError] = useState<string | null>(null);
+  const [isCameraUploading, setIsCameraUploading] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isWizardModalOpen, setIsWizardModalOpen] = useState(false);
   const [isQrScannerOpen, setIsQrScannerOpen] = useState(false);
+  const [studioError, setStudioError] = useState<string | null>(null);
 
   // Kanban Order State
   const [orders, setOrders] = useState<ArtisanOrderDto[]>([]);
@@ -52,10 +115,11 @@ export const ArtisanStudioPage: React.FC = () => {
   const [isCommissionsLoading, setIsCommissionsLoading] = useState(false);
   const [selectedCommission, setSelectedCommission] = useState<CustomCommissionDto | null>(null);
   const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
+  const [quoteModalError, setQuoteModalError] = useState<string | null>(null);
   const [quoteForm, setQuoteForm] = useState({
     quotedPrice: 18500000,
     estimatedDays: 21,
-    artisanNote: 'Xưởng nhận chế tác thủ công và vẽ vàng 24K theo đúng yêu cầu phong thủy.'
+    artisanNote: '',
   });
   const [isSubmittingQuote, setIsSubmittingQuote] = useState(false);
 
@@ -63,12 +127,13 @@ export const ArtisanStudioPage: React.FC = () => {
   const [wallet, setWallet] = useState<WalletResponseDto | null>(null);
   const [isWalletLoading, setIsWalletLoading] = useState(false);
   const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
+  const [withdrawModalError, setWithdrawModalError] = useState<string | null>(null);
   const [withdrawForm, setWithdrawForm] = useState<WithdrawPayload>({
     amount: 1000000,
     bankName: 'Vietcombank',
     bankAccountNumber: '',
     bankAccountName: '',
-    note: 'Rút tiền doanh thu tác phẩm di sản'
+    note: '',
   });
   const [isSubmittingWithdraw, setIsSubmittingWithdraw] = useState(false);
 
@@ -83,109 +148,122 @@ export const ArtisanStudioPage: React.FC = () => {
     description: '',
     artisanStory: '',
     imageUrl: '',
-    videoUrl: ''
+    videoUrl: '',
   });
 
   const [imageUrl, setImageUrl] = useState(draft.imageUrl || '');
   const [videoUrl, setVideoUrl] = useState(draft.videoUrl || '');
 
-  const { isListening, toggleSpeech, triggerHaptic } = useSpeechLifecycle({
+  const {
+    isSupported: isSpeechSupported,
+    isListening,
+    error: speechError,
+    clearError: clearSpeechError,
+    toggleSpeech,
+    triggerHaptic,
+  } = useSpeechLifecycle({
     onResult: (transcript) => {
       saveDraft({
-        artisanStory: (draft.artisanStory ? draft.artisanStory + ' ' : '') + transcript
+        artisanStory: (draft.artisanStory ? `${draft.artisanStory} ` : '') + transcript,
       });
     },
-    onError: () => {
-      saveDraft({
-        artisanStory: (draft.artisanStory ? draft.artisanStory + ' ' : '') + 
-          'Tác phẩm được vuốt tay bằng đất sét phù sa sông Hồng nung củi 1.250 độ C theo kỹ nghệ cổ truyền.'
-      });
-    }
   });
 
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
-  const loadProducts = async () => {
+  const loadProducts = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res: any = await productApi.getMyArtisanProducts(user?.artisanId || 1);
-      setProducts(res.data || res || []);
-    } catch (err) {
-      console.error('Error loading products', err);
+      const res = await productApi.getMyArtisanProducts(user?.artisanId || 1);
+      setProducts(unwrapArray<ArtisanProductDto>(res));
+    } catch (err: unknown) {
+      setStudioError(getErrorMessage(err, t('common.offlineAlertTitle')));
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user?.artisanId, t]);
 
-  const loadOrders = async () => {
+  const loadOrders = useCallback(async () => {
     setIsOrdersLoading(true);
     try {
       const data = await artisanStudioApi.getOrders(user?.artisanId || 1);
-      setOrders(data);
-    } catch (err) {
-      console.error('Error loading orders', err);
+      setOrders(Array.isArray(data) ? data : []);
+    } catch (err: unknown) {
+      setStudioError(getErrorMessage(err, t('common.offlineAlertTitle')));
     } finally {
       setIsOrdersLoading(false);
     }
-  };
+  }, [user?.artisanId, t]);
 
-  const loadCommissions = async () => {
+  const loadCommissions = useCallback(async () => {
     setIsCommissionsLoading(true);
     try {
       const data = await artisanStudioApi.getCommissions();
-      setCommissions(data);
-    } catch (err) {
-      console.error('Error loading commissions', err);
+      setCommissions(Array.isArray(data) ? data : []);
+    } catch (err: unknown) {
+      setStudioError(getErrorMessage(err, t('common.offlineAlertTitle')));
     } finally {
       setIsCommissionsLoading(false);
     }
-  };
+  }, [t]);
 
-  const loadWallet = async () => {
+  const loadWallet = useCallback(async () => {
     setIsWalletLoading(true);
     try {
       const data = await artisanStudioApi.getWallet(user?.artisanId || 1);
       setWallet(data);
-    } catch (err) {
-      console.error('Error loading wallet', err);
+    } catch (err: unknown) {
+      setStudioError(getErrorMessage(err, t('common.offlineAlertTitle')));
     } finally {
       setIsWalletLoading(false);
     }
-  };
+  }, [user?.artisanId, t]);
+
+  const refreshAllStudioData = useCallback(() => {
+    setStudioError(null);
+    void loadProducts();
+    void loadOrders();
+    void loadCommissions();
+    void loadWallet();
+  }, [loadProducts, loadOrders, loadCommissions, loadWallet]);
 
   useEffect(() => {
-    loadProducts();
-    loadOrders();
-    loadCommissions();
-    loadWallet();
-  }, [user?.artisanId]);
+    refreshAllStudioData();
+  }, [refreshAllStudioData]);
 
   const handleCameraCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     triggerHaptic([40, 80]);
+    setIsCameraUploading(true);
     try {
-      const res: any = await productApi.uploadMedia(file);
-      const url = res.data?.publicUrl || res.publicUrl || createManagedUrl(file);
+      const compressed = await compressImageClientSide(file, 1.5, 1920);
+      const res = (await productApi.uploadMedia(compressed)) as MediaUploadResponse;
+      const url = res.data?.publicUrl || res.publicUrl || createManagedUrl(compressed);
       setImageUrl(url);
       saveDraft({ imageUrl: url });
-    } catch (err: any) {
-      Modal.error({
-        title: 'BHTT',
-        content: err.message || 'Lỗi tải ảnh lên máy chủ.',
-      });
+      setSkuModalError(null);
+      setIsModalOpen(true);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, t('artisanStudio.sku.cameraError')));
+    } finally {
+      setIsCameraUploading(false);
     }
   };
 
   const handleCreateSku = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingSku) return;
     triggerHaptic([50, 100, 50]);
+    setSkuModalError(null);
+    setIsSubmittingSku(true);
 
     try {
+      const generatedCode = `SKU-${Date.now().toString(36).toUpperCase()}`;
       const payload: SkuPayload = {
         name: draft.name.trim(),
-        skuCode: draft.skuCode.trim() || 'SKU-' + Math.random().toString(36).substring(2, 7).toUpperCase(),
+        skuCode: draft.skuCode.trim() || generatedCode,
         price: Number(draft.price),
         materialInfo: draft.materialInfo.trim(),
         dimensions: draft.dimensions.trim(),
@@ -194,23 +272,22 @@ export const ArtisanStudioPage: React.FC = () => {
         creationProcessVideoUrl: videoUrl.trim() || undefined,
         imageUrl: imageUrl || VIETNAM_PRODUCT_IMAGES.BINH_GOM_MEN_LAM,
         artisanId: user?.artisanId || 1,
-        villageId: user?.villageId || 1
+        villageId: user?.villageId || 1,
       };
 
       await productApi.createSku(payload);
       clearDraft();
-      setSuccessMessage('Khai báo mẫu mã SKU thành công! Đã gửi hồ sơ cho Quản lý Làng nghề thẩm định.');
-      
-      setTimeout(() => {
+      setSuccessMessage(t('artisanStudio.sku.createSuccess'));
+
+      window.setTimeout(() => {
         setSuccessMessage(null);
         setIsModalOpen(false);
-        loadProducts();
-      }, 2000);
-    } catch (err: any) {
-      Modal.error({
-        title: 'BHTT',
-        content: err.message || 'Lỗi khai báo mẫu SKU.',
-      });
+        void loadProducts();
+      }, 1500);
+    } catch (err: unknown) {
+      setSkuModalError(getErrorMessage(err, t('artisanStudio.sku.createError')));
+    } finally {
+      setIsSubmittingSku(false);
     }
   };
 
@@ -218,13 +295,10 @@ export const ArtisanStudioPage: React.FC = () => {
     try {
       await artisanStudioApi.updateOrderStatus(orderId, { status: nextStatus }, user?.artisanId || 1);
       triggerHaptic([40, 80]);
-      loadOrders();
-      loadWallet();
-    } catch (err: any) {
-      Modal.error({
-        title: 'BHTT',
-        content: err.message || 'Lỗi cập nhật tiến độ đơn hàng.',
-      });
+      void loadOrders();
+      void loadWallet();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, t('artisanStudio.kanban.orderUpdateError')));
     }
   };
 
@@ -233,31 +307,27 @@ export const ArtisanStudioPage: React.FC = () => {
       const label = await artisanStudioApi.generateShippingLabel(orderId, user?.artisanId || 1);
       setSelectedShippingLabel(label);
       setIsLabelModalOpen(true);
-    } catch (err: any) {
-      Modal.error({
-        title: 'BHTT',
-        content: err.message || 'Lỗi tạo tem vận đơn.',
-      });
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, t('artisanStudio.kanban.labelError')));
     }
   };
 
   const handleOpenQuoteModal = (comm: CustomCommissionDto) => {
     setSelectedCommission(comm);
+    setQuoteModalError(null);
     setQuoteForm({
       quotedPrice: comm.estimatedBudget || 15000000,
       estimatedDays: 21,
-      artisanNote: 'Xưởng cam kết chế tác thủ công độc bản và cấp Hộ chiếu Di sản kèm mã băm SHA-256.'
+      artisanNote: '',
     });
     setIsQuoteModalOpen(true);
   };
 
   const handleSubmitQuote = async () => {
     if (!selectedCommission) return;
+    setQuoteModalError(null);
     if (quoteForm.quotedPrice <= 0 || quoteForm.estimatedDays <= 0) {
-      Modal.warning({
-        title: 'BHTT',
-        content: 'Vui lòng nhập giá báo và số ngày hoàn thiện hợp lệ.',
-      });
+      setQuoteModalError(t('artisanStudio.commissions.quoteValidation'));
       return;
     }
 
@@ -266,709 +336,815 @@ export const ArtisanStudioPage: React.FC = () => {
       await artisanStudioApi.quoteCommission(selectedCommission.id, {
         quotedPrice: quoteForm.quotedPrice,
         estimatedDays: quoteForm.estimatedDays,
-        artisanNote: quoteForm.artisanNote.trim()
+        artisanNote: quoteForm.artisanNote.trim(),
       });
-      Modal.success({
-        title: 'BHTT',
-        content: 'Đã gửi báo giá chế tác riêng cho khách hàng thành công!',
-      });
+      toast.success(t('artisanStudio.commissions.quoteSuccess'));
       setIsQuoteModalOpen(false);
-      loadCommissions();
-    } catch (err: any) {
-      Modal.error({
-        title: 'BHTT',
-        content: err.message || 'Lỗi gửi báo giá chế tác.',
-      });
+      void loadCommissions();
+    } catch (err: unknown) {
+      setQuoteModalError(getErrorMessage(err, t('artisanStudio.commissions.quoteError')));
     } finally {
       setIsSubmittingQuote(false);
     }
   };
 
   const handleSubmitWithdrawal = async () => {
+    setWithdrawModalError(null);
     if (!withdrawForm.bankAccountNumber.trim() || !withdrawForm.bankAccountName.trim()) {
-      Modal.warning({
-        title: 'BHTT',
-        content: 'Vui lòng điền đầy đủ số tài khoản và tên chủ tài khoản thụ hưởng.',
-      });
+      setWithdrawModalError(t('artisanStudio.wallet.withdrawMissing'));
       return;
     }
     if (withdrawForm.amount <= 0 || (wallet && withdrawForm.amount > wallet.availableBalance)) {
-      Modal.warning({
-        title: 'BHTT',
-        content: 'Số tiền rút không hợp lệ hoặc vượt quá số dư khả dụng.',
-      });
+      setWithdrawModalError(t('artisanStudio.wallet.withdrawInvalidAmount'));
       return;
     }
 
     setIsSubmittingWithdraw(true);
     try {
-      await artisanStudioApi.withdraw({
-        ...withdrawForm,
-        bankAccountNumber: withdrawForm.bankAccountNumber.trim(),
-        bankAccountName: withdrawForm.bankAccountName.trim(),
-      }, user?.artisanId || 1);
-      Modal.success({
-        title: 'BHTT',
-        content: 'Đã gửi yêu cầu rút tiền thành công! Kế toán đối soát sẽ chuyển khoản trong 24 giờ.',
-      });
+      await artisanStudioApi.withdraw(
+        {
+          ...withdrawForm,
+          bankAccountNumber: withdrawForm.bankAccountNumber.trim(),
+          bankAccountName: withdrawForm.bankAccountName.trim(),
+        },
+        user?.artisanId || 1
+      );
+      toast.success(t('artisanStudio.wallet.withdrawSuccess'));
       setIsWithdrawModalOpen(false);
-      loadWallet();
-    } catch (err: any) {
-      Modal.error({
-        title: 'BHTT',
-        content: err.message || 'Lỗi gửi yêu cầu rút tiền.',
-      });
+      void loadWallet();
+    } catch (err: unknown) {
+      setWithdrawModalError(getErrorMessage(err, t('artisanStudio.wallet.withdrawError')));
     } finally {
       setIsSubmittingWithdraw(false);
     }
   };
 
+  const inputClass =
+    'w-full px-4 py-2.5 text-base font-sans rounded-lg border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo font-semibold focus:outline-none focus:border-heritage-indigo';
+
+  const totalRevenue = wallet
+    ? Number(wallet.availableBalance || 0) + Number(wallet.escrowBalance || 0)
+    : 0;
+
+  const materialPresetsRaw = t('artisanStudio.sku.form.materialPresets', { returnObjects: true });
+  const materialPresets = Array.isArray(materialPresetsRaw) ? (materialPresetsRaw as string[]) : [];
+
+  const analyticsRegionsRaw = t('artisanStudio.analytics.regions', { returnObjects: true });
+  const analyticsRegions = Array.isArray(analyticsRegionsRaw)
+    ? (analyticsRegionsRaw as Array<{ city: string; count: string }>)
+    : [];
+
+  const isSkuDirty =
+    !successMessage &&
+    Boolean(draft.name.trim() || draft.skuCode.trim() || draft.materialInfo.trim() || draft.artisanStory.trim());
+  const isQuoteDirty = Boolean(quoteForm.artisanNote.trim());
+  const isWithdrawDirty = Boolean(
+    withdrawForm.bankAccountNumber.trim() || withdrawForm.bankAccountName.trim()
+  );
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 font-sans text-base">
       <HeritagePageHeader
-        breadcrumbs={[
-          { label: 'Trang chủ', path: '/' },
-          { label: 'Xưởng Nghệ Nhân (Artisan Studio)' },
-        ]}
-        title={`Xưởng Chế Tác Di Sản — ${user?.fullName || 'Nghệ Nhân Ưu Tú Bùi Văn Tự'}`}
-        subtitle="Không gian điều hành xưởng dành cho Nghệ nhân: Nhập liệu giọng nói tiếng Việt, tự động nén ảnh chụp tại xưởng ≤ 1.5MB, quản lý đơn hàng và ví ký quỹ Escrow."
+        breadcrumbs={[{ label: t('artisanStudio.breadcrumb') }]}
+        title={`${t('artisanStudio.titlePrefix')}: ${user?.fullName || t('artisanStudio.defaultArtisanName')}`}
+        subtitle={t('artisanStudio.subtitle')}
         actions={
           <button
+            type="button"
             onClick={toggleSpeech}
-            className={`flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3 rounded-lg font-bold text-base transition-all shadow-sm border ${
-              isListening 
-                ? 'bg-[#C53030] text-white border-[#8B1E1E]' 
-                : 'bg-[#8B1E1E] hover:bg-[#731818] text-white border-[#B7791F]'
+            className={`flex items-center justify-center gap-2.5 min-h-[48px] px-6 py-3 rounded-lg font-bold text-base transition-colors border cursor-pointer ${
+              isListening
+                ? 'bg-heritage-danger text-heritage-paper border-heritage-red'
+                : 'bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper border-heritage-bronze'
             }`}
-            title="Nhấn để nhập mô tả bằng giọng nói tiếng Việt"
+            title={t('artisanStudio.voiceButtonTitle')}
           >
-            {isListening ? <MicOff className="w-5 h-5 text-white" /> : <Mic className="w-5 h-5 text-amber-300" />}
-            <span>{isListening ? 'Đang Lắng Nghe...' : 'Nhập Bằng Giọng Nói'}</span>
+            {isListening ? (
+              <MicOff className="w-5 h-5 text-heritage-paper" aria-hidden="true" />
+            ) : (
+              <Mic className="w-5 h-5 text-heritage-goldLight" aria-hidden="true" />
+            )}
+            <span>{isListening ? t('artisanStudio.voiceListen') : t('artisanStudio.voiceInput')}</span>
           </button>
         }
       />
 
+      {speechError && !isModalOpen && (
+        <div
+          role="alert"
+          className="p-4 rounded-xl bg-heritage-danger/10 border border-heritage-danger/30 text-sm text-heritage-danger flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <span>{t(speechError.messageKey)}</span>
+          </div>
+          <button
+            type="button"
+            onClick={clearSpeechError}
+            className="px-3 py-1 rounded-lg bg-heritage-surfaceElevated border border-heritage-border text-heritage-indigo text-xs font-bold cursor-pointer self-start sm:self-center"
+          >
+            {t('artisanStudio.dismiss')}
+          </button>
+        </div>
+      )}
+
+      {studioError && (
+        <div
+          role="alert"
+          className="p-4 rounded-xl bg-heritage-danger/10 border border-heritage-danger/30 text-sm text-heritage-danger flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <div>
+              <p className="font-bold m-0">{studioError}</p>
+              <p className="text-xs text-heritage-subtext m-0 mt-0.5">{t('common.offlineAlertDesc')}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={refreshAllStudioData}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-heritage-surfaceElevated border border-heritage-border text-heritage-indigo font-semibold text-xs hover:bg-heritage-surface transition-colors cursor-pointer shrink-0"
+          >
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t('common.retry')}</span>
+          </button>
+        </div>
+      )}
+
       <HeritageStepGuide
         storageKey="artisan_studio_guide"
-        title="Quy trình 3 bước dành cho Nghệ nhân tại xưởng"
+        title={t('artisanStudio.guideTitle')}
         steps={[
           {
             stepNumber: 1,
-            title: 'Chụp ảnh & Khai báo mẫu bằng giọng nói',
-            description: 'Chụp ảnh hiện vật trực tiếp từ điện thoại (hệ thống tự nén ≤ 1.5MB) và đọc lời tự sự để tạo hồ sơ.',
+            title: t('artisanStudio.steps.step1Title'),
+            description: t('artisanStudio.steps.step1Desc'),
           },
           {
             stepNumber: 2,
-            title: 'Gửi Lô Hộ Chiếu Di Sản cho Làng duyệt',
-            description: 'Khởi tạo lô hộ chiếu số để Ban Quản lý Làng nghề xác thực và đóng dấu Merkle Root lên Blockchain.',
+            title: t('artisanStudio.steps.step2Title'),
+            description: t('artisanStudio.steps.step2Desc'),
           },
           {
             stepNumber: 3,
-            title: 'Cập nhật tiến độ & Rút tiền ký quỹ',
-            description: 'Bấm xác nhận bàn giao vận chuyển, in tem vận đơn và rút doanh thu từ Ví ký quỹ Escrow về ngân hàng.',
+            title: t('artisanStudio.steps.step3Title'),
+            description: t('artisanStudio.steps.step3Desc'),
           },
         ]}
       />
 
       {/* 4 TOP METRIC CARDS */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-xl bg-white border border-[#E5DCCB] border-t-4 border-t-[#8B1E1E] shadow-sm space-y-1">
-          <span className="text-xs font-bold uppercase text-stone-500 tracking-wider block">
-            Doanh thu tháng này
+        <div className="p-5 rounded-xl bg-heritage-surfaceElevated border border-heritage-border shadow-heritage-card space-y-1.5">
+          <span className="text-xs font-bold text-heritage-subtext block">
+            {t('artisanStudio.kpis.revenueTitle')}
           </span>
-          <div className="text-2xl font-serif font-bold text-[#8B1E1E]">
-            {wallet ? Number(wallet.availableBalance + wallet.escrowBalance).toLocaleString('vi-VN') + ' ₫' : '25.600.000 ₫'}
+          <div className="text-2xl font-heading font-bold text-heritage-red tabular-nums">
+            {totalRevenue.toLocaleString('vi-VN')} ₫
           </div>
-          <span className="text-[11px] text-emerald-700 font-bold block">
-            Tăng 18.4% so với tháng trước
+          <span className="text-xs text-heritage-success font-semibold block">
+            {wallet ? t('artisanStudio.kpis.revenueSynced') : t('artisanStudio.kpis.revenuePending')}
           </span>
         </div>
 
-        <div className="p-5 rounded-xl bg-white border border-[#E5DCCB] border-t-4 border-t-[#1A365D] shadow-sm space-y-1">
-          <span className="text-xs font-bold uppercase text-stone-500 tracking-wider block">
-            Đơn hàng đang xử lý
+        <div className="p-5 rounded-xl bg-heritage-surfaceElevated border border-heritage-border shadow-heritage-card space-y-1.5">
+          <span className="text-xs font-bold text-heritage-subtext block">
+            {t('artisanStudio.kpis.ordersTitle')}
           </span>
-          <div className="text-2xl font-serif font-bold text-[#1A365D]">
-            {orders.length > 0 ? orders.length : 12}
+          <div className="text-2xl font-heading font-bold text-heritage-indigo tabular-nums">
+            {orders.length}
           </div>
-          <span className="text-[11px] text-[#1A365D] font-bold block">
-            Đang chế tác &amp; giao vận
+          <span className="text-xs text-heritage-indigo font-semibold block">
+            {t('artisanStudio.kpis.ordersSub')}
           </span>
         </div>
 
-        <div className="p-5 rounded-xl bg-white border border-[#E5DCCB] border-t-4 border-t-[#B7791F] shadow-sm space-y-1">
-          <span className="text-xs font-bold uppercase text-stone-500 tracking-wider block">
-            Sản phẩm đang bán
+        <div className="p-5 rounded-xl bg-heritage-surfaceElevated border border-heritage-border shadow-heritage-card space-y-1.5">
+          <span className="text-xs font-bold text-heritage-subtext block">
+            {t('artisanStudio.kpis.productsTitle')}
           </span>
-          <div className="text-2xl font-serif font-bold text-[#B7791F]">
-            {products.length > 0 ? products.length : 34}
+          <div className="text-2xl font-heading font-bold text-heritage-bronze tabular-nums">
+            {products.length}
           </div>
-          <span className="text-[11px] text-stone-500 font-semibold block">
-            Đạt chuẩn kiểm định làng nghề
+          <span className="text-xs text-heritage-subtext font-semibold block">
+            {t('artisanStudio.kpis.productsSub')}
           </span>
         </div>
 
-        <div className="p-5 rounded-xl bg-white border border-[#E5DCCB] border-t-4 border-t-[#2C7A7B] shadow-sm space-y-1">
-          <span className="text-xs font-bold uppercase text-stone-500 tracking-wider block">
-            Lượt quét Hộ chiếu QR
+        <div className="p-5 rounded-xl bg-heritage-surfaceElevated border border-heritage-border shadow-heritage-card space-y-1.5">
+          <span className="text-xs font-bold text-heritage-subtext block">
+            {t('artisanStudio.kpis.commissionsTitle')}
           </span>
-          <div className="text-2xl font-serif font-bold text-[#2C7A7B] font-mono">
-            1.280
+          <div className="text-2xl font-heading font-bold text-heritage-celadon tabular-nums">
+            {commissions.length}
           </div>
-          <span className="text-[11px] text-[#2C7A7B] font-bold block">
-            Từ Hà Nội, Đà Nẵng, TP.HCM
+          <span className="text-xs text-heritage-celadon font-semibold block">
+            {t('artisanStudio.kpis.commissionsSub')}
           </span>
         </div>
       </div>
 
-      {/* BIG ACTION BUTTONS BAR (Chuẩn Accessibility Nghệ nhân: Nút bấm lớn >= 48px, font >= 16px, dùng Vector Icon chuẩn) */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      {/* BIG ACTION BUTTONS BAR */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <button
+          type="button"
           onClick={() => {
             triggerHaptic([30]);
             setIsWizardModalOpen(true);
           }}
-          className="min-h-[52px] px-4 py-3 rounded-xl bg-[#8B1E1E] hover:bg-[#731818] text-white font-bold text-base flex items-center justify-center gap-2 shadow-sm transition-all"
+          className="min-h-[52px] px-4 py-3 rounded-xl bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper font-bold text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
-          <PlusCircle className="w-5 h-5 text-amber-300" />
-          <span>Tạo Hộ Chiếu Số</span>
+          <PlusCircle className="w-5 h-5 text-heritage-goldLight shrink-0" aria-hidden="true" />
+          <span>{t('artisanStudio.actions.createPassport')}</span>
         </button>
 
         <button
+          type="button"
           onClick={() => {
             triggerHaptic([30]);
             setActiveTab('KANBAN');
           }}
-          className="min-h-[52px] px-4 py-3 rounded-xl bg-white hover:bg-stone-50 border border-[#E5DCCB] text-[#1A365D] font-bold text-base flex items-center justify-center gap-2 shadow-sm transition-all"
+          className="min-h-[52px] px-4 py-3 rounded-xl bg-heritage-surfaceElevated hover:bg-heritage-surface border border-heritage-border text-heritage-indigo font-bold text-base flex items-center justify-center gap-2 transition-colors cursor-pointer tabular-nums"
         >
-          <Package className="w-5 h-5 text-[#8B1E1E]" />
-          <span>Đơn Hàng ({orders.length})</span>
+          <Package className="w-5 h-5 text-heritage-red shrink-0" aria-hidden="true" />
+          <span>{t('artisanStudio.actions.orders', { count: orders.length })}</span>
         </button>
 
         <button
+          type="button"
           onClick={() => {
             triggerHaptic([30]);
             setActiveTab('COMMISSIONS');
           }}
-          className="min-h-[52px] px-4 py-3 rounded-xl bg-white hover:bg-stone-50 border border-[#E5DCCB] text-[#1A365D] font-bold text-base flex items-center justify-center gap-2 shadow-sm transition-all"
+          className="min-h-[52px] px-4 py-3 rounded-xl bg-heritage-surfaceElevated hover:bg-heritage-surface border border-heritage-border text-heritage-indigo font-bold text-base flex items-center justify-center gap-2 transition-colors cursor-pointer tabular-nums"
         >
-          <Hammer className="w-5 h-5 text-[#B7791F]" />
-          <span>Chế Tác Riêng ({commissions.length})</span>
+          <Hammer className="w-5 h-5 text-heritage-bronze shrink-0" aria-hidden="true" />
+          <span>{t('artisanStudio.actions.commissions', { count: commissions.length })}</span>
         </button>
 
         <button
+          type="button"
           onClick={() => {
             triggerHaptic([30]);
             setIsQrScannerOpen(true);
           }}
-          className="min-h-[52px] px-4 py-3 rounded-xl bg-white hover:bg-stone-50 border border-[#E5DCCB] text-[#1A365D] font-bold text-base flex items-center justify-center gap-2 shadow-sm transition-all"
+          className="min-h-[52px] px-4 py-3 rounded-xl bg-heritage-surfaceElevated hover:bg-heritage-surface border border-heritage-border text-heritage-indigo font-bold text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
-          <QrCodeIcon className="w-5 h-5 text-[#2C7A7B]" />
-          <span>Quét Tem QR</span>
+          <QrCodeIcon className="w-5 h-5 text-heritage-celadon shrink-0" aria-hidden="true" />
+          <span>{t('artisanStudio.actions.scanQr')}</span>
         </button>
 
         <button
+          type="button"
           onClick={() => {
             triggerHaptic([30]);
             setActiveTab('WALLET');
           }}
-          className="col-span-2 sm:col-span-1 min-h-[52px] px-4 py-3 rounded-xl bg-white hover:bg-stone-50 border border-[#E5DCCB] text-[#1A365D] font-bold text-base flex items-center justify-center gap-2 shadow-sm transition-all"
+          className="min-h-[52px] px-4 py-3 rounded-xl bg-heritage-surfaceElevated hover:bg-heritage-surface border border-heritage-border text-heritage-indigo font-bold text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
-          <Wallet className="w-5 h-5 text-emerald-700" />
-          <span>Ví Ký Quỹ</span>
+          <Wallet className="w-5 h-5 text-heritage-success shrink-0" aria-hidden="true" />
+          <span>{t('artisanStudio.actions.wallet')}</span>
         </button>
       </div>
 
-      {/* Tabs Chuyển Đổi Chức Năng Của Xưởng Nghệ Nhân (Nút to >= 48px) */}
-      <div className="flex flex-wrap items-center gap-2 p-1.5 bg-[#F4EFE6] rounded-xl border border-[#E5DCCB]">
-        <button
-          onClick={() => setActiveTab('SKU')}
-          className={`flex-1 min-h-[48px] px-5 rounded-lg font-bold text-base transition-all flex items-center justify-center gap-2 ${
-            activeTab === 'SKU'
-              ? 'bg-[#8B1E1E] text-white shadow-sm'
-              : 'text-[#1F2937] hover:bg-white/70'
-          }`}
-        >
-          <Package className="w-4 h-4" />
-          <span>Kho Mẫu SKU ({products.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('KANBAN')}
-          className={`flex-1 min-h-[48px] px-5 rounded-lg font-bold text-base transition-all flex items-center justify-center gap-2 ${
-            activeTab === 'KANBAN'
-              ? 'bg-[#8B1E1E] text-white shadow-sm'
-              : 'text-[#1F2937] hover:bg-white/70'
-          }`}
-        >
-          <Truck className="w-4 h-4" />
-          <span>Tiến Độ Đơn Hàng ({orders.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('COMMISSIONS')}
-          className={`flex-1 min-h-[48px] px-5 rounded-lg font-bold text-base transition-all flex items-center justify-center gap-2 ${
-            activeTab === 'COMMISSIONS'
-              ? 'bg-[#8B1E1E] text-white shadow-sm'
-              : 'text-[#1F2937] hover:bg-white/70'
-          }`}
-        >
-          <FileText className="w-4 h-4" />
-          <span>Yêu Cầu Chế Tác ({commissions.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('WALLET')}
-          className={`flex-1 min-h-[48px] px-5 rounded-lg font-bold text-base transition-all flex items-center justify-center gap-2 ${
-            activeTab === 'WALLET'
-              ? 'bg-[#8B1E1E] text-white shadow-sm'
-              : 'text-[#1F2937] hover:bg-white/70'
-          }`}
-        >
-          <Wallet className="w-4 h-4" />
-          <span>Ví Tiền &amp; Doanh Thu</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('ANALYTICS')}
-          className={`flex-1 min-h-[48px] px-5 rounded-lg font-bold text-base transition-all flex items-center justify-center gap-2 ${
-            activeTab === 'ANALYTICS'
-              ? 'bg-[#8B1E1E] text-white shadow-sm'
-              : 'text-[#1F2937] hover:bg-white/70'
-          }`}
-        >
-          <BarChart3 className="w-4 h-4" />
-          <span>Thống Kê</span>
-        </button>
+      {/* Tabs Chức năng */}
+      <div className="flex flex-wrap items-center gap-2 p-1.5 bg-heritage-surface rounded-xl border border-heritage-border">
+        {(
+          [
+            { key: 'SKU', label: t('artisanStudio.tabs.sku', { count: products.length }), icon: Package },
+            { key: 'KANBAN', label: t('artisanStudio.tabs.kanban', { count: orders.length }), icon: Truck },
+            {
+              key: 'COMMISSIONS',
+              label: t('artisanStudio.tabs.commissions', { count: commissions.length }),
+              icon: FileText,
+            },
+            { key: 'WALLET', label: t('artisanStudio.tabs.wallet'), icon: Wallet },
+            { key: 'ANALYTICS', label: t('artisanStudio.tabs.analytics'), icon: BarChart3 },
+          ] as Array<{ key: StudioTab; label: string; icon: React.ElementType }>
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`flex-1 min-h-[48px] px-4 rounded-lg font-bold text-base transition-colors flex items-center justify-center gap-2 cursor-pointer tabular-nums ${
+                isActive
+                  ? 'bg-heritage-red text-heritage-paper'
+                  : 'text-heritage-ink hover:bg-heritage-surfaceElevated'
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* TAB 1: MẪU MÃ SKU */}
       {activeTab === 'SKU' && (
         <div className="space-y-6">
           {hasDraft && !isModalOpen && (
-            <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs text-amber-900">
+            <div className="p-4 bg-heritage-bronze/10 border border-heritage-bronze/40 rounded-xl flex flex-wrap items-center justify-between gap-3 text-sm text-heritage-ink">
               <div className="flex items-center gap-2.5">
-                <BookmarkCheck className="w-5 h-5 text-amber-600 shrink-0" />
+                <BookmarkCheck className="w-5 h-5 text-heritage-bronze shrink-0" aria-hidden="true" />
                 <span>
-                  Hệ thống đã tự động lưu bản thảo mẫu tác phẩm: <strong>{draft.name || 'Chưa đặt tên'}</strong>.
+                  {t('artisanStudio.sku.draftBanner')}{' '}
+                  <strong>{draft.name || t('artisanStudio.sku.unnamedDraft')}</strong>.
                 </span>
               </div>
               <button
-                onClick={() => setIsModalOpen(true)}
-                className="px-4 py-2 rounded-lg bg-[#8B1E1E] text-white font-bold hover:bg-[#731818] transition-colors"
+                type="button"
+                onClick={() => {
+                  setSkuModalError(null);
+                  setIsModalOpen(true);
+                }}
+                className="min-h-[44px] px-4 py-2 rounded-lg bg-heritage-red text-heritage-paper font-bold text-sm hover:bg-heritage-hoverRed transition-colors cursor-pointer"
               >
-                Mở Tiếp Tục
+                {t('artisanStudio.sku.openDraft')}
               </button>
             </div>
           )}
 
-          {/* Hành Động Nhanh Của Nghệ Nhân */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            <div 
+            <button
+              type="button"
               onClick={() => {
                 triggerHaptic([30]);
+                setSkuModalError(null);
                 setIsModalOpen(true);
               }}
-              className="p-6 bg-[#8B1E1E] hover:bg-[#731818] text-white rounded-xl shadow-sm cursor-pointer transition-all flex items-center gap-4 min-h-[96px] border border-[#6E1414]"
+              className="text-left p-6 bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper rounded-xl transition-colors flex items-center gap-4 min-h-[96px] border border-heritage-redDeep cursor-pointer"
             >
-              <div className="w-14 h-14 rounded-xl bg-white/15 flex items-center justify-center shrink-0 border border-white/25">
-                <PlusCircle className="w-8 h-8 text-white" />
+              <div className="w-14 h-14 rounded-xl bg-heritage-paper/15 flex items-center justify-center shrink-0 border border-heritage-paper/25">
+                <PlusCircle className="w-8 h-8 text-heritage-paper" aria-hidden="true" />
               </div>
               <div>
-                <div className="text-base font-bold tracking-wide text-white">
-                  Khai Báo Mẫu SKU Mới
+                <div className="text-base font-bold text-heritage-paper whitespace-nowrap">
+                  {t('artisanStudio.sku.quickCreateTitle')}
                 </div>
-                <p className="text-xs mt-0.5 text-white/85">
-                  Khai báo thiết kế di sản để Quản lý làng thẩm định
+                <p className="text-xs mt-1 text-heritage-paper/85">
+                  {t('artisanStudio.sku.quickCreateDesc')}
                 </p>
               </div>
-            </div>
+            </button>
 
-            <div 
+            <button
+              type="button"
+              disabled={isCameraUploading}
               onClick={() => cameraInputRef.current?.click()}
-              className="p-6 bg-white border border-[#E5DCCB] text-[#1A365D] rounded-xl shadow-sm cursor-pointer hover:bg-stone-50 transition-all flex items-center gap-4 min-h-[96px]"
+              className="text-left p-6 bg-heritage-surfaceElevated border border-heritage-border text-heritage-indigo rounded-xl hover:bg-heritage-paperWarm transition-colors flex items-center gap-4 min-h-[96px] cursor-pointer disabled:opacity-50"
             >
-              <div className="w-14 h-14 rounded-xl bg-[#FBF9F5] flex items-center justify-center shrink-0 border border-[#E5DCCB]">
-                <Camera className="w-8 h-8 text-[#8B1E1E]" />
+              <div className="w-14 h-14 rounded-xl bg-heritage-paperWarm flex items-center justify-center shrink-0 border border-heritage-border">
+                <Camera className="w-8 h-8 text-heritage-red" aria-hidden="true" />
               </div>
               <div>
-                <div className="text-base font-bold text-[#1A365D]">
-                  Chụp Ảnh Tại Xưởng
+                <div className="text-base font-bold text-heritage-indigo whitespace-nowrap">
+                  {isCameraUploading
+                    ? t('artisanStudio.sku.cameraUploading')
+                    : t('artisanStudio.sku.cameraTitle')}
                 </div>
-                <p className="text-xs mt-0.5 text-stone-500">
-                  Tự động nén ảnh ≤ 1.5MB tiết kiệm 4G &amp; chống tràn bộ nhớ
+                <p className="text-xs mt-1 text-heritage-subtext whitespace-nowrap">
+                  {t('artisanStudio.sku.cameraDesc')}
                 </p>
               </div>
-            </div>
+            </button>
 
-            <div className="p-6 bg-white border border-[#E5DCCB] text-[#1A365D] rounded-xl shadow-sm flex items-center gap-4 min-h-[96px]">
-              <div className="w-14 h-14 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0 border border-emerald-200">
-                <Package className="w-8 h-8 text-emerald-700" />
+            <div className="p-6 bg-heritage-surfaceElevated border border-heritage-border text-heritage-indigo rounded-xl flex items-center gap-4 min-h-[96px]">
+              <div className="w-14 h-14 rounded-xl bg-heritage-success/10 flex items-center justify-center shrink-0 border border-heritage-success/30">
+                <Package className="w-8 h-8 text-heritage-success" aria-hidden="true" />
               </div>
               <div>
-                <div className="text-2xl font-bold text-[#1A365D]">
+                <div className="text-2xl font-bold text-heritage-indigo tabular-nums">
                   {products.length}
                 </div>
-                <p className="text-xs mt-0.5 text-stone-500">
-                  Mẫu thiết kế SKU đã khai báo
+                <p className="text-xs mt-1 text-heritage-subtext">
+                  {t('artisanStudio.sku.declaredCountDesc')}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Danh mục sản phẩm */}
-          <div className="bg-white rounded-xl border border-[#E5DCCB] shadow-sm overflow-hidden">
-            <div className="p-5 bg-[#FBF9F5] border-b border-[#E5DCCB] flex items-center justify-between">
-              <span className="font-serif font-bold text-sm uppercase text-[#1A365D] tracking-wider">
-                Danh Mục Mẫu Mã Của Xưởng ({products.length})
-              </span>
+          <div className="space-y-4">
+            <div className="px-4 py-3 bg-heritage-paperWarm rounded-xl border border-heritage-border flex items-center justify-between">
+              <h2 className="font-heading font-bold text-base text-heritage-indigo">
+                {t('artisanStudio.sku.catalogHeading', { count: products.length })}
+              </h2>
               <button
+                type="button"
                 onClick={loadProducts}
-                className="p-2 text-[#1A365D] hover:text-[#8B1E1E] rounded-lg hover:bg-white transition-colors"
-                title="Làm mới danh sách"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-heritage-indigo hover:text-heritage-red rounded-lg hover:bg-heritage-surface transition-colors cursor-pointer"
+                title={t('common.refresh')}
+                aria-label={t('common.refresh')}
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
               </button>
             </div>
 
-            <div className="p-6">
-              {products.length === 0 ? (
-                <div className="text-center py-12 space-y-4 max-w-md mx-auto">
-                  <div className="w-16 h-16 rounded-full bg-[#FBF9F5] border border-[#E5DCCB] flex items-center justify-center mx-auto text-stone-400">
-                    <Package className="w-8 h-8 text-stone-400" />
+            {isLoading ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+              >
+                <span className="sr-only">{t('common.refresh')}</span>
+                {[1, 2, 3].map((idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-heritage-border bg-heritage-surfaceElevated h-72 overflow-hidden"
+                  >
+                    <div className="h-44 bg-heritage-surface" />
+                    <div className="p-5 space-y-2">
+                      <div className="h-4 w-24 bg-heritage-surface rounded" />
+                      <div className="h-5 w-3/4 bg-heritage-surface rounded" />
+                    </div>
                   </div>
-                  <div className="space-y-1">
-                    <h4 className="text-base font-bold text-[#1A365D]">
-                      Chưa Có Mẫu Mã Tác Phẩm Nào
-                    </h4>
-                    <p className="text-xs text-stone-500 font-sans">
-                      Xưởng của bác hiện chưa có mẫu mã SKU nào được tạo. Hãy khai báo tác phẩm đầu tiên để gửi Ban Quản Lý thẩm định và khắc tem Hộ chiếu số.
-                    </p>
-                  </div>
+                ))}
+              </div>
+            ) : products.length === 0 ? (
+              <div className="bg-heritage-surfaceElevated rounded-xl border border-heritage-border text-center py-12 px-6 space-y-4">
+                <div className="w-16 h-16 rounded-full bg-heritage-paperWarm border border-heritage-border flex items-center justify-center mx-auto text-heritage-subtext">
+                  <Package className="w-8 h-8" aria-hidden="true" />
                 </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {products.map((prod: any) => {
-                    const isRejected = prod.reviewStatus === 'REJECTED';
-                    const isApproved = prod.reviewStatus === 'APPROVED';
+                <div className="space-y-1.5 max-w-md mx-auto">
+                  <h4 className="text-base font-bold text-heritage-indigo">
+                    {t('artisanStudio.sku.emptyTitle')}
+                  </h4>
+                  <p className="text-sm text-heritage-subtext">{t('artisanStudio.sku.emptyDesc')}</p>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {products.map((prod) => {
+                  const isRejected = prod.reviewStatus === 'REJECTED';
+                  const isApproved = prod.reviewStatus === 'APPROVED';
 
-                    return (
-                      <div
-                        key={prod.id}
-                        className={`rounded-xl border overflow-hidden bg-white shadow-sm transition-all hover:shadow-md flex flex-col justify-between ${
-                          isRejected 
-                            ? 'border-red-500 ring-1 ring-red-200' 
-                            : isApproved 
-                            ? 'border-[#E5DCCB] hover:border-[#B7791F]' 
-                            : 'border-stone-200'
-                        }`}
-                      >
-                        <div className="relative h-48 bg-stone-100 overflow-hidden">
-                          <SmartImage
-                            src={prod.imageUrl || VIETNAM_PRODUCT_IMAGES.BINH_GOM_MEN_LAM}
-                            alt={prod.name}
-                            fallbackCategory="GOM_SU"
-                            className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                          />
-                          <div className="absolute top-3 right-3">
-                            <span
-                              className={`px-3 py-1 rounded text-xs font-bold uppercase tracking-wider shadow-sm ${
-                                isApproved
-                                  ? 'bg-emerald-700 text-white'
-                                  : isRejected
-                                  ? 'bg-[#C53030] text-white'
-                                  : 'bg-[#B7791F] text-white'
-                              }`}
-                            >
-                              {isApproved ? 'Đã Duyệt' : isRejected ? 'Bị Từ Chối' : 'Chờ Duyệt'}
+                  return (
+                    <div
+                      key={prod.id}
+                      className={`rounded-xl border overflow-hidden bg-heritage-surfaceElevated shadow-heritage-card flex flex-col justify-between ${
+                        isRejected
+                          ? 'border-heritage-danger'
+                          : isApproved
+                          ? 'border-heritage-border'
+                          : 'border-heritage-borderStrong'
+                      }`}
+                    >
+                      <div className="relative h-48 bg-heritage-surface overflow-hidden">
+                        <SmartImage
+                          src={prod.imageUrl || VIETNAM_PRODUCT_IMAGES.BINH_GOM_MEN_LAM}
+                          alt={t('artisanStudio.sku.imageAlt', { name: prod.name })}
+                          fallbackCategory="GOM_SU"
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute top-3 right-3">
+                          <span
+                            className={`inline-flex items-center gap-1 px-3 py-1 rounded text-xs font-bold ${
+                              isApproved
+                                ? 'bg-heritage-success text-heritage-paper'
+                                : isRejected
+                                ? 'bg-heritage-danger text-heritage-paper'
+                                : 'bg-heritage-bronze text-heritage-paper'
+                            }`}
+                          >
+                            {isApproved ? (
+                              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                            ) : isRejected ? (
+                              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                            ) : (
+                              <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                            )}
+                            <span>
+                              {isApproved
+                                ? t('artisanStudio.sku.approved')
+                                : isRejected
+                                ? t('artisanStudio.sku.rejected')
+                                : t('artisanStudio.sku.pending')}
                             </span>
-                          </div>
-                        </div>
-
-                        <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
-                          <div className="space-y-1">
-                            <span className="text-[11px] font-mono text-stone-500 font-bold">
-                              {prod.skuCode}
-                            </span>
-                            <h3 className="font-bold text-base text-[#1A365D] leading-snug">
-                              {prod.name}
-                            </h3>
-                            <p className="text-xs text-stone-600 line-clamp-2">
-                              {prod.description || 'Chưa có mô tả'}
-                            </p>
-                          </div>
-
-                          {isRejected && prod.rejectionReason && (
-                            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800 space-y-1">
-                              <div className="font-bold flex items-center gap-1.5 text-red-600">
-                                <AlertTriangle className="w-3.5 h-3.5" />
-                                <span>Lý do Quản lý Làng yêu cầu bổ sung:</span>
-                              </div>
-                              <p className="leading-relaxed font-sans">{prod.rejectionReason}</p>
-                            </div>
-                          )}
-
-                          <div className="pt-3 border-t border-stone-200 flex items-center justify-between">
-                            <span className="text-base font-bold text-[#8B1E1E]">
-                              {Number(prod.price || 0).toLocaleString('vi-VN')} đ
-                            </span>
-                            <span className="text-xs text-stone-500 font-medium">
-                              {prod.dimensions}
-                            </span>
-                          </div>
+                          </span>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+
+                      <div className="p-5 space-y-3 flex-1 flex flex-col justify-between">
+                        <div className="space-y-1">
+                          {prod.skuCode && (
+                            <span className="text-xs font-mono text-heritage-subtext font-bold block">
+                              {prod.skuCode}
+                            </span>
+                          )}
+                          <h3 className="font-bold text-base text-heritage-indigo leading-snug">
+                            {prod.name}
+                          </h3>
+                          <p className="text-sm text-heritage-subtext line-clamp-2">
+                            {prod.description || t('artisanStudio.sku.noDesc')}
+                          </p>
+                        </div>
+
+                        {isRejected && prod.rejectionReason && (
+                          <div className="p-3 bg-heritage-danger/10 border border-heritage-danger/30 rounded-lg text-xs text-heritage-danger space-y-1">
+                            <div className="font-bold flex items-center gap-1.5">
+                              <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                              <span>{t('artisanStudio.sku.rejectionLabel')}</span>
+                            </div>
+                            <p className="leading-relaxed text-heritage-ink">{prod.rejectionReason}</p>
+                          </div>
+                        )}
+
+                        <div className="pt-3 border-t border-heritage-border flex items-center justify-between gap-2">
+                          <span className="text-base font-bold text-heritage-red tabular-nums">
+                            {Number(prod.price || 0).toLocaleString('vi-VN')} đ
+                          </span>
+                          <span className="text-xs text-heritage-subtext font-medium">
+                            {prod.dimensions}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* TAB 2: QUẢN LÝ ĐƠN HÀNG (KANBAN 4 CỘT) */}
+      {/* TAB 2: KANBAN 4 CỘT */}
       {activeTab === 'KANBAN' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="font-serif font-bold text-sm uppercase text-[#1A365D] tracking-wider">
-              Bảng Tiến Độ Chế Tác &amp; Giao Vận (Fulfillment Kanban)
-            </span>
+            <h2 className="font-heading font-bold text-base text-heritage-indigo">
+              {t('artisanStudio.kanban.title')}
+            </h2>
             <button
+              type="button"
               onClick={loadOrders}
-              className="p-2 text-stone-600 hover:text-stone-900 rounded-lg hover:bg-stone-100 transition-colors"
-              title="Làm mới danh sách đơn"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-heritage-subtext hover:text-heritage-indigo rounded-lg hover:bg-heritage-surface transition-colors cursor-pointer"
+              title={t('common.refresh')}
+              aria-label={t('common.refresh')}
             >
               <RefreshCw className={`w-4 h-4 ${isOrdersLoading ? 'animate-spin' : ''}`} />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Cột 1: Chờ Chuẩn Bị (PREPARING) */}
-            <div className="bg-[#F4EFE6] rounded-xl p-4 border border-[#E5DCCB] space-y-3 flex flex-col">
-              <div className="flex items-center justify-between pb-2 border-b border-[#E5DCCB]">
-                <span className="text-xs font-bold uppercase text-[#B7791F] flex items-center gap-1.5">
-                  <Clock className="w-4 h-4" /> Chờ Chuẩn Bị
-                </span>
-                <span className="px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-900">
-                  {orders.filter(o => o.shippingStatus === 'PREPARING').length}
-                </span>
-              </div>
-              <div className="space-y-3 flex-1 overflow-y-auto max-h-[650px] pr-1">
-                {orders.filter(o => o.shippingStatus === 'PREPARING').map(order => (
-                  <div key={order.orderId} className="bg-white p-4 rounded-xl border border-[#E5DCCB] shadow-sm space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono font-bold text-xs text-stone-900">{order.orderCode}</span>
-                      <span className="text-[11px] text-stone-500">{new Date(order.createdAt).toLocaleDateString('vi-VN')}</span>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold text-stone-800">{order.customerName}</p>
-                      <p className="text-[11px] text-stone-500 line-clamp-1">{order.shippingAddress}</p>
-                    </div>
-                    <div className="text-xs font-bold text-[#8B1E1E]">
-                      Thu về: {Number(order.artisanPayout || order.totalAmount).toLocaleString('vi-VN')} đ
-                    </div>
-                    <div className="pt-2 border-t border-stone-100 flex flex-col gap-2">
-                      <button
-                        onClick={() => handleStatusTransition(order.orderId, 'CRAFTING')}
-                        className="w-full min-h-[48px] rounded-lg bg-[#1A365D] hover:bg-[#122644] text-white font-bold text-sm flex items-center justify-center gap-1.5 transition-all shadow-sm"
-                      >
-                        <span>Bắt Đầu Chế Tác</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handlePrintShippingLabel(order.orderId)}
-                        className="w-full min-h-[44px] rounded-lg border border-stone-300 text-stone-700 hover:bg-stone-50 font-semibold text-xs flex items-center justify-center gap-1.5"
-                      >
-                        <Printer className="w-3.5 h-3.5" /> In Tem Vận Đơn
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+          {isOrdersLoading ? (
+            <div role="status" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <span className="sr-only">{t('common.refresh')}</span>
+              {[1, 2, 3, 4].map((idx) => (
+                <div
+                  key={idx}
+                  className="bg-heritage-surface rounded-xl p-4 border border-heritage-border h-64"
+                />
+              ))}
             </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {(
+                [
+                  {
+                    status: 'PREPARING',
+                    title: t('artisanStudio.kanban.preparing'),
+                    icon: Clock,
+                    badgeClass: 'bg-heritage-bronze/15 text-heritage-bronze border-heritage-bronze/35',
+                    nextStatus: 'CRAFTING',
+                    actionLabel: t('artisanStudio.kanban.actionStartCrafting'),
+                    actionBtnClass: 'bg-heritage-indigo hover:bg-heritage-indigoInk',
+                  },
+                  {
+                    status: 'CRAFTING',
+                    title: t('artisanStudio.kanban.crafting'),
+                    icon: Hammer,
+                    badgeClass: 'bg-heritage-indigo/10 text-heritage-indigo border-heritage-indigo/25',
+                    nextStatus: 'SHIPPED',
+                    actionLabel: t('artisanStudio.kanban.actionShip'),
+                    actionBtnClass: 'bg-heritage-red hover:bg-heritage-hoverRed',
+                  },
+                  {
+                    status: 'SHIPPED',
+                    title: t('artisanStudio.kanban.shipped'),
+                    icon: Truck,
+                    badgeClass: 'bg-heritage-celadon/10 text-heritage-celadon border-heritage-celadon/30',
+                    nextStatus: 'DELIVERED',
+                    actionLabel: t('artisanStudio.kanban.actionDeliver'),
+                    actionBtnClass: 'bg-heritage-celadon hover:bg-heritage-celadonHover',
+                  },
+                  {
+                    status: 'DELIVERED',
+                    title: t('artisanStudio.kanban.delivered'),
+                    icon: CheckCircle2,
+                    badgeClass: 'bg-heritage-success/10 text-heritage-success border-heritage-success/30',
+                    nextStatus: null,
+                    actionLabel: null,
+                    actionBtnClass: '',
+                  },
+                ] as const
+              ).map((col) => {
+                const ColIcon = col.icon;
+                const colOrders = orders.filter((o) => o.shippingStatus === col.status);
 
-            {/* Cột 2: Đang Chế Tác (CRAFTING) */}
-            <div className="bg-[#F4EFE6] rounded-xl p-4 border border-[#E5DCCB] space-y-3 flex flex-col">
-              <div className="flex items-center justify-between pb-2 border-b border-[#E5DCCB]">
-                <span className="text-xs font-bold uppercase text-[#1A365D] flex items-center gap-1.5">
-                  <Hammer className="w-4 h-4" /> Đang Chế Tác
-                </span>
-                <span className="px-2 py-0.5 rounded text-xs font-bold bg-blue-100 text-[#1A365D]">
-                  {orders.filter(o => o.shippingStatus === 'CRAFTING').length}
-                </span>
-              </div>
-              <div className="space-y-3 flex-1 overflow-y-auto max-h-[650px] pr-1">
-                {orders.filter(o => o.shippingStatus === 'CRAFTING').map(order => (
-                  <div key={order.orderId} className="bg-white p-4 rounded-xl border border-[#E5DCCB] shadow-sm space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono font-bold text-xs text-stone-900">{order.orderCode}</span>
-                      <span className="text-[11px] text-stone-500">{new Date(order.createdAt).toLocaleDateString('vi-VN')}</span>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold text-stone-800">{order.customerName}</p>
-                      <p className="text-[11px] text-stone-500 line-clamp-1">{order.shippingAddress}</p>
-                    </div>
-                    <div className="text-xs font-bold text-[#8B1E1E]">
-                      Thu về: {Number(order.artisanPayout || order.totalAmount).toLocaleString('vi-VN')} đ
-                    </div>
-                    <div className="pt-2 border-t border-stone-100 flex flex-col gap-2">
-                      <button
-                        onClick={() => handleStatusTransition(order.orderId, 'SHIPPED')}
-                        className="w-full min-h-[48px] rounded-lg bg-[#8B1E1E] hover:bg-[#731818] text-white font-bold text-sm flex items-center justify-center gap-1.5 transition-all shadow-sm"
+                return (
+                  <div
+                    key={col.status}
+                    className="bg-heritage-surface rounded-xl p-4 border border-heritage-border space-y-3 flex flex-col"
+                  >
+                    <div className="flex items-center justify-between pb-2 border-b border-heritage-border gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-bold ${col.badgeClass}`}
                       >
-                        <Truck className="w-4 h-4" />
-                        <span>Đã Xong &amp; Bàn Giao Ship</span>
-                      </button>
-                      <button
-                        onClick={() => handlePrintShippingLabel(order.orderId)}
-                        className="w-full min-h-[44px] rounded-lg border border-stone-300 text-stone-700 hover:bg-stone-50 font-semibold text-xs flex items-center justify-center gap-1.5"
-                      >
-                        <Printer className="w-3.5 h-3.5" /> In Tem Vận Đơn
-                      </button>
+                        <ColIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>{col.title}</span>
+                      </span>
+                      <span className="px-2 py-0.5 rounded text-xs font-bold bg-heritage-surfaceElevated text-heritage-indigo border border-heritage-border tabular-nums">
+                        {colOrders.length}
+                      </span>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </div>
 
-            {/* Cột 3: Đã Giao Vận (SHIPPED) */}
-            <div className="bg-[#F4EFE6] rounded-xl p-4 border border-[#E5DCCB] space-y-3 flex flex-col">
-              <div className="flex items-center justify-between pb-2 border-b border-[#E5DCCB]">
-                <span className="text-xs font-bold uppercase text-[#2C7A7B] flex items-center gap-1.5">
-                  <Truck className="w-4 h-4" /> Đã Bàn Giao Vận Chuyển
-                </span>
-                <span className="px-2 py-0.5 rounded text-xs font-bold bg-teal-100 text-teal-900">
-                  {orders.filter(o => o.shippingStatus === 'SHIPPED').length}
-                </span>
-              </div>
-              <div className="space-y-3 flex-1 overflow-y-auto max-h-[650px] pr-1">
-                {orders.filter(o => o.shippingStatus === 'SHIPPED').map(order => (
-                  <div key={order.orderId} className="bg-white p-4 rounded-xl border border-[#E5DCCB] shadow-sm space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono font-bold text-xs text-stone-900">{order.orderCode}</span>
-                      <span className="text-[11px] text-stone-500">{new Date(order.createdAt).toLocaleDateString('vi-VN')}</span>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold text-stone-800">{order.customerName}</p>
-                      <p className="text-[11px] text-stone-500 line-clamp-1">{order.shippingAddress}</p>
-                    </div>
-                    <div className="text-xs font-bold text-[#8B1E1E]">
-                      Thu về: {Number(order.artisanPayout || order.totalAmount).toLocaleString('vi-VN')} đ
-                    </div>
-                    <div className="pt-2 border-t border-stone-100 flex flex-col gap-2">
-                      <button
-                        onClick={() => handleStatusTransition(order.orderId, 'DELIVERED')}
-                        className="w-full min-h-[48px] rounded-lg bg-[#2C7A7B] hover:bg-[#236364] text-white font-bold text-sm flex items-center justify-center gap-1.5 transition-all shadow-sm"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>Xác Nhận Đã Giao Hàng</span>
-                      </button>
-                      <button
-                        onClick={() => handlePrintShippingLabel(order.orderId)}
-                        className="w-full min-h-[44px] rounded-lg border border-stone-300 text-stone-700 hover:bg-stone-50 font-semibold text-xs flex items-center justify-center gap-1.5"
-                      >
-                        <Printer className="w-3.5 h-3.5" /> Xem Lại Tem
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+                    <div className="space-y-3 flex-1 overflow-y-auto max-h-[650px] pr-1">
+                      {colOrders.length === 0 ? (
+                        <div className="py-8 text-center text-xs text-heritage-subtext">
+                          {t('artisanStudio.kanban.emptyColumn')}
+                        </div>
+                      ) : (
+                        colOrders.map((order) => (
+                          <div
+                            key={order.orderId}
+                            className="bg-heritage-surfaceElevated p-4 rounded-xl border border-heritage-border space-y-3"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono font-bold text-xs text-heritage-indigo">
+                                {order.orderCode}
+                              </span>
+                              <span className="text-xs text-heritage-subtext tabular-nums">
+                                {new Date(order.createdAt).toLocaleDateString('vi-VN')}
+                              </span>
+                            </div>
+                            <div>
+                              <p className="text-sm font-semibold text-heritage-indigo m-0">
+                                {order.customerName}
+                              </p>
+                              <p className="text-xs text-heritage-subtext line-clamp-1 m-0 mt-0.5">
+                                {order.shippingAddress}
+                              </p>
+                            </div>
+                            <div className="text-sm font-bold text-heritage-red tabular-nums">
+                              {t('artisanStudio.kanban.payoutLabel')}{' '}
+                              {Number(order.artisanPayout || order.totalAmount).toLocaleString('vi-VN')} đ
+                            </div>
 
-            {/* Cột 4: Giao Thành Công (DELIVERED) */}
-            <div className="bg-[#F4EFE6] rounded-xl p-4 border border-[#E5DCCB] space-y-3 flex flex-col">
-              <div className="flex items-center justify-between pb-2 border-b border-[#E5DCCB]">
-                <span className="text-xs font-bold uppercase text-emerald-800 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4" /> Giao Thành Công
-                </span>
-                <span className="px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-900">
-                  {orders.filter(o => o.shippingStatus === 'DELIVERED').length}
-                </span>
-              </div>
-              <div className="space-y-3 flex-1 overflow-y-auto max-h-[650px] pr-1">
-                {orders.filter(o => o.shippingStatus === 'DELIVERED').map(order => (
-                  <div key={order.orderId} className="bg-white p-4 rounded-xl border border-[#E5DCCB] shadow-sm space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono font-bold text-xs text-stone-900">{order.orderCode}</span>
-                      <span className="text-[11px] text-stone-500">{new Date(order.createdAt).toLocaleDateString('vi-VN')}</span>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold text-stone-800">{order.customerName}</p>
-                      <p className="text-[11px] text-stone-500 line-clamp-1">{order.shippingAddress}</p>
-                    </div>
-                    <div className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>{order.escrowStatus === 'RELEASED' ? 'Tiền Đã Vào Ví' : 'Đang Ký Quỹ 7 Ngày'}</span>
-                    </div>
-                    <div className="pt-2 border-t border-stone-100">
-                      <div className="text-xs text-stone-600">
-                        Doanh thu: <span className="font-bold text-[#8B1E1E]">{Number(order.artisanPayout || order.totalAmount).toLocaleString('vi-VN')} đ</span>
-                      </div>
+                            {col.nextStatus ? (
+                              <div className="pt-2 border-t border-heritage-border flex flex-col gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleStatusTransition(order.orderId, col.nextStatus)}
+                                  className={`w-full min-h-[48px] rounded-lg text-heritage-paper font-bold text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${col.actionBtnClass}`}
+                                >
+                                  <span>{col.actionLabel}</span>
+                                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handlePrintShippingLabel(order.orderId)}
+                                  className="w-full min-h-[44px] rounded-lg border border-heritage-border text-heritage-indigo hover:bg-heritage-surface font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                                >
+                                  <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+                                  <span>{t('artisanStudio.kanban.printLabel')}</span>
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="pt-2 border-t border-heritage-border space-y-1.5">
+                                <div className="text-xs font-bold text-heritage-success flex items-center gap-1">
+                                  <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                                  <span>
+                                    {order.escrowStatus === 'RELEASED'
+                                      ? t('artisanStudio.kanban.escrowReleased')
+                                      : t('artisanStudio.kanban.escrowHolding')}
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        ))
+                      )}
                     </div>
                   </div>
-                ))}
-              </div>
+                );
+              })}
             </div>
-          </div>
+          )}
         </div>
       )}
 
-      {/* TAB 3: YÊU CẦU CHẾ TÁC RIÊNG (BESPOKE COMMISSIONS) */}
+      {/* TAB 3: BESPOKE COMMISSIONS */}
       {activeTab === 'COMMISSIONS' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="font-serif font-bold text-sm uppercase text-[#1A365D] tracking-wider">
-              Danh Sách Yêu Cầu Đặt Chế Tác Riêng (Bespoke Commissions)
-            </span>
+            <h2 className="font-heading font-bold text-base text-heritage-indigo">
+              {t('artisanStudio.commissions.heading')}
+            </h2>
             <button
+              type="button"
               onClick={loadCommissions}
-              className="p-2 text-stone-600 hover:text-stone-900 rounded-lg hover:bg-stone-100 transition-colors"
-              title="Làm mới danh sách"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-heritage-subtext hover:text-heritage-indigo rounded-lg hover:bg-heritage-surface transition-colors cursor-pointer"
+              title={t('common.refresh')}
+              aria-label={t('common.refresh')}
             >
               <RefreshCw className={`w-4 h-4 ${isCommissionsLoading ? 'animate-spin' : ''}`} />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {commissions.map((comm) => (
-              <div
-                key={comm.id}
-                className="bg-white rounded-xl border border-[#E5DCCB] p-5 shadow-sm space-y-4 flex flex-col justify-between"
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-bold text-[#8B1E1E]">
-                      {comm.commissionCode || `BESPOKE-${comm.id}`}
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-amber-100 text-[#B7791F]">
-                      {comm.status === 'PENDING_QUOTE' ? 'Chờ Báo Giá' : comm.status === 'QUOTED' ? 'Đã Báo Giá' : 'Đang Chế Tác'}
-                    </span>
+          {isCommissionsLoading ? (
+            <div role="status" className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <span className="sr-only">{t('common.refresh')}</span>
+              {[1, 2].map((idx) => (
+                <div
+                  key={idx}
+                  className="bg-heritage-surfaceElevated rounded-xl border border-heritage-border p-5 h-52"
+                />
+              ))}
+            </div>
+          ) : commissions.length === 0 ? (
+            <div className="bg-heritage-surfaceElevated rounded-xl border border-heritage-border p-12 text-center text-sm text-heritage-subtext">
+              {t('artisanStudio.commissions.empty')}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {commissions.map((comm) => (
+                <div
+                  key={comm.id}
+                  className="bg-heritage-surfaceElevated rounded-xl border border-heritage-border p-5 shadow-heritage-card space-y-4 flex flex-col justify-between"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-heritage-red">
+                        {comm.commissionCode || `BESPOKE-${comm.id}`}
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-heritage-bronze/15 text-heritage-bronze">
+                        {comm.status === 'PENDING_QUOTE'
+                          ? t('artisanStudio.commissions.statusPending')
+                          : comm.status === 'QUOTED'
+                          ? t('artisanStudio.commissions.statusQuoted')
+                          : t('artisanStudio.commissions.statusCrafting')}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-bold text-heritage-indigo">
+                      {comm.productName || t('artisanStudio.commissions.defaultTitle')}
+                    </h3>
+                    <div className="text-sm text-heritage-subtext space-y-1 bg-heritage-paperWarm p-3 rounded-lg border border-heritage-border">
+                      <p className="m-0">
+                        <strong className="text-heritage-indigo">
+                          {t('artisanStudio.commissions.customerLabel')}
+                        </strong>{' '}
+                        {comm.customerName} ({comm.customerPhone})
+                      </p>
+                      {comm.customDimensions && (
+                        <p className="m-0">
+                          <strong className="text-heritage-indigo">
+                            {t('artisanStudio.commissions.dimensionsLabel')}
+                          </strong>{' '}
+                          {comm.customDimensions}
+                        </p>
+                      )}
+                      {comm.glazeColor && (
+                        <p className="m-0">
+                          <strong className="text-heritage-indigo">
+                            {t('artisanStudio.commissions.glazeLabel')}
+                          </strong>{' '}
+                          {comm.glazeColor}
+                        </p>
+                      )}
+                      {comm.engravingText && (
+                        <p className="m-0">
+                          <strong className="text-heritage-indigo">
+                            {t('artisanStudio.commissions.engravingLabel')}
+                          </strong>{' '}
+                          “{comm.engravingText}”
+                        </p>
+                      )}
+                      <p className="m-0 tabular-nums">
+                        <strong className="text-heritage-indigo">
+                          {t('artisanStudio.commissions.budgetLabel')}
+                        </strong>{' '}
+                        <span className="font-bold text-heritage-red">
+                          {Number(comm.estimatedBudget || 0).toLocaleString('vi-VN')} đ
+                        </span>
+                      </p>
+                    </div>
                   </div>
-                  <h3 className="text-base font-bold text-[#1A365D]">
-                    {comm.productName || 'Tác Phẩm Chế Tác Theo Yêu Cầu'}
-                  </h3>
-                  <div className="text-xs text-stone-600 space-y-1 bg-[#FBF9F5] p-3 rounded-lg border border-[#E5DCCB]">
-                    <p><strong>Khách đặt:</strong> {comm.customerName} ({comm.customerPhone})</p>
-                    {comm.customDimensions && <p><strong>Kích thước yêu cầu:</strong> {comm.customDimensions}</p>}
-                    {comm.glazeColor && <p><strong>Màu men / Chất liệu:</strong> {comm.glazeColor}</p>}
-                    {comm.engravingText && <p><strong>Chữ khắc / Minh văn:</strong> "{comm.engravingText}"</p>}
-                    <p><strong>Ngân sách dự kiến:</strong> <span className="font-bold text-[#8B1E1E]">{Number(comm.estimatedBudget || 0).toLocaleString('vi-VN')} đ</span></p>
-                  </div>
-                </div>
 
-                <div className="pt-2 border-t border-stone-100 flex justify-end">
-                  <button
-                    onClick={() => handleOpenQuoteModal(comm)}
-                    className="min-h-[48px] px-6 rounded-lg bg-[#8B1E1E] hover:bg-[#731818] text-white font-bold text-sm flex items-center gap-2"
-                  >
-                    <Hammer className="w-4 h-4 text-amber-300" />
-                    <span>Gửi Báo Giá &amp; Nhận Chế Tác</span>
-                  </button>
+                  <div className="pt-2 border-t border-heritage-border flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenQuoteModal(comm)}
+                      className="min-h-[48px] px-6 rounded-lg bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper font-bold text-base flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <Hammer className="w-4 h-4 text-heritage-goldLight" aria-hidden="true" />
+                      <span>{t('artisanStudio.commissions.quoteButton')}</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -976,209 +1152,328 @@ export const ArtisanStudioPage: React.FC = () => {
       {activeTab === 'WALLET' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-            <div className="p-6 bg-white border border-[#E5DCCB] border-t-4 border-t-emerald-700 rounded-xl shadow-sm space-y-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
-                <Wallet className="w-4 h-4" /> Số Dư Khả Dụng (Rút Ngay)
-              </span>
-              <div className="text-2xl font-bold text-emerald-800">
+            <div className="p-6 bg-heritage-surfaceElevated border border-heritage-border rounded-xl shadow-heritage-card space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-heritage-success">
+                <Wallet className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{t('artisanStudio.wallet.availableTitle')}</span>
+              </div>
+              <div className="text-2xl font-bold text-heritage-success tabular-nums">
                 {Number(wallet?.availableBalance || 0).toLocaleString('vi-VN')} đ
               </div>
-              <p className="text-xs text-stone-500">Tiền đã hoàn tất thời gian ký quỹ và sẵn sàng chuyển về tài khoản ngân hàng</p>
+              <p className="text-xs text-heritage-subtext leading-relaxed">
+                {t('artisanStudio.wallet.availableDesc')}
+              </p>
             </div>
 
-            <div className="p-6 bg-white border border-[#E5DCCB] border-t-4 border-t-[#B7791F] rounded-xl shadow-sm space-y-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#B7791F] flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4" /> Ký Quỹ Escrow Đang Giữ
-              </span>
-              <div className="text-2xl font-bold text-[#B7791F]">
+            <div className="p-6 bg-heritage-surfaceElevated border border-heritage-border rounded-xl shadow-heritage-card space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-heritage-bronze">
+                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{t('artisanStudio.wallet.escrowTitle')}</span>
+              </div>
+              <div className="text-2xl font-bold text-heritage-bronze tabular-nums">
                 {Number(wallet?.escrowBalance || 0).toLocaleString('vi-VN')} đ
               </div>
-              <p className="text-xs text-stone-500">Tiền các đơn hàng đang giao hoặc trong thời hạn 7 ngày bảo vệ khách hàng</p>
+              <p className="text-xs text-heritage-subtext leading-relaxed">
+                {t('artisanStudio.wallet.escrowDesc')}
+              </p>
             </div>
 
-            <div className="p-6 bg-white border border-[#E5DCCB] border-t-4 border-t-[#8B1E1E] rounded-xl shadow-sm space-y-2 flex flex-col justify-between">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-stone-600 flex items-center gap-1.5">
-                  <DollarSign className="w-4 h-4" /> Tổng Doanh Thu Đã Rút
-                </span>
-                <div className="text-2xl font-bold text-stone-800">
+            <div className="p-6 bg-heritage-surfaceElevated border border-heritage-border rounded-xl shadow-heritage-card space-y-3 flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-heritage-indigo">
+                  <DollarSign className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{t('artisanStudio.wallet.withdrawnTitle')}</span>
+                </div>
+                <div className="text-2xl font-bold text-heritage-indigo tabular-nums">
                   {Number(wallet?.totalWithdrawn || 0).toLocaleString('vi-VN')} đ
                 </div>
+                <p className="text-xs text-heritage-subtext leading-relaxed">
+                  {t('artisanStudio.wallet.withdrawnDesc')}
+                </p>
               </div>
 
               <button
-                onClick={() => setIsWithdrawModalOpen(true)}
-                className="w-full min-h-[48px] rounded-lg bg-[#8B1E1E] hover:bg-[#6E1414] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition-all"
+                type="button"
+                onClick={() => {
+                  setWithdrawModalError(null);
+                  setIsWithdrawModalOpen(true);
+                }}
+                className="w-full min-h-[48px] rounded-lg bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper font-bold text-base flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <CreditCard className="w-4 h-4" />
-                <span>YÊU CẦU RÚT TIỀN</span>
+                <CreditCard className="w-4 h-4" aria-hidden="true" />
+                <span>{t('artisanStudio.wallet.requestWithdraw')}</span>
               </button>
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-[#E5DCCB] overflow-hidden shadow-sm">
-            <div className="p-5 bg-[#FBF9F5] border-b border-[#E5DCCB] flex items-center justify-between">
-              <span className="font-serif font-bold text-sm uppercase text-[#1A365D] tracking-wider">
-                Lịch Sử Biến Động Số Dư &amp; Lệnh Rút Tiền
-              </span>
+          <div className="bg-heritage-surfaceElevated rounded-xl border border-heritage-border overflow-hidden shadow-heritage-card">
+            <div className="p-5 bg-heritage-paperWarm border-b border-heritage-border flex items-center justify-between">
+              <h3 className="font-heading font-bold text-base text-heritage-indigo">
+                {t('artisanStudio.wallet.historyTitle')}
+              </h3>
               <button
+                type="button"
                 onClick={loadWallet}
-                className="p-1.5 text-stone-500 hover:text-stone-800 rounded-lg hover:bg-stone-200/50"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-heritage-subtext hover:text-heritage-indigo rounded-lg hover:bg-heritage-surface cursor-pointer"
+                title={t('common.refresh')}
+                aria-label={t('common.refresh')}
               >
                 <RefreshCw className={`w-4 h-4 ${isWalletLoading ? 'animate-spin' : ''}`} />
               </button>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-stone-100 text-stone-700 border-b border-stone-200">
-                  <tr>
-                    <th className="py-3 px-4 font-bold">Mã GD</th>
-                    <th className="py-3 px-4 font-bold">Loại Giao Dịch</th>
-                    <th className="py-3 px-4 font-bold text-right">Số Tiền</th>
-                    <th className="py-3 px-4 font-bold">Tài Khoản Nhận</th>
-                    <th className="py-3 px-4 font-bold">Trạng Thái</th>
-                    <th className="py-3 px-4 font-bold text-center">Thời Gian</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-200">
+            {isWalletLoading ? (
+              <div role="status" className="p-8 text-center text-sm text-heritage-subtext">
+                {t('common.refresh')}
+              </div>
+            ) : (
+              <>
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-heritage-surface text-heritage-indigo border-b border-heritage-border text-[13px] font-semibold">
+                      <tr>
+                        <th className="py-3 px-4 w-[60px] text-center">{t('common.stt')}</th>
+                        <th className="py-3 px-4">{t('artisanStudio.wallet.txCode')}</th>
+                        <th className="py-3 px-4">{t('artisanStudio.wallet.txType')}</th>
+                        <th className="py-3 px-4 text-right">{t('artisanStudio.wallet.txAmount')}</th>
+                        <th className="py-3 px-4">{t('artisanStudio.wallet.txBank')}</th>
+                        <th className="py-3 px-4 text-center">{t('common.status')}</th>
+                        <th className="py-3 px-4 text-center">{t('artisanStudio.wallet.txTime')}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-heritage-border">
+                      {wallet?.transactions && wallet.transactions.length > 0 ? (
+                        wallet.transactions.map((tx, idx) => (
+                          <tr key={tx.id} className="hover:bg-heritage-paperWarm transition-colors">
+                            <td className="py-3 px-4 text-center font-bold text-heritage-subtext w-[60px] tabular-nums">
+                              {idx + 1}
+                            </td>
+                            <td className="py-3 px-4 font-mono font-bold text-heritage-indigo text-xs">
+                              {tx.txReference || `TX-${tx.id}`}
+                            </td>
+                            <td className="py-3 px-4 text-xs">
+                              {tx.transactionType === 'WITHDRAW' ? (
+                                <span className="font-semibold text-heritage-danger">
+                                  {t('artisanStudio.wallet.typeWithdraw')}
+                                </span>
+                              ) : tx.transactionType === 'ESCROW_RELEASE' ? (
+                                <span className="font-semibold text-heritage-success">
+                                  {t('artisanStudio.wallet.typeEscrowRelease')}
+                                </span>
+                              ) : (
+                                <span className="font-semibold text-heritage-subtext">
+                                  {t('artisanStudio.wallet.typeFee')}
+                                </span>
+                              )}
+                            </td>
+                            <td
+                              className={`py-3 px-4 text-right font-bold tabular-nums ${
+                                tx.transactionType === 'WITHDRAW'
+                                  ? 'text-heritage-danger'
+                                  : 'text-heritage-success'
+                              }`}
+                            >
+                              {tx.transactionType === 'WITHDRAW' ? '-' : '+'}
+                              {Number(tx.amount).toLocaleString('vi-VN')} đ
+                            </td>
+                            <td className="py-3 px-4 text-xs text-heritage-subtext">
+                              {tx.bankName
+                                ? `${tx.bankName} - ${tx.bankAccountNumber} (${tx.bankAccountName})`
+                                : t('common.none')}
+                            </td>
+                            <td className="py-3 px-4 text-center">
+                              <span
+                                className={`px-2.5 py-0.5 rounded text-xs font-bold ${
+                                  tx.status === 'COMPLETED'
+                                    ? 'bg-heritage-success/10 text-heritage-success'
+                                    : tx.status === 'PENDING'
+                                    ? 'bg-heritage-bronze/15 text-heritage-bronze'
+                                    : 'bg-heritage-danger/10 text-heritage-danger'
+                                }`}
+                              >
+                                {tx.status === 'COMPLETED'
+                                  ? t('artisanStudio.wallet.statusCompleted')
+                                  : tx.status === 'PENDING'
+                                  ? t('artisanStudio.wallet.statusPending')
+                                  : t('artisanStudio.wallet.statusRejected')}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-heritage-subtext text-center text-xs tabular-nums">
+                              {new Date(tx.createdAt).toLocaleString('vi-VN')}
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={7} className="py-8 text-center text-heritage-subtext text-sm">
+                            {t('artisanStudio.wallet.emptyHistory')}
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="md:hidden divide-y divide-heritage-border">
                   {wallet?.transactions && wallet.transactions.length > 0 ? (
                     wallet.transactions.map((tx) => (
-                      <tr key={tx.id} className="hover:bg-stone-50 transition-colors">
-                        <td className="py-3 px-4 font-mono font-bold text-stone-800">
-                          {tx.txReference || `TX-${tx.id}`}
-                        </td>
-                        <td className="py-3 px-4">
-                          {tx.transactionType === 'WITHDRAW' ? (
-                            <span className="font-semibold text-[#C53030]">Rút tiền về ngân hàng</span>
-                          ) : tx.transactionType === 'ESCROW_RELEASE' ? (
-                            <span className="font-semibold text-emerald-700">Ký quỹ Escrow giải ngân</span>
-                          ) : (
-                            <span className="font-semibold text-stone-600">Phí dịch vụ</span>
-                          )}
-                        </td>
-                        <td className={`py-3 px-4 text-right font-bold ${tx.transactionType === 'WITHDRAW' ? 'text-[#C53030]' : 'text-emerald-700'}`}>
-                          {tx.transactionType === 'WITHDRAW' ? '-' : '+'}
-                          {Number(tx.amount).toLocaleString('vi-VN')} đ
-                        </td>
-                        <td className="py-3 px-4 text-stone-600">
-                          {tx.bankName ? `${tx.bankName} - ${tx.bankAccountNumber} (${tx.bankAccountName})` : '-'}
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                            tx.status === 'COMPLETED'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : tx.status === 'PENDING'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-red-100 text-red-800'
-                          }`}>
-                            {tx.status === 'COMPLETED' ? 'Thành Công' : tx.status === 'PENDING' ? 'Chờ Chuyển' : 'Từ Chối'}
+                      <div key={tx.id} className="p-4 space-y-1.5 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono font-bold text-heritage-indigo">
+                            {tx.txReference || `TX-${tx.id}`}
                           </span>
-                        </td>
-                        <td className="py-3 px-4 text-stone-500 text-center">
-                          {new Date(tx.createdAt).toLocaleString('vi-VN')}
-                        </td>
-                      </tr>
+                          <span
+                            className={`font-bold tabular-nums ${
+                              tx.transactionType === 'WITHDRAW'
+                                ? 'text-heritage-danger'
+                                : 'text-heritage-success'
+                            }`}
+                          >
+                            {tx.transactionType === 'WITHDRAW' ? '-' : '+'}
+                            {Number(tx.amount).toLocaleString('vi-VN')} đ
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-heritage-subtext">
+                          <span>
+                            {tx.transactionType === 'WITHDRAW'
+                              ? t('artisanStudio.wallet.typeWithdraw')
+                              : t('artisanStudio.wallet.typeEscrowRelease')}
+                          </span>
+                          <span className="tabular-nums">
+                            {new Date(tx.createdAt).toLocaleDateString('vi-VN')}
+                          </span>
+                        </div>
+                      </div>
                     ))
                   ) : (
-                    <tr>
-                      <td colSpan={6} className="py-8 text-center text-stone-400">
-                        Chưa có lịch sử biến động số dư.
-                      </td>
-                    </tr>
+                    <div className="py-8 text-center text-heritage-subtext text-sm">
+                      {t('artisanStudio.wallet.emptyHistory')}
+                    </div>
                   )}
-                </tbody>
-              </table>
-            </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
 
-      {/* TAB 5: THỐNG KÊ & BÁO CÁO (ANALYTICS) */}
+      {/* TAB 5: ANALYTICS */}
       {activeTab === 'ANALYTICS' && (
         <div className="space-y-6">
-          <div className="p-6 bg-white rounded-xl border border-[#E5DCCB] shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E5DCCB] pb-4">
+          <div className="p-6 bg-heritage-surfaceElevated rounded-xl border border-heritage-border shadow-heritage-card space-y-5">
+            <div className="p-3.5 rounded-xl bg-heritage-bronze/10 border border-heritage-bronze/35 text-xs text-heritage-indigo flex items-center justify-between gap-2 flex-wrap">
+              <span className="font-semibold">{t('artisanStudio.analytics.sampleBanner')}</span>
+              <span className="px-2.5 py-0.5 rounded bg-heritage-surfaceElevated border border-heritage-border text-heritage-bronze font-bold">
+                {t('common.demoBadge')}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between border-b border-heritage-border pb-4 flex-wrap gap-2">
               <div>
-                <span className="text-xs uppercase tracking-widest text-[#8B1E1E] font-bold">
-                  Báo Cáo Hoạt Động Xưởng Tạo Tác
+                <span className="text-xs text-heritage-red font-bold block">
+                  {t('artisanStudio.analytics.eyebrow')}
                 </span>
-                <h3 className="font-serif font-bold text-xl text-[#1A365D] mt-0.5">
-                  Phân Tích Doanh Thu &amp; Sức Hút Tác Phẩm
+                <h3 className="font-heading font-bold text-xl text-heritage-indigo mt-0.5">
+                  {t('artisanStudio.analytics.heading')}
                 </h3>
               </div>
-              <span className="px-3 py-1 bg-[#FBF9F5] border border-[#E5DCCB] rounded-lg text-xs font-bold text-[#1A365D]">
-                Cập nhật: Hôm nay
+              <span className="px-3 py-1 bg-heritage-paperWarm border border-heritage-border rounded-lg text-xs font-bold text-heritage-indigo">
+                {t('artisanStudio.analytics.updatedToday')}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-4 rounded-xl bg-[#FBF9F5] border border-[#E5DCCB] space-y-1">
-                <span className="text-xs text-stone-600 font-semibold">Tỷ lệ khách hàng quay lại</span>
-                <div className="text-2xl font-bold font-serif text-[#1A365D]">34.8%</div>
-                <span className="text-[11px] text-emerald-700 font-bold">Tăng 5.2% nhà sưu tầm quen thuộc</span>
+              <div className="p-4 rounded-xl bg-heritage-paperWarm border border-heritage-border space-y-1">
+                <span className="text-xs text-heritage-subtext font-semibold">
+                  {t('artisanStudio.analytics.repeatRateLabel')}
+                </span>
+                <div className="text-2xl font-bold font-heading text-heritage-indigo tabular-nums">
+                  34.8%
+                </div>
+                <span className="text-xs text-heritage-success font-semibold block">
+                  {t('artisanStudio.analytics.repeatRateDesc')}
+                </span>
               </div>
-              <div className="p-4 rounded-xl bg-[#FBF9F5] border border-[#E5DCCB] space-y-1">
-                <span className="text-xs text-stone-600 font-semibold">Giá trị đơn trung bình</span>
-                <div className="text-2xl font-bold font-serif text-[#8B1E1E]">8.450.000 ₫</div>
-                <span className="text-[11px] text-stone-500">Tác phẩm độc bản phân khúc cao</span>
+              <div className="p-4 rounded-xl bg-heritage-paperWarm border border-heritage-border space-y-1">
+                <span className="text-xs text-heritage-subtext font-semibold">
+                  {t('artisanStudio.analytics.avgOrderLabel')}
+                </span>
+                <div className="text-2xl font-bold font-heading text-heritage-red tabular-nums">
+                  8.450.000 ₫
+                </div>
+                <span className="text-xs text-heritage-subtext block">
+                  {t('artisanStudio.analytics.avgOrderDesc')}
+                </span>
               </div>
-              <div className="p-4 rounded-xl bg-[#FBF9F5] border border-[#E5DCCB] space-y-1">
-                <span className="text-xs text-stone-600 font-semibold">Tỷ lệ xác thực Passport</span>
-                <div className="text-2xl font-bold font-serif text-emerald-700 font-mono">99.4%</div>
-                <span className="text-[11px] text-emerald-700 font-bold">An toàn, không có hàng giả mạo</span>
+              <div className="p-4 rounded-xl bg-heritage-paperWarm border border-heritage-border space-y-1">
+                <span className="text-xs text-heritage-subtext font-semibold">
+                  {t('artisanStudio.analytics.passportRateLabel')}
+                </span>
+                <div className="text-2xl font-bold font-heading text-heritage-success tabular-nums">
+                  99.4%
+                </div>
+                <span className="text-xs text-heritage-success font-semibold block">
+                  {t('artisanStudio.analytics.passportRateDesc')}
+                </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
-              <div className="p-5 rounded-xl border border-[#E5DCCB] bg-[#FBF9F5] space-y-4">
-                <h4 className="font-bold text-sm text-[#1A365D] flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-[#8B1E1E]" />
-                  <span>Doanh Thu 6 Tháng Gần Nhất (Triệu VNĐ)</span>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+              <div className="p-5 rounded-xl border border-heritage-border bg-heritage-paperWarm space-y-4">
+                <h4 className="font-bold text-sm text-heritage-indigo flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-heritage-red shrink-0" aria-hidden="true" />
+                  <span>{t('artisanStudio.analytics.revenueChartTitle')}</span>
                 </h4>
                 <div className="flex items-end gap-3 h-44 pt-6 px-2 justify-between">
                   {[
-                    { month: 'T5', val: 18, h: '45%' },
-                    { month: 'T6', val: 22, h: '55%' },
-                    { month: 'T7', val: 28, h: '70%' },
-                    { month: 'T8', val: 32, h: '80%' },
-                    { month: 'T9', val: 25, h: '65%' },
-                    { month: 'T10', val: 38, h: '95%' }
+                    { month: 'T5', val: 18, hClass: 'h-[45%]' },
+                    { month: 'T6', val: 22, hClass: 'h-[55%]' },
+                    { month: 'T7', val: 28, hClass: 'h-[70%]' },
+                    { month: 'T8', val: 32, hClass: 'h-[80%]' },
+                    { month: 'T9', val: 25, hClass: 'h-[65%]' },
+                    { month: 'T10', val: 38, hClass: 'h-[95%]' },
                   ].map((bar, i) => (
-                    <div key={i} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
-                      <span className="text-[10px] font-mono text-stone-600 font-bold">{bar.val}tr</span>
+                    <div key={bar.month} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                      <span className="text-xs font-bold text-heritage-subtext tabular-nums">
+                        {bar.val}tr
+                      </span>
                       <div
-                        className="w-full rounded-t-lg transition-all"
-                        style={{ height: bar.h, backgroundColor: i === 5 ? '#8B1E1E' : '#B7791F' }}
+                        className={`w-full rounded-t-lg ${bar.hClass} ${
+                          i === 5 ? 'bg-heritage-red' : 'bg-heritage-bronze'
+                        }`}
                       />
-                      <span className="text-xs font-bold text-[#1A365D]">{bar.month}</span>
+                      <span className="text-xs font-bold text-heritage-indigo">{bar.month}</span>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="p-5 rounded-xl border border-[#E5DCCB] bg-[#FBF9F5] space-y-4">
-                <h4 className="font-bold text-sm text-[#1A365D] flex items-center gap-2">
-                  <QrCodeIcon className="w-4 h-4 text-[#B7791F]" />
-                  <span>Phân Bổ Lượt Quét Hộ Chiếu Theo Địa Phương</span>
+              <div className="p-5 rounded-xl border border-heritage-border bg-heritage-paperWarm space-y-4">
+                <h4 className="font-bold text-sm text-heritage-indigo flex items-center gap-2">
+                  <QrCodeIcon className="w-4 h-4 text-heritage-bronze shrink-0" aria-hidden="true" />
+                  <span>{t('artisanStudio.analytics.scanChartTitle')}</span>
                 </h4>
                 <div className="space-y-3 pt-2">
-                  {[
-                    { city: 'Hà Nội & Miền Bắc', count: '640 lượt (50%)', width: '50%', color: 'bg-[#8B1E1E]' },
-                    { city: 'TP. Hồ Chí Minh & Nam Bộ', count: '380 lượt (30%)', width: '30%', color: 'bg-[#B7791F]' },
-                    { city: 'Đà Nẵng & Miền Trung', count: '180 lượt (14%)', width: '14%', color: 'bg-[#2C7A7B]' },
-                    { city: 'Du Khách Quốc Tế', count: '80 lượt (6%)', width: '6%', color: 'bg-[#1A365D]' }
-                  ].map((item, idx) => (
-                    <div key={idx} className="space-y-1 text-xs">
-                      <div className="flex justify-between font-semibold text-[#1A365D]">
-                        <span>{item.city}</span>
-                        <span className="font-mono text-stone-600">{item.count}</span>
+                  {analyticsRegions.map((item, idx) => {
+                    const widths = ['w-[50%]', 'w-[30%]', 'w-[14%]', 'w-[6%]'];
+                    const colors = [
+                      'bg-heritage-red',
+                      'bg-heritage-bronze',
+                      'bg-heritage-celadon',
+                      'bg-heritage-indigo',
+                    ];
+                    return (
+                      <div key={item.city} className="space-y-1 text-xs">
+                        <div className="flex justify-between font-semibold text-heritage-indigo gap-2">
+                          <span>{item.city}</span>
+                          <span className="text-heritage-subtext tabular-nums">{item.count}</span>
+                        </div>
+                        <div className="w-full h-2.5 bg-heritage-border rounded-full overflow-hidden">
+                          <div className={`h-full rounded-full ${widths[idx] || 'w-[10%]'} ${colors[idx] || 'bg-heritage-indigo'}`} />
+                        </div>
                       </div>
-                      <div className="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
-                        <div className={`h-full rounded-full ${item.color}`} style={{ width: item.width }} />
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -1192,7 +1487,7 @@ export const ArtisanStudioPage: React.FC = () => {
         onClose={() => setIsWizardModalOpen(false)}
         onSuccess={() => {
           setIsWizardModalOpen(false);
-          loadProducts();
+          void loadProducts();
         }}
       />
 
@@ -1200,47 +1495,76 @@ export const ArtisanStudioPage: React.FC = () => {
       <HeritageModal
         isOpen={isQuoteModalOpen}
         onClose={() => setIsQuoteModalOpen(false)}
-        title="BHTT"
-        subtitle={selectedCommission ? `Báo Giá Chế Tác: ${selectedCommission.productName}` : 'Báo Giá Chế Tác'}
+        title={t('artisanStudio.modals.quoteTitle')}
+        subtitle={selectedCommission ? `${selectedCommission.productName || ''}` : undefined}
+        isDirty={isQuoteDirty}
         maxWidth="md"
         showFooter
         onSave={handleSubmitQuote}
-        saveLabel="LƯU DỮ LIỆU"
-        cancelLabel="THOÁT"
+        saveLabel={t('common.save')}
+        cancelLabel={t('common.exit')}
         saveLoading={isSubmittingQuote}
       >
-        <div className="space-y-4 text-xs font-sans">
+        <div className="space-y-4 text-sm font-sans">
+          {quoteModalError && (
+            <div
+              role="alert"
+              className="p-3 rounded-lg bg-heritage-danger/10 border border-heritage-danger/30 text-heritage-danger text-xs flex items-center gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{quoteModalError}</span>
+            </div>
+          )}
+
           <div>
-            <label className="block text-[13px] font-bold text-black mb-1.5">
-              Giá báo chế tác độc bản (VNĐ) <span className="text-red-500">*</span>
+            <label
+              htmlFor="artisan-quote-price"
+              className="block text-sm font-bold text-heritage-inkDark mb-1.5"
+            >
+              {t('artisanStudio.commissions.quotePriceLabel')}{' '}
+              <span className="text-heritage-danger">*</span>
             </label>
             <input
+              id="artisan-quote-price"
               type="number"
               value={quoteForm.quotedPrice}
-              onChange={(e) => setQuoteForm({ ...quoteForm, quotedPrice: Math.max(0, Number(e.target.value)) })}
-              className="w-full px-3.5 py-2 text-[#1677ff] font-bold text-sm bg-white border border-stone-300 rounded-lg"
+              onChange={(e) =>
+                setQuoteForm({ ...quoteForm, quotedPrice: Math.max(0, Number(e.target.value)) })
+              }
+              className={`${inputClass} tabular-nums`}
             />
           </div>
           <div>
-            <label className="block text-[13px] font-bold text-black mb-1.5">
-              Số ngày hoàn thiện dự kiến <span className="text-red-500">*</span>
+            <label
+              htmlFor="artisan-quote-days"
+              className="block text-sm font-bold text-heritage-inkDark mb-1.5"
+            >
+              {t('artisanStudio.commissions.quoteDaysLabel')}{' '}
+              <span className="text-heritage-danger">*</span>
             </label>
             <input
+              id="artisan-quote-days"
               type="number"
               value={quoteForm.estimatedDays}
-              onChange={(e) => setQuoteForm({ ...quoteForm, estimatedDays: Math.max(1, Number(e.target.value)) })}
-              className="w-full px-3.5 py-2 text-[#1677ff] font-bold text-sm bg-white border border-stone-300 rounded-lg"
+              onChange={(e) =>
+                setQuoteForm({ ...quoteForm, estimatedDays: Math.max(1, Number(e.target.value)) })
+              }
+              className={`${inputClass} tabular-nums`}
             />
           </div>
           <div>
-            <label className="block text-[13px] font-bold text-black mb-1.5">
-              Ghi chú kỹ thuật gửi khách đặt
+            <label
+              htmlFor="artisan-quote-note"
+              className="block text-sm font-bold text-heritage-inkDark mb-1.5"
+            >
+              {t('artisanStudio.commissions.quoteNoteLabel')}
             </label>
             <textarea
+              id="artisan-quote-note"
               rows={3}
               value={quoteForm.artisanNote}
               onChange={(e) => setQuoteForm({ ...quoteForm, artisanNote: e.target.value })}
-              className="w-full px-3.5 py-2 text-[#1677ff] text-xs bg-white border border-stone-300 rounded-lg"
+              className={inputClass}
             />
           </div>
         </div>
@@ -1250,47 +1574,72 @@ export const ArtisanStudioPage: React.FC = () => {
       <HeritageModal
         isOpen={isWithdrawModalOpen}
         onClose={() => setIsWithdrawModalOpen(false)}
-        title="BHTT"
-        subtitle="Yêu Cầu Rút Tiền Về Tài Khoản Ngân Hàng"
+        title={t('artisanStudio.modals.withdrawTitle')}
+        isDirty={isWithdrawDirty}
         maxWidth="md"
         showFooter
         onSave={handleSubmitWithdrawal}
-        saveLabel="LƯU DỮ LIỆU"
-        cancelLabel="THOÁT"
+        saveLabel={t('common.save')}
+        cancelLabel={t('common.exit')}
         saveLoading={isSubmittingWithdraw}
       >
-        <div className="space-y-4 text-xs font-sans">
-          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 flex items-center justify-between">
-            <div>
-              <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wide block">Số Dư Khả Dụng</span>
-              <span className="font-bold text-lg text-emerald-950">{Number(wallet?.availableBalance || 0).toLocaleString('vi-VN')} đ</span>
+        <div className="space-y-4 text-sm font-sans">
+          {withdrawModalError && (
+            <div
+              role="alert"
+              className="p-3 rounded-lg bg-heritage-danger/10 border border-heritage-danger/30 text-heritage-danger text-xs flex items-center gap-2"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{withdrawModalError}</span>
             </div>
-            <span className="px-2.5 py-1 rounded text-[10px] font-bold bg-emerald-200/70 text-emerald-900">
-              Rút 24/7
+          )}
+
+          <div className="p-4 bg-heritage-success/10 border border-heritage-success/30 rounded-xl flex items-center justify-between">
+            <div>
+              <span className="text-xs font-semibold text-heritage-success block">
+                {t('artisanStudio.wallet.availableTitle')}
+              </span>
+              <span className="font-bold text-lg text-heritage-indigo tabular-nums">
+                {Number(wallet?.availableBalance || 0).toLocaleString('vi-VN')} đ
+              </span>
+            </div>
+            <span className="px-2.5 py-1 rounded text-xs font-bold bg-heritage-surfaceElevated text-heritage-success border border-heritage-success/30">
+              {t('artisanStudio.wallet.withdrawBadge')}
             </span>
           </div>
 
           <div>
-            <label className="block text-[13px] font-bold text-black mb-1.5 flex items-center justify-between">
-              <span>Số tiền muốn rút (VNĐ) <span className="text-red-500">*</span></span>
-              <span className="text-[11px] font-normal text-stone-500">Tối thiểu 100.000 đ</span>
+            <label
+              htmlFor="artisan-withdraw-amount"
+              className="text-sm font-bold text-heritage-inkDark mb-1.5 flex items-center justify-between gap-2"
+            >
+              <span>
+                {t('artisanStudio.wallet.withdrawAmountLabel')}{' '}
+                <span className="text-heritage-danger">*</span>
+              </span>
+              <span className="text-xs font-normal text-heritage-subtext">
+                {t('artisanStudio.wallet.withdrawMinHint')}
+              </span>
             </label>
             <input
+              id="artisan-withdraw-amount"
               type="number"
               value={withdrawForm.amount}
-              onChange={(e) => setWithdrawForm({ ...withdrawForm, amount: Math.max(0, Number(e.target.value)) })}
-              className="w-full px-4 py-2.5 text-[#1677ff] font-bold text-base bg-white border border-stone-300 rounded-lg"
+              onChange={(e) =>
+                setWithdrawForm({ ...withdrawForm, amount: Math.max(0, Number(e.target.value)) })
+              }
+              className={`${inputClass} tabular-nums`}
             />
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {[500000, 1000000, 2000000, 5000000].map(amt => (
+              {[500000, 1000000, 2000000, 5000000].map((amt) => (
                 <button
                   key={amt}
                   type="button"
                   onClick={() => setWithdrawForm({ ...withdrawForm, amount: amt })}
-                  className={`text-[11px] px-2.5 py-1 rounded border font-medium transition-all ${
+                  className={`text-xs px-2.5 py-1 rounded border font-medium transition-colors cursor-pointer tabular-nums ${
                     withdrawForm.amount === amt
-                      ? 'bg-[#8B1E1E] text-white border-[#8B1E1E]'
-                      : 'bg-stone-100 hover:bg-stone-200 text-stone-700 border-stone-200'
+                      ? 'bg-heritage-red text-heritage-paper border-heritage-red'
+                      : 'bg-heritage-surface hover:bg-heritage-border/40 text-heritage-indigo border-heritage-border'
                   }`}
                 >
                   {(amt / 1000).toLocaleString('vi-VN')}k
@@ -1300,108 +1649,143 @@ export const ArtisanStudioPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setWithdrawForm({ ...withdrawForm, amount: wallet.availableBalance })}
-                  className="text-[11px] px-2.5 py-1 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold border border-emerald-200"
+                  className="text-xs px-2.5 py-1 rounded bg-heritage-success/10 hover:bg-heritage-success/20 text-heritage-success font-bold border border-heritage-success/30 cursor-pointer"
                 >
-                  Tất cả số dư
+                  {t('artisanStudio.wallet.withdrawAll')}
                 </button>
               )}
             </div>
           </div>
 
           <div>
-            <label className="block text-[13px] font-bold text-black mb-1.5">
-              Ngân hàng thụ hưởng <span className="text-red-500">*</span>
+            <label
+              htmlFor="artisan-withdraw-bank"
+              className="block text-sm font-bold text-heritage-inkDark mb-1.5"
+            >
+              {t('artisanStudio.wallet.bankLabel')} <span className="text-heritage-danger">*</span>
             </label>
             <select
+              id="artisan-withdraw-bank"
               value={withdrawForm.bankName}
               onChange={(e) => setWithdrawForm({ ...withdrawForm, bankName: e.target.value })}
-              className="w-full h-11 px-3.5 text-[#1677ff] font-semibold bg-white border border-stone-300 rounded-lg text-sm"
+              className={inputClass}
             >
-              <option value="Vietcombank">Vietcombank (VCB - Ngoại Thương)</option>
-              <option value="MBBank">MBBank (Ngân hàng Quân Đội)</option>
-              <option value="Techcombank">Techcombank (TCB - Kỹ Thương)</option>
-              <option value="BIDV">BIDV (Đầu Tư &amp; Phát Triển)</option>
-              <option value="VietinBank">VietinBank (Công Thương)</option>
-              <option value="Agribank">Agribank (Nông Nghiệp &amp; PTNT)</option>
+              <option value="Vietcombank">Vietcombank (VCB)</option>
+              <option value="MBBank">MBBank</option>
+              <option value="Techcombank">Techcombank (TCB)</option>
+              <option value="BIDV">BIDV</option>
+              <option value="VietinBank">VietinBank</option>
+              <option value="Agribank">Agribank</option>
             </select>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[13px] font-bold text-black mb-1.5">
-                Số tài khoản ngân hàng <span className="text-red-500">*</span>
+              <label
+                htmlFor="artisan-withdraw-acc-num"
+                className="block text-sm font-bold text-heritage-inkDark mb-1.5"
+              >
+                {t('artisanStudio.wallet.bankAccNum')} <span className="text-heritage-danger">*</span>
               </label>
               <input
+                id="artisan-withdraw-acc-num"
                 type="text"
                 value={withdrawForm.bankAccountNumber}
-                onChange={(e) => setWithdrawForm({ ...withdrawForm, bankAccountNumber: e.target.value })}
-                placeholder="VD: 0011002345678"
-                className="w-full px-4 py-2.5 text-[#1677ff] font-mono font-bold bg-white border border-stone-300 rounded-lg text-sm"
+                onChange={(e) =>
+                  setWithdrawForm({ ...withdrawForm, bankAccountNumber: e.target.value })
+                }
+                placeholder={t('artisanStudio.wallet.bankAccNumPlaceholder')}
+                className={`${inputClass} font-mono`}
               />
             </div>
 
             <div>
-              <label className="block text-[13px] font-bold text-black mb-1.5">
-                Tên chủ tài khoản <span className="text-red-500">*</span>
+              <label
+                htmlFor="artisan-withdraw-acc-name"
+                className="block text-sm font-bold text-heritage-inkDark mb-1.5"
+              >
+                {t('artisanStudio.wallet.bankAccName')} <span className="text-heritage-danger">*</span>
               </label>
               <input
+                id="artisan-withdraw-acc-name"
                 type="text"
                 value={withdrawForm.bankAccountName}
-                onChange={(e) => setWithdrawForm({ ...withdrawForm, bankAccountName: e.target.value.toUpperCase() })}
-                placeholder="VD: NGUYEN VAN A"
-                className="w-full px-4 py-2.5 text-[#1677ff] font-bold bg-white border border-stone-300 rounded-lg text-sm"
+                onChange={(e) =>
+                  setWithdrawForm({ ...withdrawForm, bankAccountName: e.target.value.toUpperCase() })
+                }
+                placeholder={t('artisanStudio.wallet.bankAccNamePlaceholder')}
+                className={inputClass}
               />
             </div>
           </div>
         </div>
       </HeritageModal>
 
-      {/* Modal Tem Vận Đơn (Shipping Label) */}
+      {/* Modal Tem Vận Đơn */}
       <HeritageModal
         isOpen={isLabelModalOpen}
         onClose={() => setIsLabelModalOpen(false)}
-        title="BHTT"
-        subtitle="Phiếu Gửi Hàng & Tem Vận Đơn Di Sản"
+        title={t('artisanStudio.modals.shippingTitle')}
         maxWidth="md"
       >
         {selectedShippingLabel && (
-          <div className="space-y-4 text-xs font-sans p-2">
-            <div className="border-2 border-dashed border-stone-400 p-4 rounded-xl space-y-4 bg-white">
-              <div className="flex items-center justify-between pb-3 border-b-2 border-stone-800">
+          <div className="space-y-4 text-sm font-sans p-2">
+            <div className="border-2 border-dashed border-heritage-borderStrong p-4 rounded-xl space-y-4 bg-heritage-surfaceElevated">
+              <div className="flex items-center justify-between pb-3 border-b-2 border-heritage-indigo gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="font-serif font-black text-lg text-[#8B1E1E]">BẢO HỘ TÁC PHẨM</span>
-                  <span className="text-[10px] bg-stone-100 px-2 py-0.5 rounded font-bold border border-stone-300">
+                  <span className="font-heading font-bold text-base text-heritage-red">
+                    {t('artisanStudio.shippingLabel.brand')}
+                  </span>
+                  <span className="text-xs bg-heritage-surface px-2 py-0.5 rounded font-bold border border-heritage-border text-heritage-indigo">
                     {selectedShippingLabel.carrier}
                   </span>
                 </div>
                 <div className="text-right">
-                  <p className="font-mono font-bold text-xs text-stone-900">{selectedShippingLabel.trackingNumber}</p>
-                  <p className="text-[10px] text-stone-400">Mã đơn: {selectedShippingLabel.orderCode}</p>
+                  <p className="font-mono font-bold text-xs text-heritage-indigo m-0">
+                    {selectedShippingLabel.trackingNumber}
+                  </p>
+                  <p className="text-xs text-heritage-subtext m-0">
+                    {t('artisanStudio.shippingLabel.orderCode')} {selectedShippingLabel.orderCode}
+                  </p>
                 </div>
               </div>
 
-              <div className="text-center py-2 bg-stone-50 rounded border border-stone-200">
-                <div className="inline-block font-mono tracking-[0.4em] text-lg font-bold text-stone-900">
+              <div className="text-center py-2 bg-heritage-paperWarm rounded border border-heritage-border">
+                <div className="font-mono text-base font-bold text-heritage-indigo">
                   ||| | |||| || ||| |||| |
                 </div>
-                <p className="text-[10px] font-mono text-stone-500 mt-1">{selectedShippingLabel.trackingNumber}</p>
+                <p className="text-xs font-mono text-heritage-subtext mt-1 m-0">
+                  {selectedShippingLabel.trackingNumber}
+                </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-2.5 bg-stone-50 rounded-lg border border-stone-200">
-                  <p className="font-bold text-[11px] text-stone-500 uppercase">Người Gửi (Xưởng Di Sản):</p>
-                  <p className="font-bold text-stone-800 mt-1">{selectedShippingLabel.senderName}</p>
-                  <p className="text-[11px] text-stone-600 mt-0.5">{selectedShippingLabel.senderAddress}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="p-2.5 bg-heritage-paperWarm rounded-lg border border-heritage-border">
+                  <p className="font-bold text-heritage-subtext m-0">
+                    {t('artisanStudio.shippingLabel.senderTitle')}
+                  </p>
+                  <p className="font-bold text-heritage-indigo mt-1 m-0">
+                    {selectedShippingLabel.senderName}
+                  </p>
+                  <p className="text-heritage-subtext mt-0.5 m-0">
+                    {selectedShippingLabel.senderAddress}
+                  </p>
                 </div>
-                <div className="p-2.5 bg-stone-50 rounded-lg border border-stone-200">
-                  <p className="font-bold text-[11px] text-stone-500 uppercase">Người Nhận:</p>
-                  <p className="font-bold text-stone-800 mt-1">{selectedShippingLabel.recipientInfo}</p>
+                <div className="p-2.5 bg-heritage-paperWarm rounded-lg border border-heritage-border">
+                  <p className="font-bold text-heritage-subtext m-0">
+                    {t('artisanStudio.shippingLabel.recipientTitle')}
+                  </p>
+                  <p className="font-bold text-heritage-indigo mt-1 m-0">
+                    {selectedShippingLabel.recipientInfo}
+                  </p>
                 </div>
               </div>
 
-              <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 flex items-center justify-between">
-                <span className="font-bold text-stone-700">Giá trị tác phẩm:</span>
-                <span className="font-bold text-sm text-[#8B1E1E]">
+              <div className="p-3 bg-heritage-bronze/10 rounded-lg border border-heritage-bronze/35 flex items-center justify-between">
+                <span className="font-bold text-heritage-indigo">
+                  {t('artisanStudio.shippingLabel.valueLabel')}
+                </span>
+                <span className="font-bold text-base text-heritage-red tabular-nums">
                   {Number(selectedShippingLabel.finalAmount).toLocaleString('vi-VN')} đ
                 </span>
               </div>
@@ -1409,115 +1793,163 @@ export const ArtisanStudioPage: React.FC = () => {
 
             <div className="pt-2 flex justify-end gap-2">
               <button
+                type="button"
                 onClick={() => window.print()}
-                className="px-4 py-2 rounded-lg bg-[#1677ff] hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5"
+                className="min-h-[44px] px-5 py-2 rounded-lg bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper font-bold text-sm flex items-center gap-1.5 cursor-pointer"
               >
-                <Printer className="w-3.5 h-3.5" /> In Ngay (Print)
+                <Printer className="w-4 h-4" aria-hidden="true" />
+                <span>{t('artisanStudio.shippingLabel.printNow')}</span>
               </button>
             </div>
           </div>
         )}
       </HeritageModal>
 
-      {/* Modal Khai Báo SKU Chuẩn HeritageModal */}
+      {/* Modal Khai Báo SKU */}
       <HeritageModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="BHTT"
-        subtitle="Khai Báo Mẫu Mã Tác Phẩm Di Sản Mới"
+        title={t('artisanStudio.modals.skuTitle')}
+        isDirty={isSkuDirty}
         maxWidth="2xl"
       >
         {successMessage ? (
           <div className="p-8 text-center space-y-4">
-            <CheckCircle2 className="w-16 h-16 text-emerald-600 mx-auto" />
-            <h3 className="text-xl font-serif font-bold text-[#1A365D]">
-              {successMessage}
-            </h3>
-            <p className="text-xs text-stone-500 font-sans">
-              Hệ thống đang đồng bộ danh mục tác phẩm...
-            </p>
+            <CheckCircle2 className="w-16 h-16 text-heritage-success mx-auto" aria-hidden="true" />
+            <h3 className="text-xl font-heading font-bold text-heritage-indigo">{successMessage}</h3>
+            <p className="text-sm text-heritage-subtext">{t('artisanStudio.sku.createSyncing')}</p>
           </div>
         ) : (
-          <form onSubmit={handleCreateSku} className="space-y-5 text-[#1F2937]">
+          <form onSubmit={handleCreateSku} className="space-y-5 text-heritage-ink font-sans">
+            {skuModalError && (
+              <div
+                role="alert"
+                className="p-3 rounded-lg bg-heritage-danger/10 border border-heritage-danger/30 text-heritage-danger text-xs flex items-center gap-2"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{skuModalError}</span>
+              </div>
+            )}
+
+            {speechError && (
+              <div
+                role="alert"
+                className="p-3 rounded-lg bg-heritage-danger/10 border border-heritage-danger/30 text-heritage-danger text-xs flex items-center justify-between gap-2"
+              >
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{t(speechError.messageKey)}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={clearSpeechError}
+                  className="text-xs font-bold underline cursor-pointer shrink-0"
+                >
+                  {t('artisanStudio.dismiss')}
+                </button>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[13px] font-bold text-black mb-1.5">
-                  Tên mẫu tác phẩm di sản <span className="text-red-500">*</span>
+                <label
+                  htmlFor="sku-form-name"
+                  className="block text-sm font-bold text-heritage-inkDark mb-1.5"
+                >
+                  {t('artisanStudio.sku.form.name')} <span className="text-heritage-danger">*</span>
                 </label>
                 <input
+                  id="sku-form-name"
                   type="text"
                   required
                   value={draft.name}
                   onChange={(e) => saveDraft({ name: e.target.value })}
-                  placeholder="VD: Bình gốm vuốt tay men lam hoa cúc"
-                  className="w-full px-4 py-2.5 text-[#1677ff] font-semibold bg-white border border-stone-300 rounded-lg text-sm"
-                  autoFocus
+                  placeholder={t('artisanStudio.sku.form.namePlaceholder')}
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="block text-[13px] font-bold text-black mb-1.5 flex items-center justify-between">
-                  <span>Mã định danh SKU</span>
-                  <span className="text-[11px] font-normal text-stone-400">Để trống để tự sinh mã chuẩn</span>
+                <label
+                  htmlFor="sku-form-code"
+                  className="text-sm font-bold text-heritage-inkDark mb-1.5 flex items-center justify-between gap-2"
+                >
+                  <span>{t('artisanStudio.sku.form.code')}</span>
+                  <span className="text-xs font-normal text-heritage-subtext">
+                    {t('artisanStudio.sku.form.codeHint')}
+                  </span>
                 </label>
                 <input
+                  id="sku-form-code"
                   type="text"
                   value={draft.skuCode}
-                  onChange={(e) => saveDraft({ skuCode: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '') })}
-                  placeholder="VD: SKU_GOM_BATTRANG_01"
-                  className="w-full px-4 py-2.5 text-[#1677ff] font-mono font-bold bg-white border border-stone-300 rounded-lg text-sm"
+                  onChange={(e) =>
+                    saveDraft({
+                      skuCode: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''),
+                    })
+                  }
+                  placeholder={t('artisanStudio.sku.form.codePlaceholder')}
+                  className={`${inputClass} font-mono`}
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-[13px] font-bold text-black mb-1.5">
-                  Giá ước lượng (VNĐ) <span className="text-red-500">*</span>
+                <label
+                  htmlFor="sku-form-price"
+                  className="block text-sm font-bold text-heritage-inkDark mb-1.5"
+                >
+                  {t('artisanStudio.sku.form.price')} <span className="text-heritage-danger">*</span>
                 </label>
                 <input
+                  id="sku-form-price"
                   type="number"
                   required
                   value={draft.price}
                   onChange={(e) => saveDraft({ price: e.target.value })}
-                  className="w-full px-4 py-2.5 text-[#1677ff] font-bold text-base bg-white border border-stone-300 rounded-lg text-right"
+                  className={`${inputClass} text-right tabular-nums`}
                 />
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {[1500000, 2500000, 4500000, 8000000].map(p => (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {[1500000, 2500000, 4500000, 8000000].map((p) => (
                     <button
                       key={p}
                       type="button"
                       onClick={() => saveDraft({ price: String(p) })}
-                      className={`text-[10px] px-2 py-0.5 rounded border font-semibold transition-all ${
+                      className={`text-xs px-2 py-0.5 rounded border font-semibold transition-colors cursor-pointer tabular-nums ${
                         draft.price === String(p)
-                          ? 'bg-[#8B1E1E] text-white border-[#8B1E1E]'
-                          : 'bg-stone-100 text-stone-700 hover:bg-stone-200 border-stone-200'
+                          ? 'bg-heritage-red text-heritage-paper border-heritage-red'
+                          : 'bg-heritage-surface text-heritage-indigo hover:bg-heritage-border/40 border-heritage-border'
                       }`}
                     >
-                      {(p / 1000000)}tr
+                      {p / 1000000}tr
                     </button>
                   ))}
                 </div>
               </div>
 
               <div>
-                <label className="block text-[13px] font-bold text-black mb-1.5">
-                  Chất liệu chế tác
+                <label
+                  htmlFor="sku-form-material"
+                  className="block text-sm font-bold text-heritage-inkDark mb-1.5"
+                >
+                  {t('artisanStudio.sku.form.material')}
                 </label>
                 <input
+                  id="sku-form-material"
                   type="text"
                   value={draft.materialInfo}
                   onChange={(e) => saveDraft({ materialInfo: e.target.value })}
-                  placeholder="VD: Đất sét Cao Lanh nung củi"
-                  className="w-full px-4 py-2.5 text-[#1677ff] font-semibold bg-white border border-stone-300 rounded-lg text-sm"
+                  placeholder={t('artisanStudio.sku.form.materialPlaceholder')}
+                  className={inputClass}
                 />
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {['Đất Cao Lanh', 'Men lam cổ', 'Men ngọc Celadon', 'Gốm phù sa'].map(m => (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {materialPresets.map((m) => (
                     <button
                       key={m}
                       type="button"
                       onClick={() => saveDraft({ materialInfo: m })}
-                      className="text-[10px] px-2 py-0.5 rounded bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200"
+                      className="text-xs px-2 py-0.5 rounded bg-heritage-surface hover:bg-heritage-border/40 text-heritage-indigo border border-heritage-border cursor-pointer"
                     >
                       {m}
                     </button>
@@ -1526,15 +1958,19 @@ export const ArtisanStudioPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[13px] font-bold text-black mb-1.5">
-                  Kích thước hiện vật
+                <label
+                  htmlFor="sku-form-dimensions"
+                  className="block text-sm font-bold text-heritage-inkDark mb-1.5"
+                >
+                  {t('artisanStudio.sku.form.dimensions')}
                 </label>
                 <input
+                  id="sku-form-dimensions"
                   type="text"
                   value={draft.dimensions}
                   onChange={(e) => saveDraft({ dimensions: e.target.value })}
-                  placeholder="VD: Cao 35cm x ĐK 18cm"
-                  className="w-full px-4 py-2.5 text-[#1677ff] font-semibold bg-white border border-stone-300 rounded-lg text-sm"
+                  placeholder={t('artisanStudio.sku.form.dimensionsPlaceholder')}
+                  className={inputClass}
                 />
               </div>
             </div>
@@ -1551,74 +1987,94 @@ export const ArtisanStudioPage: React.FC = () => {
                 setImageUrl('');
                 saveDraft({ imageUrl: '' });
               }}
-              label="Hình ảnh hiện vật (Tự động nén ≤ 1.5MB bảo vệ bộ nhớ)"
-              helperText="Kéo thả ảnh hoặc chạm để mở máy ảnh điện thoại"
+              label={t('artisanStudio.sku.form.dropzoneLabel')}
+              helperText={t('artisanStudio.sku.form.dropzoneHelper')}
             />
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="text-[13px] font-sans font-bold text-black flex items-center gap-1.5">
-                  <span>Lời tự sự &amp; Hồn cốt tác phẩm</span>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <label
+                  htmlFor="sku-form-story"
+                  className="text-sm font-bold text-heritage-inkDark flex items-center gap-2"
+                >
+                  <span>{t('artisanStudio.sku.form.story')}</span>
                   {isListening && (
-                    <span className="text-xs text-red-600 font-bold">
-                      ● Đang thu âm...
+                    <span className="text-xs text-heritage-danger font-bold">
+                      {t('artisanStudio.sku.form.storyRecording')}
                     </span>
                   )}
                 </label>
                 <button
                   type="button"
                   onClick={toggleSpeech}
-                  className={`text-xs font-bold px-3.5 py-1.5 rounded-lg border transition-all flex items-center gap-1.5 ${
+                  className={`min-h-[44px] text-sm font-bold px-4 py-1.5 rounded-lg border transition-colors flex items-center gap-1.5 cursor-pointer ${
                     isListening
-                      ? 'bg-[#C53030] text-white border-[#C53030]'
-                      : 'bg-white text-[#8B1E1E] border-[#8B1E1E]/40 hover:bg-stone-50'
+                      ? 'bg-heritage-danger text-heritage-paper border-heritage-danger'
+                      : 'bg-heritage-surfaceElevated text-heritage-red border-heritage-red/40 hover:bg-heritage-surface'
                   }`}
                 >
-                  <Mic className="w-3.5 h-3.5" />
-                  <span>{isListening ? 'Dừng Ghi Âm' : 'Nói Để Nhập'}</span>
+                  <Mic className="w-4 h-4" aria-hidden="true" />
+                  <span>
+                    {isListening
+                      ? t('artisanStudio.sku.form.storyStop')
+                      : t('artisanStudio.sku.form.storyMic')}
+                  </span>
                 </button>
               </div>
 
+              {!isSpeechSupported && (
+                <p className="text-xs text-heritage-subtext m-0">
+                  {t('artisanStudio.speechUnsupportedHint')}
+                </p>
+              )}
+
               <textarea
+                id="sku-form-story"
                 rows={3}
                 value={draft.artisanStory}
                 onChange={(e) => saveDraft({ artisanStory: e.target.value })}
-                placeholder="Nghệ nhân có thể bấm nút 'Nói Để Nhập' để kể lại chuyện nghề..."
-                className="w-full px-4 py-2.5 text-[13px] font-sans rounded-lg border border-stone-300 bg-white text-[#1677ff] font-semibold"
+                placeholder={t('artisanStudio.sku.form.storyPlaceholder')}
+                className={inputClass}
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[13px] font-sans font-bold text-black">
-                Video tư liệu chế tác tại xưởng (URL tư liệu làng nghề Việt Nam)
+              <label
+                htmlFor="sku-form-video"
+                className="text-sm font-bold text-heritage-inkDark block"
+              >
+                {t('artisanStudio.sku.form.video')}
               </label>
               <input
+                id="sku-form-video"
                 type="text"
                 value={videoUrl}
                 onChange={(e) => {
                   setVideoUrl(e.target.value);
                   saveDraft({ videoUrl: e.target.value });
                 }}
-                placeholder="https://commons.wikimedia.org/..."
-                className="w-full px-4 py-2.5 text-[13px] font-sans rounded-lg border border-stone-300 bg-white text-[#1677ff]"
+                placeholder="https://commons.wikimedia.org/…"
+                className={inputClass}
               />
             </div>
 
-            <div className="pt-4 border-t border-stone-200 flex items-center justify-end gap-3">
+            <div className="pt-4 border-t border-heritage-border flex items-center justify-end gap-3">
               <button
                 type="button"
+                disabled={isSubmittingSku}
                 onClick={() => setIsModalOpen(false)}
-                className="px-6 py-2.5 rounded-lg text-[13px] font-bold text-white bg-[#1677ff] hover:bg-blue-600 transition-all"
+                className="min-h-[48px] px-6 py-2.5 rounded-lg text-base font-semibold text-heritage-inkDark bg-heritage-surfaceElevated hover:bg-heritage-surface border border-heritage-border transition-colors cursor-pointer disabled:opacity-50"
               >
-                THOÁT
+                {t('common.exit')}
               </button>
 
               <button
                 type="submit"
-                className="px-8 py-2.5 rounded-lg bg-[#1677ff] hover:bg-blue-600 text-white font-bold text-[13px] shadow-sm transition-all flex items-center gap-2"
+                disabled={isSubmittingSku}
+                className="min-h-[48px] px-8 py-2.5 rounded-lg bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper font-bold text-base transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
-                <PlusCircle className="w-4 h-4 text-white" />
-                <span>LƯU DỮ LIỆU</span>
+                <PlusCircle className="w-4 h-4 text-heritage-goldLight" aria-hidden="true" />
+                <span>{isSubmittingSku ? t('modal.saving') : t('common.save')}</span>
               </button>
             </div>
           </form>
@@ -1639,10 +2095,7 @@ export const ArtisanStudioPage: React.FC = () => {
         onClose={() => setIsQrScannerOpen(false)}
         onScanSuccess={(scannedCode) => {
           setIsQrScannerOpen(false);
-          Modal.info({
-            title: 'BHTT',
-            content: `Đã nhận diện mã QR Hộ Chiếu Di Sản: ${scannedCode}`,
-          });
+          toast.success(t('artisanStudio.qrRecognized', { code: scannedCode }));
         }}
       />
     </div>

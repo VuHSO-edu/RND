@@ -1,21 +1,22 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useId } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import L from 'leaflet';
-import { 
-  MapPin, 
-  Navigation, 
-  Search, 
-  Compass, 
-  Tag, 
+import { Modal } from 'antd';
+import {
+  MapPin,
+  Navigation,
+  Search,
+  Compass,
+  Tag,
   ChevronRight,
   Layers,
   Plus,
   Crosshair,
   MapPinned,
-  Landmark,
   Edit3,
-  Save,
-  ShieldCheck
+  ShieldCheck,
+  ExternalLink,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { fetchVillages, CraftVillage } from '../../../services/heritageApi';
@@ -494,16 +495,41 @@ export const FALLBACK_MAP_LOCATIONS: CustomLocation[] = [
   }
 ];
 
+type CraftVillageEntry = CraftVillage & { addressLine?: string };
+
+interface MapWindowActions extends Window {
+  editVillageModal?: (villageId: number) => void;
+  createNewVillageAtCoords?: (lat: number, lng: number) => void;
+}
+
+const POPUP_PIN_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+
+const POPUP_AWARD_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>';
+
 interface HeritageMapPageProps {
   onNavigateCatalog?: (villageSlug?: string) => void;
 }
 
 export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCatalog }) => {
-  const { t } = useTranslation();
+  const { t } = useTranslation('discovery');
+  const navigate = useNavigate();
+  const formRef = useRef<HTMLFormElement>(null);
+  const editNameId = useId();
+  const editProvinceId = useId();
+  const editRegionId = useId();
+  const editYearId = useId();
+  const editAddressId = useId();
+  const editHistoryId = useId();
+  const editProductsId = useId();
+  const editCoverId = useId();
+
   const currentUserRole = useAuthStore((state) => state.user?.role);
-  const canEditMap = currentUserRole === 'VILLAGE_ADMIN' || currentUserRole === 'SUPER_ADMIN';
-  const [villages, setVillages] = useState<CraftVillage[]>(FALLBACK_VILLAGES);
-  const [selectedVillage, setSelectedVillage] = useState<CraftVillage>(FALLBACK_VILLAGES[0]);
+  const normalizedRole = currentUserRole?.replace(/^ROLE_/, '');
+  const canEditMap = normalizedRole === 'VILLAGE_ADMIN' || normalizedRole === 'SUPER_ADMIN';
+  const [villages, setVillages] = useState<CraftVillageEntry[]>(FALLBACK_VILLAGES);
+  const [selectedVillage, setSelectedVillage] = useState<CraftVillageEntry>(FALLBACK_VILLAGES[0]);
   const [villageProductsMap, setVillageProductsMap] = useState<Record<string, string[]>>(VILLAGE_PRODUCTS);
   const [mapLocations, setMapLocations] = useState<CustomLocation[]>(FALLBACK_MAP_LOCATIONS);
 
@@ -514,7 +540,6 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
   const [showGestureTooltip, setShowGestureTooltip] = useState<boolean>(false);
   const [isLocating, setIsLocating] = useState<boolean>(false);
 
-  // State cho Modal/Form Chỉnh Sửa & Nhập Thông Tin Làng Nghề (Cả trên Thẻ Chi Tiết và Popup Bản Đồ)
   const [isEditVillageModalOpen, setIsEditVillageModalOpen] = useState(false);
   const [isNewVillageEntry, setIsNewVillageEntry] = useState(false);
   const [editForm, setEditForm] = useState({
@@ -527,84 +552,83 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
     latitude: '20.9781',
     longitude: '105.9125',
     products: '',
-    coverImageUrl: ''
+    coverImageUrl: '',
   });
   const [editFormError, setEditFormError] = useState<string | null>(null);
   const [isFormDirty, setIsFormDirty] = useState(false);
-  
-  // Leaflet Map References
+
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersRef = useRef<Record<number, L.Marker>>({});
   const locationMarkersRef = useRef<L.Marker[]>([]);
   const userLocationMarkerRef = useRef<L.CircleMarker | null>(null);
 
-  // Mở Form chỉnh sửa / nhập thông tin làng nghề
-  const handleOpenEditVillage = (village: CraftVillage, isNew = false) => {
+  const handleOpenEditVillage = (village: CraftVillageEntry, isNew = false) => {
     setIsNewVillageEntry(isNew);
     setEditFormError(null);
     setIsFormDirty(false);
 
     const prods = villageProductsMap[village.slug] || ['Sản phẩm thủ công truyền thống'];
-    const adminAddress = (village as any).addressLine || (
-      village.province === 'Hà Nội' && village.name.includes('Bát Tràng')
+    const adminAddress =
+      village.addressLine ||
+      (village.province === 'Hà Nội' && village.name.includes('Bát Tràng')
         ? 'Xã Bát Tràng, Huyện Gia Lâm, Hà Nội'
         : village.name.includes('Vạn Phúc')
-        ? 'Phường Vạn Phúc, Quận Hà Đông, Hà Nội'
-        : `${village.name}, ${village.province}`
-    );
+          ? 'Phường Vạn Phúc, Quận Hà Đông, Hà Nội'
+          : `${village.name}, ${village.province}`);
 
     setEditForm({
       name: isNew ? '' : village.name,
       province: village.province || 'Hà Nội',
       region: village.region || 'Bac_Bo',
-      historicalSummary: isNew ? '' : (village.historicalSummary || ''),
+      historicalSummary: isNew ? '' : village.historicalSummary || '',
       addressLine: adminAddress,
       foundingYearEstimate: String(village.foundingYearEstimate || 1352),
       latitude: String(village.latitude || 20.9781),
       longitude: String(village.longitude || 105.9125),
       products: isNew ? 'Gốm sứ, Đồ thủ công' : prods.join(', '),
-      coverImageUrl: isNew 
-        ? VIETNAM_VILLAGE_IMAGES.BAT_TRANG 
-        : (village.coverImageUrl || '')
+      coverImageUrl: isNew ? VIETNAM_VILLAGE_IMAGES.BAT_TRANG : village.coverImageUrl || '',
     });
 
     setIsEditVillageModalOpen(true);
   };
 
-  // Lưu thông tin làng nghề sau khi chỉnh sửa
   const handleSaveVillage = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setEditFormError(null);
 
     const name = editForm.name.trim();
     if (!name) {
-      setEditFormError('Vui lòng nhập tên làng nghề di sản.');
+      setEditFormError(t('map.editModal.errName'));
       return;
     }
 
     const lat = parseFloat(editForm.latitude);
     const lng = parseFloat(editForm.longitude);
-    if (isNaN(lat) || lat < -90 || lat > 90) {
-      setEditFormError('Vĩ độ không hợp lệ. Vui lòng nhập trong khoảng [-90..90].');
+    if (Number.isNaN(lat) || lat < -90 || lat > 90) {
+      setEditFormError(t('map.editModal.errLat'));
       return;
     }
-    if (isNaN(lng) || lng < -180 || lng > 180) {
-      setEditFormError('Kinh độ không hợp lệ. Vui lòng nhập trong khoảng [-180..180].');
+    if (Number.isNaN(lng) || lng < -180 || lng > 180) {
+      setEditFormError(t('map.editModal.errLng'));
       return;
     }
 
     const foundingYear = parseInt(editForm.foundingYearEstimate, 10);
-    if (isNaN(foundingYear) || foundingYear < 0 || foundingYear > 2026) {
-      setEditFormError('Thời gian khởi lập nghề không hợp lệ (nhập năm từ 0 đến 2026).');
+    if (Number.isNaN(foundingYear) || foundingYear < 0 || foundingYear > 2026) {
+      setEditFormError(t('map.editModal.errYear'));
       return;
     }
 
-    const slug = isNewVillageEntry 
-      ? name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '-') 
+    const slug = isNewVillageEntry
+      ? name
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]/g, '-')
       : selectedVillage.slug;
 
-    const newVillageData: CraftVillage = {
+    const newVillageData: CraftVillageEntry = {
       id: isNewVillageEntry ? Date.now() : selectedVillage.id,
       name,
       slug,
@@ -615,35 +639,36 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
       latitude: lat,
       longitude: lng,
       coverImageUrl: editForm.coverImageUrl.trim() || VIETNAM_VILLAGE_IMAGES.BAT_TRANG,
-      ...({ addressLine: editForm.addressLine.trim() } as any)
+      addressLine: editForm.addressLine.trim(),
     };
 
-    // Cập nhật danh sách tác phẩm
-    const prodList = editForm.products.split(',').map((p) => p.trim()).filter(Boolean);
+    const prodList = editForm.products
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
     setVillageProductsMap((prev) => ({
       ...prev,
-      [slug]: prodList.length > 0 ? prodList : ['Tác phẩm di sản thủ công']
+      [slug]: prodList.length > 0 ? prodList : ['Tác phẩm di sản thủ công'],
     }));
 
     if (isNewVillageEntry) {
       setVillages((prev) => [newVillageData, ...prev]);
       setSelectedVillage(newVillageData);
-      toast.success('BHTT: Đã thêm mới làng nghề di sản thành công!');
+      toast.success(t('map.editModal.toastCreated'));
     } else {
-      setVillages((prev) => prev.map((v) => v.id === newVillageData.id ? newVillageData : v));
+      setVillages((prev) => prev.map((v) => (v.id === newVillageData.id ? newVillageData : v)));
       setSelectedVillage(newVillageData);
-      toast.success('BHTT: Đã lưu thông tin làng nghề thành công!');
+      toast.success(t('map.editModal.toastUpdated'));
     }
 
-    // Bay tới vị trí marker mới trên bản đồ
     if (mapInstanceRef.current) {
       mapInstanceRef.current.flyTo([lat, lng], 13, { duration: 1.2 });
     }
 
+    setIsFormDirty(false);
     setIsEditVillageModalOpen(false);
   };
 
-  // 1. Tải danh sách làng nghề và các điểm di sản vệ tinh từ API
   const loadVillages = () => {
     fetchVillages()
       .then((data) => {
@@ -652,20 +677,22 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
           setSelectedVillage(data[0]);
         }
       })
-      .catch((err) => console.log('Sử dụng dữ liệu làng nghề tiêu biểu cục bộ:', err));
+      .catch(() => {
+        setVillages(FALLBACK_VILLAGES);
+      });
   };
 
   const loadMapLocations = () => {
-    apiClient.get('/map/locations')
-      .then((res: any) => {
+    apiClient
+      .get<unknown, { data?: CustomLocation[] }>('/map/locations')
+      .then((res) => {
         if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
           setMapLocations(res.data);
         } else {
           setMapLocations(FALLBACK_MAP_LOCATIONS);
         }
       })
-      .catch((err) => {
-        console.log('Không thể tải điểm di sản từ server, kích hoạt 20 điểm DS001-DS020:', err);
+      .catch(() => {
         setMapLocations(FALLBACK_MAP_LOCATIONS);
       });
   };
@@ -698,14 +725,14 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
     }
 
     const container = mapContainerRef.current;
-    let gestureTimer: any = null;
+    let gestureTimer: number | null = null;
 
     const handleTouchStart = (e: TouchEvent) => {
       if (e.touches.length === 1) {
         map.dragging.disable();
         setShowGestureTooltip(true);
-        clearTimeout(gestureTimer);
-        gestureTimer = setTimeout(() => setShowGestureTooltip(false), 1800);
+        if (gestureTimer) window.clearTimeout(gestureTimer);
+        gestureTimer = window.setTimeout(() => setShowGestureTooltip(false), 1800);
       } else if (e.touches.length >= 2) {
         map.dragging.enable();
         setShowGestureTooltip(false);
@@ -763,20 +790,20 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
     map.on('click', (e: L.LeafletMouseEvent) => {
       const lat = e.latlng.lat;
       const lng = e.latlng.lng;
-      const role = useAuthStore.getState().user?.role;
+      const role = useAuthStore.getState().user?.role?.replace(/^ROLE_/, '');
       const isAdmin = role === 'VILLAGE_ADMIN' || role === 'SUPER_ADMIN';
       const clickPopupHtml = `
-        <div style="font-family: 'Be Vietnam Pro', sans-serif; padding: 6px 10px; text-align: center; min-width: 220px;">
-          <div style="font-size: 11px; font-weight: bold; color: #1C2D37; margin-bottom: 4px;">
+        <div style="font-family: 'Be Vietnam Pro', sans-serif; padding: 8px 12px; text-align: center; min-width: 220px; background: #FFFDF9;">
+          <div style="font-size: 12px; font-weight: bold; color: #1A365D; margin-bottom: 4px;">
             Tọa độ GPS đã chọn
           </div>
-          <div style="font-size: 10px; color: #687782; font-family: monospace; margin-bottom: 8px;">
+          <div style="font-size: 12px; color: #5C5346; font-family: monospace; margin-bottom: 8px;">
             ${lat.toFixed(4)}, ${lng.toFixed(4)}
           </div>
           ${isAdmin ? `
           <button onclick="window.createNewVillageAtCoords(${lat}, ${lng})"
-                  style="width: 100%; font-size: 11px; font-weight: bold; background: #8B1E1E; color: #ffffff; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
-            <span>+ Nhập Thông Tin Làng Nghề Tại Đây</span>
+                  style="width: 100%; font-size: 12px; font-weight: bold; background: var(--color-primary); color: var(--color-ink-inverse); border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
+            <span>+ Nhập thông tin làng nghề tại đây</span>
           </button>
           ` : ''}
         </div>
@@ -799,7 +826,8 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
 
   // Đăng ký các hàm toàn cục xử lý sự kiện click trên Popup HTML của Leaflet
   useEffect(() => {
-    (window as any).editVillageModal = (villageId: number) => {
+    const win = window as MapWindowActions;
+    win.editVillageModal = (villageId: number) => {
       const target = villages.find((item) => item.id === villageId);
       if (target) {
         setSelectedVillage(target);
@@ -807,8 +835,8 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
       }
     };
 
-    (window as any).createNewVillageAtCoords = (lat: number, lng: number) => {
-      const draftVillage: CraftVillage = {
+    win.createNewVillageAtCoords = (lat: number, lng: number) => {
+      const draftVillage: CraftVillageEntry = {
         id: Date.now(),
         name: '',
         slug: 'lang-nghe-moi',
@@ -818,14 +846,14 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
         foundingYearEstimate: 1500,
         latitude: lat,
         longitude: lng,
-        coverImageUrl: VIETNAM_VILLAGE_IMAGES.BAT_TRANG
+        coverImageUrl: VIETNAM_VILLAGE_IMAGES.BAT_TRANG,
       };
       handleOpenEditVillage(draftVillage, true);
     };
 
     return () => {
-      delete (window as any).editVillageModal;
-      delete (window as any).createNewVillageAtCoords;
+      delete win.editVillageModal;
+      delete win.createNewVillageAtCoords;
     };
   }, [villages, villageProductsMap]);
 
@@ -870,46 +898,47 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
       const products = (villageProductsMap[v.slug] || VILLAGE_PRODUCTS[v.slug] || ['Sản phẩm thủ công truyền thống']).slice(0, 3).join(', ');
 
       const popupHtml = `
-        <div style="width: 290px; overflow: hidden; border-radius: 14px; font-family: 'Be Vietnam Pro', sans-serif; background: #ffffff;">
+        <div style="width: 290px; overflow: hidden; border-radius: 14px; font-family: 'Be Vietnam Pro', sans-serif; background: #FFFDF9;">
           ${v.coverImageUrl ? `
-            <div style="position: relative; width: 100%; height: 120px; overflow: hidden; background: #cbd5e1;">
+            <div style="position: relative; width: 100%; height: 120px; overflow: hidden; background: #F5EFE6;">
               <img src="${v.coverImageUrl}" alt="${v.name}" onerror="this.onerror=null;this.src='/images/heritage/fallback/heritage-category-fallbacks.svg';" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
-              <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.5) 0%, transparent 60%);"></div>
-              <span style="position: absolute; bottom: 8px; left: 8px; background: rgba(139, 30, 30, 0.95); color: #ffffff; font-size: 10px; font-weight: bold; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px;">
-                Di Sản Làng Nghề
+              <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(20,42,74,0.55) 0%, transparent 60%);"></div>
+              <span style="position: absolute; bottom: 8px; left: 8px; background: #8B1E1E; color: #FDFBF7; font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 4px;">
+                Di sản làng nghề
               </span>
             </div>
           ` : ''}
           <div style="padding: 12px 14px 14px 14px;">
-            <h3 style="margin: 0; font-size: 15px; font-weight: bold; color: #1C2D37; line-height: 1.25;">${v.name}</h3>
-            <p style="margin: 3px 0 6px 0; font-size: 11px; color: #687782; display: flex; align-items: center; gap: 3px;">
-              ${v.province} • ${regionName}
+            <h3 style="margin: 0; font-size: 15px; font-weight: bold; color: #1A365D; line-height: 1.25;">${v.name}</h3>
+            <p style="margin: 3px 0 6px 0; font-size: 12px; color: #5C5346; display: flex; align-items: center; gap: 4px;">
+              ${v.province}, ${regionName}
             </p>
 
-            <div style="margin: 7px 0; padding: 6px 10px; background: #FDFBF7; border-left: 3px solid #8B1E1E; border-radius: 4px; border-top: 1px solid #E8DEC8; border-right: 1px solid #E8DEC8; border-bottom: 1px solid #E8DEC8;">
-              <div style="font-size: 11px; font-weight: bold; color: #8B1E1E;">
+            <div style="margin: 7px 0; padding: 8px 10px; background: #FDFBF7; border: 1px solid #E8DEC8; border-radius: 6px;">
+              <div style="font-size: 12px; font-weight: bold; color: #8B1E1E;">
                 Niên đại: Khởi lập ~${v.foundingYearEstimate} (Hơn ${age} năm)
               </div>
-              <div style="font-size: 11px; color: #2D3748; margin-top: 3px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+              <div style="font-size: 12px; color: #1F2937; margin-top: 3px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
                 ${v.historicalSummary || 'Làng nghề di sản truyền thống tiêu biểu của dân tộc.'}
               </div>
             </div>
 
-            <div style="margin: 6px 0 10px 0; font-size: 11px; color: #2D3748; line-height: 1.35;">
-              <strong style="color: #1C2D37;">Tác phẩm tiêu biểu:</strong> ${products}
+            <div style="margin: 6px 0 10px 0; font-size: 12px; color: #1F2937; line-height: 1.35;">
+              <strong style="color: #1A365D;">Tác phẩm tiêu biểu:</strong> ${products}
             </div>
 
             <div style="display: flex; gap: 6px; margin-top: 10px;">
               <a href="https://www.google.com/maps/dir/?api=1&destination=${v.latitude},${v.longitude}" 
                  target="_blank" 
                  rel="noreferrer"
-                 style="flex: 1; text-align: center; font-size: 11px; font-weight: bold; background: #1A365D; color: #ffffff; padding: 7px 6px; border-radius: 6px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 3px;">
+                 style="flex: 1; text-align: center; font-size: 12px; font-weight: bold; background: #1A365D; color: #FDFBF7; padding: 7px 6px; border-radius: 6px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 4px;">
+                ${POPUP_PIN_SVG}
                 <span>Chỉ đường GPS</span>
               </a>
               ${canEditMap ? `
               <button onclick="window.editVillageModal(${v.id})"
-                      style="flex: 1; font-size: 11px; font-weight: bold; background: #8B1E1E; color: #ffffff; border: 1px solid #5c1010; padding: 7px 6px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px;">
-                <span>Sửa Điểm Này</span>
+                      style="flex: 1; font-size: 12px; font-weight: bold; background: #8B1E1E; color: #FDFBF7; border: 1px solid #731818; padding: 7px 6px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
+                <span>Sửa điểm này</span>
               </button>
               ` : ''}
             </div>
@@ -984,71 +1013,72 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
         html: `
           <div style="
             background-color: ${pinColor};
-            color: white;
-            width: 30px;
-            height: 30px;
+            color: #FDFBF7;
+            width: 34px;
+            height: 34px;
             border-radius: 50% 50% 50% 0;
             transform: rotate(-45deg);
             display: flex;
             align-items: center;
             justify-content: center;
-            border: 2px solid white;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+            border: 2px solid #FDFBF7;
+            box-shadow: 0 4px 10px rgba(28,45,55,0.3);
             cursor: pointer;
-            transition: transform 0.2s;
           ">
-            <div style="transform: rotate(45deg); font-size: 10px; font-weight: bold; font-family: sans-serif;">${pinCode}</div>
+            <div style="transform: rotate(45deg); font-size: 12px; font-weight: bold; font-family: 'Be Vietnam Pro', sans-serif;">${pinCode}</div>
           </div>
         `,
-        iconSize: [30, 30],
-        iconAnchor: [15, 30],
-        popupAnchor: [0, -30]
+        iconSize: [34, 34],
+        iconAnchor: [17, 34],
+        popupAnchor: [0, -34]
       });
 
       const locMarker = L.marker([loc.latitude, loc.longitude], { icon: locIcon }).addTo(map);
 
       const locPopupHtml = `
-        <div style="width: 290px; overflow: hidden; border-radius: 12px; font-family: 'Be Vietnam Pro', sans-serif; background: #ffffff;">
+        <div style="width: 290px; overflow: hidden; border-radius: 12px; font-family: 'Be Vietnam Pro', sans-serif; background: #FFFDF9;">
           ${loc.imageUrl ? `
-            <div style="position: relative; width: 100%; height: 120px; overflow: hidden; background: #cbd5e1;">
+            <div style="position: relative; width: 100%; height: 120px; overflow: hidden; background: #F5EFE6;">
               <img src="${loc.imageUrl}" alt="${loc.title}" onerror="this.onerror=null;this.src='/images/heritage/fallback/heritage-category-fallbacks.svg';" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
-              <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 60%);"></div>
-              <span style="position: absolute; bottom: 8px; left: 8px; background: ${pinColor}; color: #ffffff; font-size: 10px; font-weight: bold; padding: 2px 8px; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.3);">
+              <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(20,42,74,0.55) 0%, transparent 60%);"></div>
+              <span style="position: absolute; bottom: 8px; left: 8px; background: ${pinColor}; color: #FDFBF7; font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 4px;">
                 ${categoryLabel}
               </span>
             </div>
           ` : `
             <div style="padding: 10px 14px 0 14px;">
-              <span style="background: ${pinColor}; color: #ffffff; font-size: 10px; font-weight: bold; padding: 2px 8px; border-radius: 4px;">
+              <span style="background: ${pinColor}; color: #FDFBF7; font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 4px;">
                 ${categoryLabel}
               </span>
             </div>
           `}
           <div style="padding: 12px 14px 14px 14px;">
             <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 4px;">
-              <h4 style="margin: 0; font-size: 14px; font-weight: bold; color: #1C2D37; line-height: 1.3;">${loc.title}</h4>
-              ${loc.code ? `<span style="font-size: 10px; font-family: monospace; font-weight: bold; color: #64748b; background: #f1f5f9; padding: 1px 5px; border-radius: 3px;">${loc.code}</span>` : ''}
+              <h4 style="margin: 0; font-size: 14px; font-weight: bold; color: #1A365D; line-height: 1.3;">${loc.title}</h4>
+              ${loc.code ? `<span style="font-size: 12px; font-family: monospace; font-weight: bold; color: #5C5346; background: #F5EFE6; padding: 1px 5px; border-radius: 3px;">${loc.code}</span>` : ''}
             </div>
             
             ${loc.district ? `
-              <p style="margin: 3px 0 6px 0; font-size: 11px; color: #64748b; display: flex; align-items: center; gap: 3px;">
-                📍 ${loc.district} • Hà Nội
+              <p style="margin: 3px 0 6px 0; font-size: 12px; color: #5C5346; display: flex; align-items: center; gap: 4px;">
+                ${POPUP_PIN_SVG}
+                <span>${loc.district}, Hà Nội</span>
               </p>
             ` : ''}
 
             ${loc.rankingLevel ? `
-              <div style="margin: 6px 0; font-size: 10.5px; font-weight: bold; color: ${pinColor}; background: #fef2f2; padding: 3px 8px; border-radius: 4px; border: 1px dashed ${pinColor}40;">
-                ⭐ ${loc.rankingLevel}
+              <div style="margin: 6px 0; font-size: 12px; font-weight: bold; color: ${pinColor}; background: #FBF9F5; padding: 4px 8px; border-radius: 4px; border: 1px solid #E8DEC8; display: flex; align-items: center; gap: 4px;">
+                ${POPUP_AWARD_SVG}
+                <span>${loc.rankingLevel}</span>
               </div>
             ` : ''}
 
-            <p style="margin: 6px 0; font-size: 11px; color: #334155; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
+            <p style="margin: 6px 0; font-size: 12px; color: #1F2937; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
               ${loc.description || ''}
             </p>
 
             ${loc.functions ? `
-              <div style="margin: 6px 0 10px 0; font-size: 10px; color: #475569; background: #f8fafc; padding: 4px 6px; border-radius: 4px; border: 1px solid #e2e8f0;">
-                <strong style="color: #0f172a;">Tính năng số:</strong> ${loc.functions}
+              <div style="margin: 6px 0 10px 0; font-size: 12px; color: #5C5346; background: #F5EFE6; padding: 4px 6px; border-radius: 4px; border: 1px solid #E8DEC8;">
+                <strong style="color: #1A365D;">Tính năng số:</strong> ${loc.functions}
               </div>
             ` : ''}
 
@@ -1056,8 +1086,9 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
               <a href="https://www.google.com/maps/dir/?api=1&destination=${loc.latitude},${loc.longitude}" 
                  target="_blank" 
                  rel="noreferrer"
-                 style="flex: 1; text-align: center; font-size: 11px; font-weight: bold; background: #1677ff; color: #ffffff; padding: 6px 8px; border-radius: 6px; text-decoration: none; box-shadow: 0 2px 4px rgba(22,119,255,0.25);">
-                📍 Dẫn đường GPS
+                 style="flex: 1; text-align: center; font-size: 12px; font-weight: bold; background: #1A365D; color: #FDFBF7; padding: 6px 8px; border-radius: 6px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 4px;">
+                ${POPUP_PIN_SVG}
+                <span>Dẫn đường GPS</span>
               </a>
             </div>
           </div>
@@ -1072,7 +1103,18 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
   // 5. Tính năng "Vị trí của tôi" (GPS Locator)
   const handleLocateMe = () => {
     if (!navigator.geolocation) {
-      alert('Trình duyệt của bạn không hỗ trợ định vị GPS');
+      Modal.warning({
+        title: 'BHTT',
+        zIndex: 10010,
+        okButtonProps: {
+          style: {
+            backgroundColor: 'var(--color-primary)',
+            borderColor: 'var(--color-primary)',
+            color: 'var(--color-ink-inverse)',
+          },
+        },
+        content: t('map.gpsUnsupported'),
+      });
       return;
     }
     setIsLocating(true);
@@ -1090,38 +1132,53 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
 
           userLocationMarkerRef.current = L.circleMarker([latitude, longitude], {
             radius: 9,
-            fillColor: '#1677ff',
-            color: '#ffffff',
+            fillColor: '#1A365D',
+            color: '#FDFBF7',
             weight: 3,
             opacity: 1,
-            fillOpacity: 0.95
+            fillOpacity: 0.95,
           }).addTo(map);
 
-          userLocationMarkerRef.current.bindPopup(`
-            <div style="font-family: 'Be Vietnam Pro', sans-serif; padding: 6px;">
-              <b style="color: #1677ff; font-size: 13px;">📍 Vị trí hiện tại của bạn</b>
-              <p style="margin: 2px 0 0 0; font-size: 11px; color: #666;">Độ chính xác: ±${Math.round(accuracy)}m</p>
+          userLocationMarkerRef.current
+            .bindPopup(
+              `
+            <div style="font-family: 'Be Vietnam Pro', sans-serif; padding: 6px; background: #FFFDF9;">
+              <b style="color: #1A365D; font-size: 13px; display: flex; align-items: center; gap: 4px;">${POPUP_PIN_SVG}<span>Vị trí hiện tại của bạn</span></b>
+              <p style="margin: 2px 0 0 0; font-size: 12px; color: #5C5346;">Độ chính xác: ±${Math.round(accuracy)}m</p>
             </div>
-          `).openPopup();
+          `
+            )
+            .openPopup();
         }
       },
       (err) => {
         setIsLocating(false);
-        alert('Không thể xác định vị trí GPS: ' + err.message);
+        Modal.error({
+          title: 'BHTT',
+          zIndex: 10010,
+          okButtonProps: {
+            style: {
+              backgroundColor: 'var(--color-primary)',
+              borderColor: 'var(--color-primary)',
+              color: 'var(--color-ink-inverse)',
+            },
+          },
+          content: t('map.gpsError', { message: err.message }),
+        });
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
   };
 
   // 6. Khi chọn một làng nghề từ cột trái -> Bản đồ tự động FlyTo
-  const handleSelectVillage = (village: CraftVillage) => {
+  const handleSelectVillage = (village: CraftVillageEntry) => {
     setSelectedVillage(village);
     const map = mapInstanceRef.current;
     if (map) {
       map.flyTo([village.latitude, village.longitude], 14, {
-        duration: 1.2
+        duration: 1.2,
       });
-      setTimeout(() => {
+      window.setTimeout(() => {
         const marker = markersRef.current[village.id];
         if (marker) {
           marker.openPopup();
@@ -1132,70 +1189,79 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
 
   // 7. Bộ lọc vùng miền
   const REGION_TABS = [
-    { key: 'ALL', label: 'Tất cả' },
-    { key: 'Bac_Bo', label: 'Bắc Bộ' },
-    { key: 'Trung_Bo', label: 'Trung Bộ' },
-    { key: 'Tay_Nguyen', label: 'Tây Nguyên' },
-    { key: 'Nam_Bo', label: 'Nam Bộ' }
+    { key: 'ALL', label: t('map.regions.ALL') },
+    { key: 'Bac_Bo', label: t('map.regions.Bac_Bo') },
+    { key: 'Trung_Bo', label: t('map.regions.Trung_Bo') },
+    { key: 'Tay_Nguyen', label: t('map.regions.Tay_Nguyen') },
+    { key: 'Nam_Bo', label: t('map.regions.Nam_Bo') },
   ];
 
   const filteredVillages = villages.filter((v) => {
     const matchRegion = activeRegion === 'ALL' || v.region === activeRegion;
-    const matchKeyword = !searchKeyword.trim() || 
+    const matchKeyword =
+      !searchKeyword.trim() ||
       v.name.toLowerCase().includes(searchKeyword.toLowerCase()) ||
       v.province.toLowerCase().includes(searchKeyword.toLowerCase()) ||
       v.historicalSummary.toLowerCase().includes(searchKeyword.toLowerCase());
     return matchRegion && matchKeyword;
   });
 
+  const getRegionDisplayName = (regionCode: string) => {
+    if (regionCode === 'Bac_Bo') return t('map.regionNames.Bac_Bo');
+    if (regionCode === 'Trung_Bo') return t('map.regionNames.Trung_Bo');
+    if (regionCode === 'Tay_Nguyen') return t('map.regionNames.Tay_Nguyen');
+    return t('map.regionNames.Nam_Bo');
+  };
+
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 space-y-6 font-serif">
+    <div className="max-w-7xl mx-auto px-4 py-8 space-y-6 font-sans">
       {/* Header Bản Đồ Số */}
-      <div className="space-y-4 pb-4 border-b border-heritage-brass/30">
+      <div className="space-y-4 pb-4 border-b border-heritage-border">
         <div>
-          <span className="text-xs uppercase tracking-widest text-heritage-terracotta font-bold font-sans">
-            Hệ Thống Địa Lý &amp; Không Gian Văn Hóa
+          <span className="text-xs text-heritage-terracotta font-bold font-sans block">
+            {t('map.eyebrow')}
           </span>
-          <h1 className="text-3xl md:text-4xl font-bold text-heritage-indigo mt-1">
-            Bản Đồ Số Làng Nghề Di Sản Việt Nam
+          <h1 className="text-3xl md:text-4xl font-heading font-bold text-heritage-indigo mt-1">
+            {t('map.heading')}
           </h1>
-          <p className="text-sm text-gray-600 mt-1">
-            Khám phá trực quan các nôi văn hóa thủ công truyền thống qua bản đồ tương tác và định vị GPS thực tế
-          </p>
+          <p className="text-sm text-heritage-subtext mt-1">{t('map.subtitle')}</p>
         </div>
 
         {/* Thanh công cụ: Nút Nhập Liệu / Người Dùng & Bộ Lọc Vùng Miền */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <CanAccess allowedRoles={['VILLAGE_ADMIN', 'SUPER_ADMIN']}>
               <button
+                type="button"
                 onClick={() => setIsDataModalOpen(true)}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#8B1E1E] hover:brightness-110 transition-all shadow-xs font-sans cursor-pointer"
-                title="Nhập liệu tác phẩm hoặc làng nghề mới"
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-heritage-paper bg-heritage-red hover:bg-heritage-hoverRed transition-colors font-sans cursor-pointer"
+                title={t('map.addEntryTitle')}
               >
-                <Plus className="w-4 h-4" />
-                <span>+ Nhập Liệu Di Sản</span>
+                <Plus className="w-4 h-4" aria-hidden="true" />
+                <span>{t('map.addEntry')}</span>
               </button>
             </CanAccess>
             <button
+              type="button"
               onClick={() => setIsProposeModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#1A365D] bg-emerald-50 hover:bg-emerald-100 transition-all border border-emerald-300 shadow-xs font-sans cursor-pointer"
-              title="Đề xuất thêm điểm di sản hoặc check-in mới"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-heritage-indigo bg-heritage-celadon/10 hover:bg-heritage-celadon/20 transition-colors border border-heritage-celadon/40 font-sans cursor-pointer"
+              title={t('map.proposeTitle')}
             >
-              <MapPinned className="w-4 h-4 text-emerald-700" />
-              <span>Đề Xuất Điểm Mới</span>
+              <MapPinned className="w-4 h-4 text-heritage-celadon" aria-hidden="true" />
+              <span>{t('map.proposeLocation')}</span>
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 bg-stone-100 p-1.5 rounded-xl border border-stone-200">
+          <div className="flex flex-wrap items-center gap-1 bg-heritage-surface p-1.5 rounded-xl border border-heritage-border">
             {REGION_TABS.map((tab) => (
               <button
                 key={tab.key}
+                type="button"
                 onClick={() => setActiveRegion(tab.key)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   activeRegion === tab.key
-                    ? 'bg-heritage-indigo text-white shadow-sm font-bold'
-                    : 'text-gray-600 hover:text-heritage-indigo hover:bg-stone-200'
+                    ? 'bg-heritage-indigo text-heritage-paper font-bold'
+                    : 'text-heritage-subtext hover:text-heritage-indigo hover:bg-heritage-surfaceElevated'
                 }`}
               >
                 {tab.label}
@@ -1209,22 +1275,26 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* CỘT TRÁI: Tìm kiếm & Danh mục Làng nghề */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="bg-white p-4 rounded-xl border border-heritage-indigo/15 shadow-sm space-y-2">
+          <div className="bg-heritage-surfaceElevated p-4 rounded-xl border border-heritage-border shadow-heritage-card space-y-2">
             <div className="relative">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+              <Search className="w-4 h-4 text-heritage-subtext absolute left-3 top-3" aria-hidden="true" />
               <input
                 type="text"
-                placeholder="Tìm làng nghề, tỉnh thành..."
+                placeholder={t('map.searchPlaceholder')}
                 value={searchKeyword}
                 onChange={(e) => setSearchKeyword(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-xs border rounded-lg focus:outline-none focus:ring-1 focus:ring-heritage-indigo text-heritage-indigo bg-stone-50"
+                className="w-full pl-9 pr-3 py-2 text-xs border border-heritage-border rounded-lg focus:outline-none focus:border-heritage-indigo text-heritage-indigo bg-heritage-paperWarm"
               />
             </div>
-            <div className="flex items-center justify-between text-[11px] text-gray-500 font-sans px-1">
-              <span>Hiển thị <strong>{filteredVillages.length}</strong> / {villages.length} làng nghề</span>
+            <div className="flex items-center justify-between text-xs text-heritage-subtext font-sans px-1 tabular-nums">
+              <span>{t('map.showingCount', { filtered: filteredVillages.length, total: villages.length })}</span>
               {searchKeyword && (
-                <button onClick={() => setSearchKeyword('')} className="text-heritage-terracotta hover:underline">
-                  Xóa tìm kiếm
+                <button
+                  type="button"
+                  onClick={() => setSearchKeyword('')}
+                  className="text-heritage-red hover:underline cursor-pointer"
+                >
+                  {t('map.clearSearch')}
                 </button>
               )}
             </div>
@@ -1233,35 +1303,50 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
           {/* Danh Sách Làng Nghề */}
           <div className="space-y-3 max-h-[520px] lg:max-h-[580px] overflow-y-auto pr-1">
             {filteredVillages.length === 0 ? (
-              <div className="p-8 bg-white rounded-xl border text-center text-gray-500 text-xs">
-                Không tìm thấy làng nghề phù hợp với từ khóa "{searchKeyword}".
+              <div className="p-8 bg-heritage-surfaceElevated rounded-xl border border-heritage-border text-center text-heritage-subtext text-xs">
+                {t('map.emptySearch', { keyword: searchKeyword })}
               </div>
             ) : (
               filteredVillages.map((village) => {
                 const isSelected = selectedVillage?.id === village.id;
                 return (
-                  <div
+                  <button
                     key={village.id}
+                    type="button"
+                    aria-pressed={isSelected}
                     onClick={() => handleSelectVillage(village)}
-                    className={`p-4 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
+                    className={`w-full text-left p-4 rounded-xl border transition-colors cursor-pointer flex items-center justify-between ${
                       isSelected
-                        ? 'bg-white border-heritage-terracotta shadow-md ring-2 ring-heritage-terracotta/20'
-                        : 'bg-white/80 hover:bg-white border-gray-200 hover:border-heritage-indigo/30'
+                        ? 'bg-heritage-surfaceElevated border-heritage-red ring-1 ring-heritage-red/30'
+                        : 'bg-heritage-surfaceElevated/80 hover:bg-heritage-surfaceElevated border-heritage-border hover:border-heritage-bronze'
                     }`}
                   >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 transition-colors ${
-                        isSelected ? 'bg-heritage-terracotta text-white shadow' : 'bg-stone-100 text-heritage-indigo'
-                      }`}>
-                        <MapPin className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-sm text-heritage-indigo leading-tight">{village.name}</h3>
-                        <p className="text-xs text-gray-500 mt-0.5">{village.province} • Lập nghề ~{village.foundingYearEstimate}</p>
-                      </div>
-                    </div>
-                    <ChevronRight className={`w-4 h-4 shrink-0 transition-transform ${isSelected ? 'text-heritage-terracotta translate-x-1' : 'text-gray-300'}`} />
-                  </div>
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 transition-colors ${
+                          isSelected
+                            ? 'bg-heritage-red text-heritage-paper'
+                            : 'bg-heritage-surface text-heritage-indigo'
+                        }`}
+                      >
+                        <MapPin className="w-5 h-5" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 block">
+                        <span className="font-bold text-sm text-heritage-indigo leading-tight block">
+                          {village.name}
+                        </span>
+                        <span className="text-xs text-heritage-subtext mt-0.5 block tabular-nums">
+                          {village.province}, {t('map.foundedApprox', { year: village.foundingYearEstimate })}
+                        </span>
+                      </span>
+                    </span>
+                    <ChevronRight
+                      className={`w-4 h-4 shrink-0 transition-transform motion-reduce:transition-none ${
+                        isSelected ? 'text-heritage-red translate-x-1' : 'text-heritage-borderStrong'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
                 );
               })
             )}
@@ -1271,68 +1356,71 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
         {/* CỘT PHẢI: Bản Đồ Leaflet Tương Tác Kích Thước Lớn & Thẻ Thông Tin Chi Tiết */}
         <div className="lg:col-span-8 space-y-6">
           {/* 1. KHU VỰC BẢN ĐỒ TƯƠNG TÁC RỘNG RÃI */}
-          <div className="bg-white p-2 rounded-2xl border border-heritage-indigo/15 shadow-sm overflow-hidden relative">
-            <div className="relative h-[520px] lg:h-[580px] w-full rounded-xl overflow-hidden">
-              <div ref={mapContainerRef} className="w-full h-full" />
-              
-              {/* Floating Map Overlay Info */}
-              <div className="absolute top-3 left-3 z-[400] bg-heritage-paper/95 backdrop-blur-md px-4 py-2 rounded-full text-xs font-semibold text-heritage-indigo border border-heritage-border shadow-heritage-card flex items-center gap-2">
-                <Layers className="w-3.5 h-3.5 text-heritage-red" />
-                <span>Bản Đồ Số Làng Nghề Di Sản • Nhấp ghim để xem thông tin</span>
-              </div>
+          <div className="relative h-[520px] lg:h-[580px] w-full rounded-xl overflow-hidden border border-heritage-border">
+            <div ref={mapContainerRef} className="w-full h-full" />
 
-              {/* FAB: Nút Định vị GPS của tôi (Smooth FlyTo) */}
-              <button
-                onClick={handleLocateMe}
-                disabled={isLocating}
-                className="absolute bottom-4 right-4 z-[400] flex items-center gap-2 bg-heritage-red hover:bg-heritage-hoverRed text-white px-4 py-2.5 rounded-full shadow-lg shadow-heritage-red/25 hover:shadow-xl transition-all font-sans text-xs font-bold border border-white/30 active:scale-95"
-                title="Định vị vị trí GPS hiện tại của tôi"
-              >
-                <Crosshair className={`w-4 h-4 text-heritage-gold ${isLocating ? 'animate-spin' : ''}`} />
-                <span>{isLocating ? 'Đang định vị...' : 'Vị trí của tôi'}</span>
-              </button>
-
-              {/* Overlay Cử chỉ Gesture Handling Mobile (Rule 2) */}
-              {showGestureTooltip && (
-                <div className="absolute inset-0 z-[500] pointer-events-none flex items-center justify-center bg-black/40 backdrop-blur-[2px] transition-all">
-                  <div className="bg-white/95 text-[#1A365D] px-4 py-3 rounded-xl shadow-2xl border border-[#8B1E1E] flex items-center gap-2.5 text-xs font-bold font-sans">
-                    <span>Dùng 2 ngón tay để di chuyển bản đồ</span>
-                  </div>
-                </div>
-              )}
+            {/* Floating Map Overlay Info */}
+            <div className="absolute top-3 left-3 z-[400] bg-heritage-paper px-4 py-2 rounded-full text-xs font-semibold text-heritage-indigo flex items-center gap-2">
+              <Layers className="w-3.5 h-3.5 text-heritage-red shrink-0" aria-hidden="true" />
+              <span>{t('map.overlayBanner')}</span>
             </div>
+
+            {/* FAB: Nút Định vị GPS của tôi */}
+            <button
+              type="button"
+              onClick={handleLocateMe}
+              disabled={isLocating}
+              className="absolute bottom-4 right-4 z-[400] flex items-center gap-2 bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper px-4 py-2.5 rounded-full transition-colors font-sans text-xs font-bold active:scale-95 cursor-pointer"
+              title={t('map.locateTitle')}
+            >
+              <Crosshair
+                className={`w-4 h-4 text-heritage-goldLight ${isLocating ? 'motion-safe:animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span>{isLocating ? t('map.locating') : t('map.locateMe')}</span>
+            </button>
+
+            {/* Overlay Cử chỉ Gesture Handling Mobile (Rule 2) */}
+            {showGestureTooltip && (
+              <div className="absolute inset-0 z-[500] pointer-events-none flex items-center justify-center bg-heritage-indigo/45 transition-opacity">
+                <div className="bg-heritage-surfaceElevated text-heritage-indigo px-4 py-3 rounded-lg flex items-center gap-2.5 text-xs font-bold font-sans">
+                  <span>{t('map.gestureTooltip')}</span>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* 2. THẺ THÔNG TIN CHI TIẾT LÀNG NGHỀ ĐANG CHỌN */}
           {selectedVillage && (
-            <div id="village-detail-card" className="bg-white rounded-2xl border border-heritage-indigo/15 shadow-sm p-6 md:p-8 space-y-6 scroll-mt-24">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
+            <div
+              id="village-detail-card"
+              className="bg-heritage-surfaceElevated rounded-2xl border border-heritage-border shadow-heritage-card p-6 md:p-8 space-y-6 scroll-mt-24"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-heritage-border">
                 <div>
-                  <span className="text-xs uppercase font-bold text-heritage-terracotta tracking-wider">
-                    {selectedVillage.province} • {selectedVillage.region === 'Bac_Bo' ? 'Đồng Bằng Bắc Bộ' : selectedVillage.region === 'Trung_Bo' ? 'Duyên Hải Miền Trung' : 'Nam Bộ'}
+                  <span className="text-xs font-bold text-heritage-red block">
+                    {selectedVillage.province}, {getRegionDisplayName(selectedVillage.region)}
                   </span>
-                  <h2 className="text-2xl md:text-3xl font-bold text-heritage-indigo mt-0.5">
+                  <h2 className="text-2xl md:text-3xl font-heading font-bold text-heritage-indigo mt-0.5">
                     {selectedVillage.name}
                   </h2>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    Đã Số Hóa Di Sản
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-heritage-success/10 text-heritage-success text-xs font-semibold border border-heritage-success/30">
+                    <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t('map.digitizedBadge')}</span>
                   </span>
 
-                  {/* Nút bấm Nhập / Chỉnh sửa thông tin ngay trên Thẻ chi tiết (Chỉ dành cho Admin) */}
                   <CanAccess allowedRoles={['VILLAGE_ADMIN', 'SUPER_ADMIN']}>
                     <button
                       type="button"
                       onClick={() => handleOpenEditVillage(selectedVillage, false)}
-                      style={{ backgroundColor: '#8B1E1E', color: '#FFFFFF', borderColor: '#5c1010' }}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold shadow hover:brightness-110 active:scale-95 transition-all cursor-pointer border-2 font-sans"
-                      title="Nhập và chỉnh sửa thông tin làng nghề"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-heritage-red hover:bg-heritage-hoverRed text-heritage-paper border border-heritage-bronze transition-colors cursor-pointer font-sans"
+                      title={t('map.editInfo')}
                     >
-                      <Edit3 className="w-3.5 h-3.5 text-heritage-gold" />
-                      <span>Chỉnh Sửa Thông Tin</span>
+                      <Edit3 className="w-3.5 h-3.5 text-heritage-goldLight" aria-hidden="true" />
+                      <span>{t('map.editInfo')}</span>
                     </button>
                   </CanAccess>
                 </div>
@@ -1341,55 +1429,60 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
               {/* Lịch sử lập làng */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <h4 className="text-xs uppercase font-bold text-heritage-terracotta tracking-wider">
-                    Lịch Sử Khởi Dựng &amp; Hồn Cốt Nghề Cổ Truyền
-                  </h4>
+                  <h4 className="text-xs font-bold text-heritage-red">{t('map.historyHeading')}</h4>
                   <CanAccess allowedRoles={['VILLAGE_ADMIN', 'SUPER_ADMIN']}>
                     <button
                       type="button"
                       onClick={() => handleOpenEditVillage(selectedVillage, false)}
                       className="text-xs font-bold text-heritage-indigo hover:text-heritage-red flex items-center gap-1 transition-colors cursor-pointer"
                     >
-                      <Edit3 className="w-3 h-3" /> Sửa lịch sử
+                      <Edit3 className="w-3 h-3" aria-hidden="true" />
+                      <span>{t('map.editHistory')}</span>
                     </button>
                   </CanAccess>
                 </div>
-                <p className="text-sm text-gray-700 leading-relaxed font-sans">
+                <p className="text-sm text-heritage-ink leading-relaxed font-sans">
                   {selectedVillage.historicalSummary}
                 </p>
               </div>
 
               {/* Địa chỉ thực tế & Chỉ đường Google Maps */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-stone-50 rounded-xl border border-stone-200 text-xs font-sans">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-heritage-paperWarm rounded-xl border border-heritage-border text-xs font-sans">
                 <div className="space-y-1">
-                  <span className="text-gray-500 block font-sans">Địa chỉ hành chính:</span>
+                  <span className="text-heritage-subtext block font-sans">{t('map.addressLabel')}</span>
                   <span className="font-bold text-heritage-indigo text-sm block">
-                    {(selectedVillage as any).addressLine || (
-                      selectedVillage.province === 'Hà Nội' && selectedVillage.name.includes('Bát Tràng')
+                    {selectedVillage.addressLine ||
+                      (selectedVillage.province === 'Hà Nội' && selectedVillage.name.includes('Bát Tràng')
                         ? 'Xã Bát Tràng, Huyện Gia Lâm, Hà Nội'
                         : selectedVillage.name.includes('Vạn Phúc')
-                        ? 'Phường Vạn Phúc, Quận Hà Đông, Hà Nội'
-                        : `${selectedVillage.name}, ${selectedVillage.province}`
-                    )}
+                          ? 'Phường Vạn Phúc, Quận Hà Đông, Hà Nội'
+                          : `${selectedVillage.name}, ${selectedVillage.province}`)}
                   </span>
                   <a
                     href={`https://www.google.com/maps/dir/?api=1&destination=${selectedVillage.latitude},${selectedVillage.longitude}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-heritage-terracotta hover:underline font-bold mt-1"
+                    className="inline-flex items-center gap-1 text-heritage-red hover:underline font-bold mt-1"
                   >
-                    <Compass className="w-3.5 h-3.5" />
-                    Chỉ đường trên Google Maps ↗
+                    <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t('map.directionsLink')}</span>
+                    <ExternalLink className="w-3 h-3" aria-hidden="true" />
                   </a>
                 </div>
 
-                <div className="space-y-1">
-                  <span className="text-gray-500 block font-sans">Thời gian khởi lập nghề:</span>
-                  <span className="font-bold text-sm block">
-                    Khoảng năm {selectedVillage.foundingYearEstimate} (Hơn {2026 - selectedVillage.foundingYearEstimate} năm)
+                <div className="space-y-1 tabular-nums">
+                  <span className="text-heritage-subtext block font-sans">{t('map.foundingLabel')}</span>
+                  <span className="font-bold text-sm text-heritage-indigo block">
+                    {t('map.foundingValue', {
+                      year: selectedVillage.foundingYearEstimate,
+                      age: 2026 - selectedVillage.foundingYearEstimate,
+                    })}
                   </span>
-                  <span className="text-[11px] text-gray-500 block">
-                    Tọa độ GPS: {selectedVillage.latitude.toFixed(4)}, {selectedVillage.longitude.toFixed(4)}
+                  <span className="text-xs text-heritage-subtext font-mono block">
+                    {t('map.gpsLabel', {
+                      lat: selectedVillage.latitude.toFixed(4),
+                      lng: selectedVillage.longitude.toFixed(4),
+                    })}
                   </span>
                 </div>
               </div>
@@ -1398,9 +1491,9 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
               {(villageProductsMap[selectedVillage.slug] || VILLAGE_PRODUCTS[selectedVillage.slug]) && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs uppercase font-bold text-gray-500 tracking-wider flex items-center gap-1.5">
-                      <Tag className="w-3.5 h-3.5 text-heritage-indigo" />
-                      Các Tác Phẩm Tiêu Biểu Của Làng Nghề:
+                    <span className="text-xs font-bold text-heritage-subtext flex items-center gap-1.5">
+                      <Tag className="w-3.5 h-3.5 text-heritage-indigo" aria-hidden="true" />
+                      <span>{t('map.productsHeading')}</span>
                     </span>
                     <CanAccess allowedRoles={['VILLAGE_ADMIN', 'SUPER_ADMIN']}>
                       <button
@@ -1408,49 +1501,53 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
                         onClick={() => handleOpenEditVillage(selectedVillage, false)}
                         className="text-xs font-bold text-heritage-indigo hover:text-heritage-red flex items-center gap-1 transition-colors cursor-pointer"
                       >
-                        <Edit3 className="w-3 h-3" /> Thêm / Sửa Tác Phẩm
+                        <Edit3 className="w-3 h-3" aria-hidden="true" />
+                        <span>{t('map.editProducts')}</span>
                       </button>
                     </CanAccess>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {(villageProductsMap[selectedVillage.slug] || VILLAGE_PRODUCTS[selectedVillage.slug] || []).map((prodName, i) => (
-                      <span
-                        key={i}
-                        className="px-3 py-1 rounded-lg bg-heritage-paper text-heritage-indigo text-xs font-semibold border border-heritage-brass/30 shadow-sm"
-                      >
-                        {prodName}
-                      </span>
-                    ))}
+                    {(villageProductsMap[selectedVillage.slug] || VILLAGE_PRODUCTS[selectedVillage.slug] || []).map(
+                      (prodName) => (
+                        <span
+                          key={prodName}
+                          className="px-3 py-1 rounded-lg bg-heritage-paper text-heritage-indigo text-xs font-semibold border border-heritage-border"
+                        >
+                          {prodName}
+                        </span>
+                      )
+                    )}
                   </div>
                 </div>
               )}
 
               {/* Nút Call to Action */}
               <div className="flex flex-wrap gap-3 pt-2">
-                <Button 
-                  variant="heritage" 
+                <Button
+                  variant="heritage"
                   className="gap-2"
                   onClick={() => {
                     if (onNavigateCatalog) {
                       onNavigateCatalog(selectedVillage?.slug);
+                    } else if (selectedVillage?.slug) {
+                      navigate(`/shop?village=${encodeURIComponent(selectedVillage.slug)}`);
                     } else {
-                      const prods = villageProductsMap[selectedVillage?.slug] || VILLAGE_PRODUCTS[selectedVillage?.slug] || [];
-                      toast.info(`Các tác phẩm tiêu biểu của ${selectedVillage?.name}: ${prods.join(', ')}`);
+                      navigate('/shop');
                     }
                   }}
                 >
-                  <Navigation className="w-4 h-4" />
-                  Xem Các Tác Phẩm Của Làng
+                  <Navigation className="w-4 h-4" aria-hidden="true" />
+                  <span>{t('map.viewVillageProducts')}</span>
                 </Button>
                 <CanAccess allowedRoles={['VILLAGE_ADMIN', 'SUPER_ADMIN']}>
-                  <Button 
+                  <Button
                     type="button"
-                    variant="secondary" 
+                    variant="secondary"
                     className="gap-2"
                     onClick={() => handleOpenEditVillage(selectedVillage, false)}
                   >
-                    <Edit3 className="w-4 h-4 text-heritage-terracotta" />
-                    Chỉnh Sửa Dữ Liệu Làng Này
+                    <Edit3 className="w-4 h-4 text-heritage-red" aria-hidden="true" />
+                    <span>{t('map.editVillageBtn')}</span>
                   </Button>
                 </CanAccess>
               </div>
@@ -1459,29 +1556,42 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
         </div>
       </div>
 
-      {/* Modal Nhập Liệu & Chỉnh Sửa Thông Tin Làng Nghề (Đạt Chuẩn BHTT Global Rules) */}
+      {/* Modal Nhập Liệu & Chỉnh Sửa Thông Tin Làng Nghề */}
       <HeritageModal
         isOpen={isEditVillageModalOpen}
         onClose={() => setIsEditVillageModalOpen(false)}
-        title={isNewVillageEntry ? 'THÊM MỚI ĐIỂM DI SẢN LÀNG NGHỀ' : `CHỈNH SỬA THÔNG TIN: ${selectedVillage?.name || ''}`}
-        subtitle="Thông tin sẽ được cập nhật đồng bộ lên Thẻ Di Sản và Popup trên Bản Đồ"
+        title={
+          isNewVillageEntry
+            ? t('map.editModal.newTitle')
+            : t('map.editModal.editTitle', { name: selectedVillage?.name || '' })
+        }
+        subtitle={t('map.editModal.subtitle')}
         isDirty={isFormDirty}
         maxWidth="2xl"
+        showFooter
+        onSave={() => formRef.current?.requestSubmit()}
       >
-        <form onSubmit={handleSaveVillage} className="space-y-4 font-sans text-xs">
+        <form ref={formRef} onSubmit={handleSaveVillage} className="space-y-4 font-sans text-xs">
           {editFormError && (
-            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 font-bold flex items-center gap-2">
-              <span>● BHTT:</span>
+            <div
+              role="alert"
+              className="p-3 bg-heritage-dangerTint border border-heritage-dangerBorder rounded-lg text-heritage-danger font-bold flex items-center gap-2"
+            >
+              <span>BHTT:</span>
               <span>{editFormError}</span>
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
-                Tên Làng Nghề Di Sản <span className="text-red-500">*</span>
+              <label htmlFor={editNameId} className="font-bold text-heritage-inkDark text-[13px] block">
+                {t('map.editModal.nameLabel')}{' '}
+                <span className="text-heritage-danger" aria-hidden="true">
+                  *
+                </span>
               </label>
               <input
+                id={editNameId}
                 type="text"
                 required
                 value={editForm.name}
@@ -1489,18 +1599,21 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
                   setEditForm({ ...editForm, name: e.target.value });
                   setIsFormDirty(true);
                 }}
-                placeholder="VD: Làng Gốm Bát Tràng"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] font-medium focus:border-heritage-red focus:ring-2 focus:ring-heritage-red/15 text-[13px]"
-                style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
+                placeholder={t('map.editModal.namePlaceholder')}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo font-semibold focus:border-heritage-indigo text-[13px]"
                 autoFocus
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
-                Tỉnh / Thành Phố <span className="text-red-500">*</span>
+              <label htmlFor={editProvinceId} className="font-bold text-heritage-inkDark text-[13px] block">
+                {t('map.editModal.provinceLabel')}{' '}
+                <span className="text-heritage-danger" aria-hidden="true">
+                  *
+                </span>
               </label>
               <input
+                id={editProvinceId}
                 type="text"
                 required
                 value={editForm.province}
@@ -1508,38 +1621,45 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
                   setEditForm({ ...editForm, province: e.target.value });
                   setIsFormDirty(true);
                 }}
-                placeholder="VD: Hà Nội, Bắc Ninh, Ninh Thuận..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] font-medium text-[13px]"
-                style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
+                placeholder={t('map.editModal.provincePlaceholder')}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo font-semibold text-[13px]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
-                Vùng Miền <span className="text-red-500">*</span>
+              <label htmlFor={editRegionId} className="font-bold text-heritage-inkDark text-[13px] block">
+                {t('map.editModal.regionLabel')}{' '}
+                <span className="text-heritage-danger" aria-hidden="true">
+                  *
+                </span>
               </label>
               <select
+                id={editRegionId}
                 value={editForm.region}
                 onChange={(e) => {
                   setEditForm({ ...editForm, region: e.target.value });
                   setIsFormDirty(true);
                 }}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] font-medium text-[13px]"
-                style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo font-semibold text-[13px]"
               >
-                <option value="Bac_Bo">Đồng Bằng Bắc Bộ</option>
-                <option value="Trung_Bo">Duyên Hải Miền Trung &amp; Tây Nguyên</option>
-                <option value="Nam_Bo">Nam Bộ</option>
+                <option value="Bac_Bo">{t('map.regionNames.Bac_Bo')}</option>
+                <option value="Trung_Bo">{t('map.regionNames.Trung_Bo')}</option>
+                <option value="Tay_Nguyen">{t('map.regionNames.Tay_Nguyen')}</option>
+                <option value="Nam_Bo">{t('map.regionNames.Nam_Bo')}</option>
               </select>
             </div>
 
             <div className="space-y-1">
-              <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
-                Năm Khởi Lập Nghề (Ước Lượng) <span className="text-red-500">*</span>
+              <label htmlFor={editYearId} className="font-bold text-heritage-inkDark text-[13px] block">
+                {t('map.editModal.yearLabel')}{' '}
+                <span className="text-heritage-danger" aria-hidden="true">
+                  *
+                </span>
               </label>
               <input
+                id={editYearId}
                 type="number"
                 required
                 value={editForm.foundingYearEstimate}
@@ -1547,35 +1667,38 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
                   setEditForm({ ...editForm, foundingYearEstimate: e.target.value });
                   setIsFormDirty(true);
                 }}
-                placeholder="VD: 1352"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] font-medium text-[13px]"
-                style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
+                placeholder="1352"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo font-semibold tabular-nums text-[13px]"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
-              Địa Chỉ Hành Chính Thực Tế
+            <label htmlFor={editAddressId} className="font-bold text-heritage-inkDark text-[13px] block">
+              {t('map.editModal.addressLabel')}
             </label>
             <input
+              id={editAddressId}
               type="text"
               value={editForm.addressLine}
               onChange={(e) => {
                 setEditForm({ ...editForm, addressLine: e.target.value });
                 setIsFormDirty(true);
               }}
-              placeholder="VD: Xã Bát Tràng, Huyện Gia Lâm, Hà Nội"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] font-medium text-[13px]"
-              style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
+              placeholder={t('map.editModal.addressPlaceholder')}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo font-semibold text-[13px]"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
-              Lịch Sử Khởi Dựng &amp; Hồn Cốt Nghề Cổ Truyền <span className="text-red-500">*</span>
+            <label htmlFor={editHistoryId} className="font-bold text-heritage-inkDark text-[13px] block">
+              {t('map.editModal.historyLabel')}{' '}
+              <span className="text-heritage-danger" aria-hidden="true">
+                *
+              </span>
             </label>
             <textarea
+              id={editHistoryId}
               rows={4}
               required
               value={editForm.historicalSummary}
@@ -1583,13 +1706,11 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
                 setEditForm({ ...editForm, historicalSummary: e.target.value });
                 setIsFormDirty(true);
               }}
-              placeholder="Mô tả nguồn gốc lịch sử, bí quyết kỹ nghệ cổ truyền của làng nghề..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] font-medium leading-relaxed text-[13px]"
-              style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
+              placeholder={t('map.editModal.historyPlaceholder')}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo font-semibold leading-relaxed text-[13px]"
             />
           </div>
 
-          {/* Bản đồ chọn vị trí trực quan để lấy Vĩ độ & Kinh độ tự động */}
           <MapCoordinatePicker
             latitude={editForm.latitude}
             longitude={editForm.longitude}
@@ -1597,36 +1718,37 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
               setEditForm((prev) => ({
                 ...prev,
                 latitude: String(newLat),
-                longitude: String(newLng)
+                longitude: String(newLng),
               }));
               setIsFormDirty(true);
             }}
-            label="Chọn Vị Trí Làng Nghề Trên Bản Đồ (Lấy Tọa Độ Tự Động)"
-            helperText="Nhấp chuột vào bất cứ đâu trên bản đồ nhỏ hoặc kéo ghim đỏ để cập nhật Vĩ độ và Kinh độ chính xác"
+            label={t('map.editModal.coordLabel')}
+            helperText={t('map.editModal.coordHelper')}
           />
 
           <div className="space-y-1">
-            <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
-              Các Tác Phẩm Tiêu Biểu (Cách nhau bằng dấu phẩy)
+            <label htmlFor={editProductsId} className="font-bold text-heritage-inkDark text-[13px] block">
+              {t('map.editModal.productsLabel')}
             </label>
             <input
+              id={editProductsId}
               type="text"
               value={editForm.products}
               onChange={(e) => {
                 setEditForm({ ...editForm, products: e.target.value });
                 setIsFormDirty(true);
               }}
-              placeholder="VD: Lục bình men rạn, Ấm chén tử sa, Bình hút lộc hoa lam"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] text-[13px]"
-              style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
+              placeholder={t('map.editModal.productsPlaceholder')}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo font-semibold text-[13px]"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="font-bold text-[#000000] text-[13px] block" style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}>
-              URL Ảnh Bìa / Hiện Vật Làng Nghề
+            <label htmlFor={editCoverId} className="font-bold text-heritage-inkDark text-[13px] block">
+              {t('map.editModal.coverLabel')}
             </label>
             <input
+              id={editCoverId}
               type="text"
               value={editForm.coverImageUrl}
               onChange={(e) => {
@@ -1634,42 +1756,8 @@ export const HeritageMapPage: React.FC<HeritageMapPageProps> = ({ onNavigateCata
                 setIsFormDirty(true);
               }}
               placeholder="/images/vietnam-heritage/gom-su-bat-trang.jpg"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-heritage-border bg-white text-[#1677ff] text-[13px]"
-              style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-heritage-border bg-heritage-surfaceElevated text-heritage-indigo font-semibold text-[13px]"
             />
-          </div>
-
-          {/* 2 Nút chuẩn quy tắc BHTT: LƯU DỮ LIỆU và THOÁT */}
-          <div className="pt-4 border-t border-heritage-border flex items-center justify-end gap-3 font-sans">
-            <button
-              type="button"
-              onClick={() => {
-                if (isFormDirty) {
-                  if (window.confirm('Dữ liệu đã bị thay đổi. Bạn có muốn thoát không?')) {
-                    setIsEditVillageModalOpen(false);
-                  }
-                } else {
-                  setIsEditVillageModalOpen(false);
-                }
-              }}
-              className="px-6 py-2.5 rounded-xl border border-heritage-border text-stone-700 font-bold hover:bg-stone-100 transition-all text-[13px]"
-              style={{ fontFamily: 'Be Vietnam Pro, sans-serif' }}
-            >
-              THOÁT
-            </button>
-
-            <button
-              type="submit"
-              style={{
-                backgroundColor: '#1677ff',
-                color: '#ffffff',
-                fontFamily: 'Be Vietnam Pro, sans-serif'
-              }}
-              className="px-8 py-2.5 rounded-xl font-bold text-[13px] shadow-md hover:brightness-110 active:scale-95 transition-all flex items-center gap-2 cursor-pointer"
-            >
-              <Save className="w-4 h-4 text-white" />
-              <span>LƯU DỮ LIỆU</span>
-            </button>
           </div>
         </form>
       </HeritageModal>
